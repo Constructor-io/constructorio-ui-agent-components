@@ -179,6 +179,58 @@ describe('useQueryRefinement', () => {
     ]);
   });
 
+  it('(b) should report the listing a chip tap produced, with the chip as the added filter', async () => {
+    const { result, onListingChange } = await settled();
+    const withNike: IListingPageContext = {
+      page_type: 'plp',
+      search_term: 'sneakers',
+      filters: [
+        { name: 'facet_gender', value: ['men'] },
+        { name: 'brand', value: ['Nike'] },
+      ],
+    };
+    // The chip's filter is already in the request, so the API reports no change against it.
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        qrStart,
+        qrMessage('Nike sneakers.'),
+        qrItemResults(withNike),
+        qrEnd
+      )
+    );
+
+    act(() => result.current.selectChip(brandChoices[0]));
+    await waitFor(() => expect(result.current.status).toBe('done'));
+
+    expect(onListingChange).toHaveBeenCalledWith(withNike, {
+      added: [{ name: 'brand', value: ['Nike'] }],
+      removed: [],
+    });
+    expect(result.current.listing?.added).toEqual([
+      { name: 'brand', value: ['Nike'] },
+    ]);
+  });
+
+  it('should refine the listing the site changed by hand, and not report it back', async () => {
+    const { result, rerender, onListingChange } = await settled();
+    const women: IListingPageContext = {
+      ...sneakers,
+      filters: { facet_gender: ['women'] },
+    };
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrItemResults(women), qrChips('Any brand?'), qrEnd)
+    );
+
+    rerender({ pageContext: women });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(onListingChange).not.toHaveBeenCalled();
+    expect(result.current.listing?.added).toEqual([]);
+
+    mockedStream.mockReturnValue(controlledStream().stream);
+    act(() => result.current.refine('white ones'));
+    expect(call(2).body.page_context).toEqual(women);
+  });
+
   it('(c) should abort a turn that a new refinement replaces, and never apply its listing', async () => {
     const { result, onListingChange } = await settled();
     const first = controlledStream();

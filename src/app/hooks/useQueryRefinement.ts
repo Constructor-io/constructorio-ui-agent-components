@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
 import type {
-  IListingChange,
   IListingPageContext,
   IProduct,
   IQueryRefinementError,
@@ -16,6 +15,7 @@ import type { AgentInsightsEvent } from '../services/agentInsightsTypes';
 import {
   applyChoice,
   buildRequest,
+  diffListings,
   listingKey,
   resolveIdentity,
   sameScope,
@@ -25,14 +25,24 @@ import {
 /** A turn that sends no event for this long has failed, as a timeout. */
 export const IDLE_TIMEOUT_MS = 30_000;
 
-/** One refinement request: the listing it sends, and what to fall back to if it changes nothing. */
+/** One refinement request. */
 interface Turn {
   id: number;
+  /** The listing sent: the one on screen, or with a chip's filter applied. */
   pageContext: IListingPageContext;
   shopperInput?: string;
   /** The thread to continue, as it stood when the turn started. */
   threadId: string | null;
-  /** The listing on screen before the turn, restored when the turn's listing has no products. */
+  /**
+   * The listing on screen when the turn was sent. The turn changed the listing when its result
+   * differs from this one, which a chip tap's result always does though the API reports no change
+   * against the request.
+   */
+  base: IListingPageContext;
+  /**
+   * What to show if the turn's listing has no products: the listing before the turn, which for a
+   * filter the site changed by hand is the one before that change.
+   */
   fallback: IListingPageContext | null;
 }
 
@@ -74,22 +84,13 @@ const clearedTurnOutput = {
   error: null,
 };
 
-function startTurn(
-  state: State,
-  pageContext: IListingPageContext,
-  shopperInput?: string
-): State {
+function startTurn(state: State, turn: Omit<Turn, 'id' | 'threadId'>): State {
   return {
     ...state,
     ...clearedTurnOutput,
     status: 'loading',
-    turn: {
-      id: (state.turn?.id ?? 0) + 1,
-      pageContext,
-      shopperInput,
-      threadId: state.threadId,
-      fallback: state.current,
-    },
+    current: turn.base,
+    turn: { ...turn, id: (state.turn?.id ?? 0) + 1, threadId: state.threadId },
   };
 }
 
@@ -103,7 +104,9 @@ function initialState(pageContext: IListingPageContext | null): State {
     current: pageContext,
     turn: null,
   };
-  return pageContext ? startTurn(state, pageContext) : state;
+  return pageContext
+    ? startTurn(state, { pageContext, base: pageContext, fallback: null })
+    : state;
 }
 
 function toResults(
@@ -115,7 +118,11 @@ function toResults(
 }
 
 /** One stream event, applied to the turn it belongs to. */
-function applyEvent(state: State, event: AgentInsightsEvent): State {
+function applyEvent(
+  state: State,
+  turn: Turn,
+  event: AgentInsightsEvent
+): State {
   switch (event.type) {
     case 'start':
       return {
@@ -133,7 +140,13 @@ function applyEvent(state: State, event: AgentInsightsEvent): State {
     case 'item_results': {
       // At most one result set per turn is applied: the first.
       if (state.listing) return state;
-      const listing: Listing = event.listing ?? null;
+      // Marked against the listing on screen, so a chip's filter shows as added.
+      const listing: Listing = event.listing
+        ? {
+            pageContext: event.listing.pageContext,
+            ...diffListings(turn.base, event.listing.pageContext),
+          }
+        : null;
       return { ...state, listing, results: toResults(event) };
     }
     case 'follow_up_refinement':
@@ -166,26 +179,43 @@ function reducer(state: State, action: Action): State {
       : null;
     return startTurn(
       { ...seen, reportedKey: null, threadId },
-      action.pageContext
+      {
+        pageContext: action.pageContext,
+        base: action.pageContext,
+        fallback: state.current,
+      }
     );
   }
 
   if (action.type === 'refine') {
-    return state.current
-      ? startTurn(state, state.current, action.shopperInput)
+    const { current } = state;
+    return current
+      ? startTurn(state, {
+          pageContext: current,
+          shopperInput: action.shopperInput,
+          base: current,
+          fallback: current,
+        })
       : state;
   }
 
   if (action.type === 'chip') {
-    return state.current
-      ? startTurn(state, applyChoice(state.current, action.choice))
+    const { current } = state;
+    return current
+      ? startTurn(state, {
+          pageContext: applyChoice(current, action.choice),
+          base: current,
+          fallback: current,
+        })
       : state;
   }
 
   // Everything below belongs to one turn: a superseded turn's late updates are dropped.
   if (action.turnId !== state.turn?.id) return state;
 
-  if (action.type === 'event') return applyEvent(state, action.event);
+  if (action.type === 'event') {
+    return applyEvent(state, state.turn, action.event);
+  }
 
   if (action.type === 'finish') {
     const { outcome } = action;
@@ -198,7 +228,11 @@ function reducer(state: State, action: Action): State {
       };
     }
     if (outcome.kind === 'empty') {
-      return { ...state, status: 'done', current: state.turn.fallback };
+      return {
+        ...state,
+        status: 'done',
+        current: state.turn.fallback ?? state.turn.base,
+      };
     }
     return { ...state, status: 'done' };
   }
@@ -241,9 +275,6 @@ function notify(callback: () => void): void {
   }
 }
 
-const hasChange = (change: IListingChange) =>
-  change.added.length > 0 || change.removed.length > 0;
-
 /**
  * Runs Query Refinement on a product listing page. Pass the listing on screen as `pageContext`: the
  * hook sends it when the page opens and whenever it changes, sends the shopper's words through
@@ -284,7 +315,7 @@ export default function useQueryRefinement(
   useEffect(() => {
     const sentIdentity = latest.current.identity;
     if (!turn || !sentIdentity) return undefined;
-    const turnId = turn.id;
+    const { id: turnId, base } = turn;
     const callbacks = () => latest.current.props.callbacks;
 
     const controller = new AbortController();
@@ -307,12 +338,12 @@ export default function useQueryRefinement(
     });
 
     const fail = (error: IQueryRefinementError) => {
-      dispatch({ type: 'fail', turnId: turnId, error });
+      dispatch({ type: 'fail', turnId, error });
       notify(() => callbacks()?.onError?.(error));
     };
 
     async function run() {
-      let listing: Listing = null;
+      let refined: IListingPageContext | null = null;
       let productCount = 0;
       let serverError: IQueryRefinementError | null = null;
 
@@ -323,9 +354,9 @@ export default function useQueryRefinement(
       )) {
         if (controller.signal.aborted) return;
         restartTimer();
-        dispatch({ type: 'event', turnId: turnId, event });
-        if (event.type === 'item_results' && !listing) {
-          listing = event.listing ?? null;
+        dispatch({ type: 'event', turnId, event });
+        if (event.type === 'item_results' && !refined) {
+          refined = event.listing?.pageContext ?? null;
           productCount = toResults(event).length;
         } else if (event.type === 'server_error') {
           serverError = { status: event.statusCode, message: event.message };
@@ -339,24 +370,25 @@ export default function useQueryRefinement(
       // A failure mid-stream drops the whole turn, results included: the shopper keeps their listing.
       if (serverError) {
         fail(serverError);
-      } else if (listing && productCount === 0) {
+      } else if (refined && productCount === 0) {
         dispatch({
           type: 'finish',
-          turnId: turnId,
+          turnId,
           outcome: { kind: 'empty' },
         });
-      } else if (listing && hasChange(listing)) {
-        const { pageContext: next, added, removed } = listing;
+      } else if (refined && listingKey(refined) !== listingKey(base)) {
+        const next = refined;
         dispatch({
           type: 'finish',
-          turnId: turnId,
+          turnId,
           outcome: { kind: 'changed', pageContext: next },
         });
-        notify(() => callbacks()?.onListingChange?.(next, { added, removed }));
+        const change = diffListings(base, next);
+        notify(() => callbacks()?.onListingChange?.(next, change));
       } else {
         dispatch({
           type: 'finish',
-          turnId: turnId,
+          turnId,
           outcome: { kind: 'kept' },
         });
       }

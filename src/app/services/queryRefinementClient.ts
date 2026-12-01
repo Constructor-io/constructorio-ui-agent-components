@@ -1,5 +1,6 @@
 import type {
   IFilterExpression,
+  IListingChange,
   IListingPageContext,
   IQueryRefinementProps,
   IRefinementChoice,
@@ -184,6 +185,30 @@ export function listingKey(pageContext: IListingPageContext | null): string {
       : '',
     filters,
   ]);
+}
+
+/**
+ * The filters `after` has that `before` doesn't, and the reverse; a filter whose value changed is in
+ * both. Compared by value, so the two forms of one listing differ in nothing.
+ */
+export function diffListings(
+  before: IListingPageContext | null,
+  after: IListingPageContext
+): IListingChange {
+  const list = (pageContext: IListingPageContext | null) =>
+    toFilterList(pageContext?.filters, pageContext?.filter_match_types);
+  const beforeList = list(before);
+  const afterList = list(after);
+  const beforeIds = new Set(beforeList.map(canonicalFilter));
+  const afterIds = new Set(afterList.map(canonicalFilter));
+  return {
+    added: afterList.filter(
+      (filter) => !beforeIds.has(canonicalFilter(filter))
+    ),
+    removed: beforeList.filter(
+      (filter) => !afterIds.has(canonicalFilter(filter))
+    ),
+  };
 }
 
 /** Whether two listings are the same search or category, whatever their filters. */

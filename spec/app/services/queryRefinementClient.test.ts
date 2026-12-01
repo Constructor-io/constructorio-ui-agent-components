@@ -1,6 +1,7 @@
 import {
   applyChoice,
   buildRequest,
+  diffListings,
   listingKey,
   resolveIdentity,
   sameScope,
@@ -191,6 +192,35 @@ describe('queryRefinementClient', () => {
 
     it('should be empty for no listing', () => {
       expect(listingKey(null)).toBe('');
+    });
+  });
+
+  describe('diffListings', () => {
+    it('should list the filters added and removed, a changed value in both', () => {
+      expect(
+        diffListings(sneakers, {
+          ...sneakers,
+          filters: [
+            { name: 'facet_gender', value: ['women'] },
+            { name: 'brand', value: ['Nike'] },
+          ],
+        })
+      ).toEqual({
+        added: [
+          { name: 'facet_gender', value: ['women'] },
+          { name: 'brand', value: ['Nike'] },
+        ],
+        removed: [{ name: 'facet_gender', value: ['men'] }],
+      });
+    });
+
+    it('should find no change between the two forms of one listing', () => {
+      expect(
+        diffListings(sneakers, {
+          ...sneakers,
+          filters: [{ name: 'facet_gender', value: ['men'] }],
+        })
+      ).toEqual({ added: [], removed: [] });
     });
   });
 
