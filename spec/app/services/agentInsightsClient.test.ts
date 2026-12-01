@@ -336,6 +336,17 @@ describe('agentInsightsClient', () => {
       ]);
     });
 
+    it('should report activity for every chunk, keep-alive comments included', async () => {
+      fetchMock.mockResolvedValue(
+        new Response(
+          bodyOf(': keep-alive\n\n' + sse([['end', { result_id: 'r1' }]]))
+        )
+      );
+      const onActivity = vi.fn();
+      await collect(streamAgentInsights(promiseWith(), { onActivity }));
+      expect(onActivity).toHaveBeenCalled();
+    });
+
     it('should throw a 500-status error when a 200 has no body', async () => {
       fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
 

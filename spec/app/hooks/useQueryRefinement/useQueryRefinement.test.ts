@@ -231,6 +231,52 @@ describe('useQueryRefinement', () => {
     expect(call(2).body.page_context).toEqual(women);
   });
 
+  it('should not report a listing from a turn the site started, so a reshaped echo cannot loop', async () => {
+    const { result, rerender, onListingChange } = await settled();
+    // The site maps the range the API reported onto its own form; the API answers in range form.
+    const asSite: IListingPageContext = {
+      ...sneakers,
+      filters: { price: ['0-1000'] },
+    };
+    const asApi: IListingPageContext = {
+      ...sneakers,
+      filters: [{ name: 'price', range: [0, 1000] }],
+    };
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrItemResults(asApi), qrEnd)
+    );
+
+    rerender({ pageContext: asSite });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(onListingChange).not.toHaveBeenCalled();
+    expect(mockedStream).toHaveBeenCalledTimes(2);
+  });
+
+  it('should recognize an older reported listing the site passes back late', async () => {
+    const { result, rerender, onListingChange } = await settled();
+    mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
+    act(() => result.current.refine('white ones under 1000'));
+    await waitFor(() => expect(onListingChange).toHaveBeenCalledTimes(1));
+
+    const withNike: IListingPageContext = {
+      ...refinedSneakers,
+      filters: [
+        ...(refinedSneakers.filters as []),
+        { name: 'brand', value: ['Nike'] },
+      ],
+    };
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrItemResults(withNike), qrEnd)
+    );
+    act(() => result.current.selectChip(brandChoices[0]));
+    await waitFor(() => expect(onListingChange).toHaveBeenCalledTimes(2));
+
+    // The site's slow search for the first refinement finishes, then the one for the chip.
+    rerender({ pageContext: refinedSneakers });
+    rerender({ pageContext: withNike });
+    expect(mockedStream).toHaveBeenCalledTimes(3);
+  });
+
   it('(c) should abort a turn that a new refinement replaces, and never apply its listing', async () => {
     const { result, onListingChange } = await settled();
     const first = controlledStream();
@@ -433,6 +479,50 @@ describe('useQueryRefinement', () => {
     expect(onError).toHaveBeenCalledWith(
       expect.objectContaining({ status: 0, code: 'timeout' })
     );
+  });
+
+  it('should not time out while keep-alive comments arrive', async () => {
+    const { result, onError } = await settled();
+    vi.useFakeTimers();
+    let activity: (() => void) | undefined;
+    mockedStream.mockImplementationOnce((_request, signal, onActivity) => {
+      activity = onActivity;
+      // Never yields, and rejects when aborted, as fetch does.
+      // eslint-disable-next-line require-yield
+      return (async function* () {
+        await new Promise((_, reject) =>
+          signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError'))
+          )
+        );
+      })();
+    });
+
+    act(() => result.current.refine('white ones'));
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      act(() => activity?.());
+    }
+
+    expect(result.current.status).toBe('loading');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('should clear the filters of a turn whose listing has no products', async () => {
+    const { result, rerender } = await settled();
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        qrStart,
+        qrItemResults({ ...sneakers, filters: { size: ['52'] } }, {}, []),
+        qrEnd
+      )
+    );
+    rerender({ pageContext: { ...sneakers, filters: { size: ['52'] } } });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.listing).toBeNull();
+    expect(result.current.results).toEqual([]);
   });
 
   it('should offer no chips when fewer than two arrive', async () => {

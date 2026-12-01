@@ -142,14 +142,21 @@ export function toFilterList(
   });
 }
 
-/** The listing after a chip tap: the chip's filter replaces the one with the same name, or is added. */
+/**
+ * The listing after a chip tap: the chip's filter replaces the editable filter with the same name,
+ * or is added. A fixed filter (`match_type` `all` or `none`) is never changed.
+ */
 export function applyChoice(
   pageContext: IListingPageContext,
   choice: IRefinementChoice
 ): IListingPageContext {
   const { filters, filter_match_types: matchTypes, ...rest } = pageContext;
   const list = toFilterList(filters, matchTypes);
-  const index = list.findIndex((filter) => filter.name === choice.filter.name);
+  const index = list.findIndex(
+    (filter) =>
+      filter.name === choice.filter.name &&
+      (!filter.match_type || filter.match_type === 'any')
+  );
   const next =
     index === -1
       ? [...list, choice.filter]
@@ -157,7 +164,8 @@ export function applyChoice(
   return { ...rest, filters: next };
 }
 
-function canonicalFilter(filter: IFilterExpression): string {
+/** A filter's identity by value: the same whatever the order of its values. */
+export function filterKey(filter: IFilterExpression): string {
   return JSON.stringify([
     filter.name,
     filter.value ? [...filter.value].map(String).sort() : null,
@@ -176,7 +184,7 @@ export function listingKey(pageContext: IListingPageContext | null): string {
     pageContext.filters,
     pageContext.filter_match_types
   )
-    .map(canonicalFilter)
+    .map(filterKey)
     .sort();
   return JSON.stringify([
     pageContext.search_term ?? '',
@@ -199,15 +207,11 @@ export function diffListings(
     toFilterList(pageContext?.filters, pageContext?.filter_match_types);
   const beforeList = list(before);
   const afterList = list(after);
-  const beforeIds = new Set(beforeList.map(canonicalFilter));
-  const afterIds = new Set(afterList.map(canonicalFilter));
+  const beforeIds = new Set(beforeList.map(filterKey));
+  const afterIds = new Set(afterList.map(filterKey));
   return {
-    added: afterList.filter(
-      (filter) => !beforeIds.has(canonicalFilter(filter))
-    ),
-    removed: beforeList.filter(
-      (filter) => !afterIds.has(canonicalFilter(filter))
-    ),
+    added: afterList.filter((filter) => !beforeIds.has(filterKey(filter))),
+    removed: beforeList.filter((filter) => !afterIds.has(filterKey(filter))),
   };
 }
 
@@ -226,7 +230,8 @@ export function sameScope(
 /** Streams one refinement turn. */
 export function streamQueryRefinement(
   request: AgentInsightsRequest,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onActivity?: () => void
 ): AsyncGenerator<AgentInsightsEvent> {
-  return streamAgentInsights(request, { signal });
+  return streamAgentInsights(request, { signal, onActivity });
 }

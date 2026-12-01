@@ -143,6 +143,23 @@ describe('queryRefinementClient', () => {
     });
   });
 
+  describe('applyChoice with fixed filters', () => {
+    it('should leave a fixed filter alone and add the chip beside it', () => {
+      expect(
+        applyChoice(
+          {
+            ...sandals,
+            filters: [{ name: 'brand', value: ['X'], match_type: 'none' }],
+          },
+          { label: 'Nike', filter: { name: 'brand', value: ['Nike'] } }
+        ).filters
+      ).toEqual([
+        { name: 'brand', value: ['X'], match_type: 'none' },
+        { name: 'brand', value: ['Nike'] },
+      ]);
+    });
+  });
+
   describe('toFilterList', () => {
     it('should turn the object form into expressions, with its match types', () => {
       expect(

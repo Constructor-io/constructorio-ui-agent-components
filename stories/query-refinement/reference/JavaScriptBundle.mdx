@@ -26,7 +26,7 @@ window.CioQueryRefinement.destroy('#query-refinement');
   {`
 | Method | What it does |
 |---|---|
-| \`init(options)\` | Mounts into \`options.selector\`, replacing any instance there. \`options\` are [\`CioQueryRefinement\`'s props](?path=/docs/query-refinement-components-utilities-cioqueryrefinement--docs), plus \`selector\` and \`includeCSS\` (default \`true\`). Returns the element, or \`undefined\` if it wasn't found |
+| \`init(options)\` | Mounts into \`options.selector\`, replacing any instance there. \`options\` are [\`CioQueryRefinement\`'s props](?path=/docs/query-refinement-components-utilities-cioqueryrefinement--docs), plus \`selector\` and \`includeCSS\` (default \`true\`; the stylesheet is shared, so \`false\` turns it off for Agent Overview on the page too). Returns the element, or \`undefined\` if it wasn't found |
 | \`update(selector, props)\` | Merges \`props\` into the instance's props and re-renders |
 | \`destroy(selector?)\` | Unmounts one instance, or all of them |
 | \`VERSION\` | The library version |

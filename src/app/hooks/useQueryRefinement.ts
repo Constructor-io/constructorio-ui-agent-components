@@ -44,7 +44,16 @@ interface Turn {
    * filter the site changed by hand is the one before that change.
    */
   fallback: IListingPageContext | null;
+  /**
+   * The site started the turn: the page opened, or the site changed the listing. Such a turn shows
+   * the listing as the site described it, so it never reports one back. A site that reshapes what it
+   * is given could otherwise trade listings with the API forever.
+   */
+  fromSite: boolean;
 }
+
+/** Reported listings remembered until the site passes them back; older ones are forgotten. */
+const MAX_REPORTED = 10;
 
 type Listing = UseQueryRefinementReturn['listing'];
 
@@ -54,8 +63,11 @@ interface State extends Omit<
 > {
   /** The `pageContext` prop last handled, by `listingKey`. */
   seenKey: string;
-  /** The listing last reported through `onListingChange`, until the site passes it back. */
-  reportedKey: string | null;
+  /**
+   * Listings reported through `onListingChange` that the site hasn't passed back yet, oldest first.
+   * A site whose searches finish late may pass back one that's no longer the newest.
+   */
+  reportedKeys: string[];
   /** The listing on screen: the last one the site passed, or the last one reported, whichever is newer. */
   current: IListingPageContext | null;
   turn: Turn | null;
@@ -100,12 +112,17 @@ function initialState(pageContext: IListingPageContext | null): State {
     ...clearedTurnOutput,
     threadId: null,
     seenKey: listingKey(pageContext),
-    reportedKey: null,
+    reportedKeys: [],
     current: pageContext,
     turn: null,
   };
   return pageContext
-    ? startTurn(state, { pageContext, base: pageContext, fallback: null })
+    ? startTurn(state, {
+        pageContext,
+        base: pageContext,
+        fallback: null,
+        fromSite: true,
+      })
     : state;
 }
 
@@ -163,8 +180,11 @@ function applyEvent(
 function reducer(state: State, action: Action): State {
   if (action.type === 'page') {
     const seen = { ...state, seenKey: action.key };
-    // The site passing back the listing this hook reported: it's already on screen.
-    if (action.key === state.reportedKey) return { ...seen, reportedKey: null };
+    // The site passing back a listing this hook reported: it, and any reported before it, are done.
+    const reported = state.reportedKeys.indexOf(action.key);
+    if (reported !== -1) {
+      return { ...seen, reportedKeys: state.reportedKeys.slice(reported + 1) };
+    }
     if (!action.pageContext) {
       return {
         ...seen,
@@ -178,11 +198,12 @@ function reducer(state: State, action: Action): State {
       ? state.threadId
       : null;
     return startTurn(
-      { ...seen, reportedKey: null, threadId },
+      { ...seen, reportedKeys: [], threadId },
       {
         pageContext: action.pageContext,
         base: action.pageContext,
         fallback: state.current,
+        fromSite: true,
       }
     );
   }
@@ -195,6 +216,7 @@ function reducer(state: State, action: Action): State {
           shopperInput: action.shopperInput,
           base: current,
           fallback: current,
+          fromSite: false,
         })
       : state;
   }
@@ -206,6 +228,7 @@ function reducer(state: State, action: Action): State {
           pageContext: applyChoice(current, action.choice),
           base: current,
           fallback: current,
+          fromSite: false,
         })
       : state;
   }
@@ -224,13 +247,19 @@ function reducer(state: State, action: Action): State {
         ...state,
         status: 'done',
         current: outcome.pageContext,
-        reportedKey: listingKey(outcome.pageContext),
+        reportedKeys: [
+          ...state.reportedKeys,
+          listingKey(outcome.pageContext),
+        ].slice(-MAX_REPORTED),
       };
     }
     if (outcome.kind === 'empty') {
+      // The listing found nothing: the shopper keeps the one they had, so its filters aren't shown.
       return {
         ...state,
         status: 'done',
+        listing: null,
+        results: [],
         current: state.turn.fallback ?? state.turn.base,
       };
     }
@@ -315,7 +344,7 @@ export default function useQueryRefinement(
   useEffect(() => {
     const sentIdentity = latest.current.identity;
     if (!turn || !sentIdentity) return undefined;
-    const { id: turnId, base } = turn;
+    const { id: turnId, base, fromSite } = turn;
     const callbacks = () => latest.current.props.callbacks;
 
     const controller = new AbortController();
@@ -350,7 +379,8 @@ export default function useQueryRefinement(
       restartTimer();
       for await (const event of streamQueryRefinement(
         request,
-        controller.signal
+        controller.signal,
+        restartTimer
       )) {
         if (controller.signal.aborted) return;
         restartTimer();
@@ -376,7 +406,11 @@ export default function useQueryRefinement(
           turnId,
           outcome: { kind: 'empty' },
         });
-      } else if (refined && listingKey(refined) !== listingKey(base)) {
+      } else if (
+        refined &&
+        !fromSite &&
+        listingKey(refined) !== listingKey(base)
+      ) {
         const next = refined;
         dispatch({
           type: 'finish',

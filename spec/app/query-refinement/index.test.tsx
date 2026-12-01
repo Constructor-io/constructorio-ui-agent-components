@@ -5,12 +5,10 @@ import userEvent from '@testing-library/user-event';
 
 import { controlledStream, streamOf } from '@spec/__tests__/controlledStream';
 import {
-  addedFilters,
   qrEnd,
   qrItemResults,
   qrMessage,
   qrStart,
-  refinedSneakers,
   refinedTurn,
   sneakers,
 } from '@spec/__tests__/queryRefinementEvents';
@@ -86,10 +84,8 @@ describe('CioQueryRefinement', () => {
     expect(
       [...chips.querySelectorAll('button')].map((b) => b.textContent)
     ).toEqual(['Nike', 'Adidas', 'New Balance']);
-    expect(onListingChange).toHaveBeenCalledWith(refinedSneakers, {
-      added: addedFilters,
-      removed: [],
-    });
+    // A turn the page started shows the listing; it never reports one back.
+    expect(onListingChange).not.toHaveBeenCalled();
   });
 
   it("should send the shopper's words when they submit, by button or Enter", async () => {
@@ -122,6 +118,18 @@ describe('CioQueryRefinement', () => {
     expect(screen.getByRole('button', { name: 'Nike' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(bodyOf(1)).not.toHaveProperty('shopper_input');
+  });
+
+  it('should move focus to the refine box after a chip tap, as the chips go', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
+    renderRefinement();
+    const nike = await screen.findByRole('button', { name: 'Nike' });
+    mockedStream.mockReturnValue(controlledStream().stream);
+    await user.click(nike);
+    expect(
+      screen.getByRole('textbox', { name: 'Refine these results' })
+    ).toHaveFocus();
   });
 
   it('should apply a chip with Space', async () => {

@@ -32,6 +32,7 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
 
 // the listing on screen; run your search with the one onListingChange reports, and pass it back
+// (see the Integration Guide for its filters' shape)
 <CioQueryRefinement
   cioJsClient={cioJsClient}
   pageContext={{ page_type: 'plp', search_term: 'sneakers', filters }}

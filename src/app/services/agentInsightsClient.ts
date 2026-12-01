@@ -155,13 +155,15 @@ async function toRequestError(
  * shopper's identity: a promise from a Constructor search response as search wrote it, or a request
  * a component built. Yields the stream as typed events, ending after `end`.
  *
+ * `onActivity` is called whenever bytes arrive, keep-alive comments included.
+ *
  * @throws AgentInsightsRequestError for any status but 200, which is the only one with an
  *   overview (204: the agent produced nothing). Aborting `signal` rejects with the `fetch`
  *   AbortError.
  */
 export async function* streamAgentInsights(
   request: AgentInsightsRequest,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; onActivity?: () => void } = {}
 ): AsyncGenerator<AgentInsightsEvent> {
   const response = await fetch(request.callback_url, {
     method: request.method || 'POST',
@@ -178,7 +180,7 @@ export async function* streamAgentInsights(
     throw new AgentInsightsRequestError(500, 'The response has no body');
   }
 
-  for await (const frame of parseSse(response.body)) {
+  for await (const frame of parseSse(response.body, options.onActivity)) {
     let raw: unknown;
     try {
       raw = JSON.parse(frame.data);

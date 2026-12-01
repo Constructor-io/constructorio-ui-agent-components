@@ -10,7 +10,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootClass = '.cio-agent-overview-root';
 // Each component's stylesheets are scoped under its own root; the rest under Agent Overview's.
 const queryRefinementRoot = '.cio-query-refinement-root';
-const queryRefinementDir = path.join('src', 'app', 'query-refinement') + path.sep;
+const queryRefinementDir = '/src/app/query-refinement/';
 
 // Externalize CSS @import from node_modules in library builds.
 // Strips package @imports before Vite inline them, then prepends them back
@@ -64,7 +64,7 @@ export default defineConfig({
             if (filePath.includes('node_modules')) {
               return selector;
             }
-            if (filePath.includes(queryRefinementDir)) {
+            if (filePath.replace(/\\/g, '/').includes(queryRefinementDir)) {
               return `${queryRefinementRoot} ${selector}`;
             }
             return prefixedSelector;

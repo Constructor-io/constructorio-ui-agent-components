@@ -1,4 +1,4 @@
-import { type CSSProperties, type FormEvent, useState } from 'react';
+import { type CSSProperties, type FormEvent, useRef, useState } from 'react';
 
 import type {
   IFilterExpression,
@@ -9,7 +9,7 @@ import type {
 import buildThemeStyles from '../../utils/theme';
 import translate, { translateLabel } from '../../utils/translate';
 import useQueryRefinement from '../hooks/useQueryRefinement';
-import { toFilterList } from '../services/queryRefinementClient';
+import { filterKey, toFilterList } from '../services/queryRefinementClient';
 
 import '../../styles.css';
 import './index.css';
@@ -40,10 +40,6 @@ function describeStatus(
   return '';
 }
 
-/** A filter's identity, to find the active filters a refinement added. */
-const filterId = (filter: IFilterExpression) =>
-  JSON.stringify([filter.name, filter.value ?? null, filter.range ?? null]);
-
 function defaultFilterLabel(filter: IFilterExpression): string {
   if (filter.range) return `${filter.range[0]}–${filter.range[1]}`;
   return (filter.value ?? []).join(', ');
@@ -69,9 +65,11 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
     useQueryRefinement(props);
   const { callbacks, translations } = props;
   const [text, setText] = useState('');
+  // A chip tap removes the chips, the focused one included: focus goes to the refine box instead.
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const formatFilter = callbacks?.formatFilter ?? defaultFilterLabel;
-  const addedIds = new Set(listing?.added.map(filterId));
+  const addedIds = new Set(listing?.added.map(filterKey));
   const filters = listing
     ? toFilterList(
         listing.pageContext.filters,
@@ -110,6 +108,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
         onSubmit={onSubmit}
       >
         <input
+          ref={inputRef}
           className="cio-query-refinement-input"
           type="text"
           aria-label={translateLabel(
@@ -151,10 +150,10 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
               )}
             >
               {filters.map((filter) => {
-                const added = addedIds.has(filterId(filter));
+                const added = addedIds.has(filterKey(filter));
                 return (
                   <li
-                    key={filterId(filter)}
+                    key={filterKey(filter)}
                     className={`cio-query-refinement-filter${added ? ' cio-query-refinement-filter-added' : ''}`}
                   >
                     {formatFilter(filter)}
@@ -190,7 +189,10 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
                   key={choice.label}
                   type="button"
                   className="cio-query-refinement-chip"
-                  onClick={() => selectChip(choice)}
+                  onClick={() => {
+                    selectChip(choice);
+                    inputRef.current?.focus();
+                  }}
                 >
                   {choice.label}
                 </button>
