@@ -15,6 +15,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
       myAnalytics.track('product_click', { name: product.itemName }),
     onRefinementClick: (option) =>
       myAnalytics.track('refinement_click', { option }),
+    onAddToCart: (event, product) => cart.add(product.itemId),
     getProductUrl: (product) => `${product.url}?ref=agent-recommendations`,
   }}
 />
@@ -26,6 +27,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 |---|---|
 | \`onProductClick(event, product)\` | When a product card is clicked. The card is a link: call \`event.preventDefault()\` to navigate yourself |
 | \`onRefinementClick(option)\` | When a refinement option is clicked, before the pod reloads for it |
+| \`onAddToCart(event, product)\` | When a card's add-to-cart button is clicked. Cards show the button only when this is set. The click doesn't follow the card's link or count as a product click |
 | \`getProductUrl(product)\` | For each product card's link. Default \`product.url\` |
 `}
 </Markdown>

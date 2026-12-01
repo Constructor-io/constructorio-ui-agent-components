@@ -18,6 +18,9 @@ export interface AgentStreamResultItem {
     image_url?: string;
     url?: string;
     price?: number;
+    /** The price before any discount. Above `price` when the item is on sale. */
+    full_price?: number;
+    facets?: Array<{ name?: string; values?: unknown[] }>;
   };
 }
 

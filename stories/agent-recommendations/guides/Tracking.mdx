@@ -59,7 +59,8 @@ componentOverrides={{
 
 ```js
 const { tracker } = cioJsClient;
-const { refinementOptions, activeRefinement, resultId, threadId } = useAgentRecommendations(props);
+const { refinementOptions, activeRefinement, resultId, threadId } =
+  useAgentRecommendations(props);
 
 // The fields every event needs: the product on the page, and the pod's thread.
 const base = { itemId: product.id, itemName: product.name, threadId };

@@ -15,14 +15,18 @@ The pod is scoped to `.cio-agent-recommendations-root`, and its title and refine
 `theme` takes the same properties as Agent Overview's, listed in [its Customization guide](?path=/docs/agent-overview-customization--docs#theming).
 
 ```jsx
-<CioAgentRecommendations theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }} />
+<CioAgentRecommendations
+  theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }}
+/>
 ```
 
 ## Translations
 
 ```jsx
 <CioAgentRecommendations
-  translations={{ 'CioAgentRecommendations.fallbackTitle': 'También te puede gustar' }}
+  translations={{
+    'CioAgentRecommendations.fallbackTitle': 'También te puede gustar',
+  }}
 />
 ```
 
@@ -32,6 +36,7 @@ The pod is scoped to `.cio-agent-recommendations-root`, and its title and refine
 |---|---|
 | \`CioAgentRecommendations.fallbackTitle\` | You may also like |
 | \`CioAgentRecommendations.refinement.label\` | Refine recommendations |
+| \`CioAgentRecommendations.addToCart\` | Add to bag |
 | \`CioAgentOverview.skeleton.thinking\` | Thinking |
 | \`CioAgentOverview.carousel.previous\` | Show previous items |
 | \`CioAgentOverview.carousel.next\` | Show next items |

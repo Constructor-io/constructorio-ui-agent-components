@@ -97,11 +97,15 @@ describe('CioAgentRecommendations', () => {
       await screen.findByRole('heading', { name: 'Everyday Carry' })
     ).toBeInTheDocument();
     expect(screen.getByText('Card Holder')).toBeInTheDocument();
-    // The options sit under the products with no visible lead-in text.
+    // The title leads the pod, then the options with no visible lead-in text.
     expect(screen.queryByText(/looking for/i)).not.toBeInTheDocument();
+    const options = screen.getByRole('group', {
+      name: 'Refine recommendations',
+    });
     expect(
-      screen.getByRole('group', { name: 'Refine recommendations' })
-    ).toBeInTheDocument();
+      screen.getByRole('heading').compareDocumentPosition(options) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Slim cardholders' })
     ).toHaveAttribute('aria-pressed', 'false');
@@ -133,6 +137,79 @@ describe('CioAgentRecommendations', () => {
       }),
       expect.any(AbortSignal)
     );
+  });
+
+  it('should keep the chosen option in the row, selected, when the new options leave it out', async () => {
+    mockedFetch.mockResolvedValueOnce(pod);
+    render(<CioAgentRecommendations {...props} />);
+    await screen.findByRole('heading', { name: 'Everyday Carry' });
+
+    mockedFetch.mockResolvedValueOnce({
+      ...pod,
+      title: 'Slim Card Carry',
+      refinementOptions: ['Leather wallets'],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
+    await screen.findByRole('heading', { name: 'Slim Card Carry' });
+
+    const chips = screen
+      .getAllByRole('button')
+      .filter((button) => button.hasAttribute('aria-pressed'));
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      'Slim cardholders',
+      'Leather wallets',
+    ]);
+    expect(chips[0]).toHaveAttribute('aria-pressed', 'true');
+
+    // Clicking the selected option again does not reload the pod.
+    fireEvent.click(chips[0]);
+    expect(mockedFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('should show the color, and a sale price beside the struck-through full price', async () => {
+    mockedFetch.mockResolvedValue({
+      ...pod,
+      products: [
+        { ...pod.products[0], price: 12, fullPrice: 15, color: 'Black' },
+      ],
+    });
+    render(<CioAgentRecommendations {...props} />);
+
+    expect(await screen.findByText('Black')).toBeInTheDocument();
+    const card = screen.getByRole('link');
+    expect(card).toHaveAttribute('data-on-sale', 'true');
+    expect(card).toHaveTextContent('12.00');
+    expect(card).toHaveTextContent('15.00');
+  });
+
+  it('should show add to cart only with onAddToCart, without navigating or tracking a product click', async () => {
+    mockedFetch.mockResolvedValue(pod);
+    const { unmount } = render(<CioAgentRecommendations {...props} />);
+    await screen.findByText('Card Holder');
+    expect(
+      screen.queryByRole('button', { name: 'Add to bag' })
+    ).not.toBeInTheDocument();
+    unmount();
+
+    const onAddToCart = vi.fn();
+    const onProductClick = vi.fn();
+    render(
+      <CioAgentRecommendations
+        {...props}
+        callbacks={{ onAddToCart, onProductClick }}
+      />
+    );
+    const button = await screen.findByRole('button', { name: 'Add to bag' });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    fireEvent(button, click);
+
+    expect(onAddToCart).toHaveBeenCalledWith(
+      expect.anything(),
+      pod.products[0]
+    );
+    expect(click.defaultPrevented).toBe(true);
+    expect(onProductClick).not.toHaveBeenCalled();
+    expect(tracker.trackProductInsightsAgentResultClick).not.toHaveBeenCalled();
   });
 
   it('should render nothing when the pod has no products', async () => {

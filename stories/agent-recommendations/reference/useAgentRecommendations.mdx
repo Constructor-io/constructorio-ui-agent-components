@@ -27,7 +27,7 @@ const {
 | Returns | Type | |
 |---|---|---|
 | \`title\` | \`string\` | The pod title. Falls back to \`defaultTitle\`, then the \`CioAgentRecommendations.fallbackTitle\` translation |
-| \`products\` | \`IProduct[]\` | \`{ itemName, imageUrl, price, url, itemId, variationId }\`. Kept while a refinement loads |
+| \`products\` | \`IProduct[]\` | \`{ itemName, imageUrl, price, url, itemId, variationId, fullPrice, color }\`. \`fullPrice\` is set only when the item is on sale; \`color\` comes from a facet named \`color\`. Kept while a refinement loads |
 | \`refinementOptions\` | \`string[]\` | Labels to offer as refinements |
 | \`activeRefinement\` | \`string \\| null\` | The option behind the products on screen |
 | \`refine\` | \`(option) => void\` | Tracks the click, calls \`callbacks.onRefinementClick\`, then reloads the pod on the same thread |

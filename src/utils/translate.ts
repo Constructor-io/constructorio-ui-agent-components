@@ -12,6 +12,7 @@ const defaultTranslations: Translations = {
   'CioAgentOverview.error.message': 'Something went wrong. Please try again.',
   'CioAgentRecommendations.fallbackTitle': 'You may also like',
   'CioAgentRecommendations.refinement.label': 'Refine recommendations',
+  'CioAgentRecommendations.addToCart': 'Add to bag',
 };
 
 /**

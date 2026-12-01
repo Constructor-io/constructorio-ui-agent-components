@@ -22,6 +22,7 @@ const themePropToCssVar: Record<keyof CioAgentOverviewTheme, string> = {
   borderColor: '--cio-color-border',
   background: '--cio-color-background',
   backgroundMuted: '--cio-color-background-muted',
+  saleColor: '--cio-color-sale',
   hoverAccentColor: '--cio-color-hover-accent',
 
   /* Carousel arrows */

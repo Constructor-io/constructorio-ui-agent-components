@@ -43,6 +43,8 @@ export interface CioAgentOverviewTheme {
   backgroundMuted?: React.CSSProperties['backgroundColor'];
   /** Accent color on hover states. Maps to `--cio-color-hover-accent`. */
   hoverAccentColor?: React.CSSProperties['color'];
+  /** Sale price text color. Maps to `--cio-color-sale`. */
+  saleColor?: React.CSSProperties['color'];
 
   /** Size of carousel navigation arrows. Maps to `--cio-arrow-size`. */
   arrowSize?: React.CSSProperties['width'];
@@ -105,6 +107,7 @@ export type Translations = {
   'CioAgentOverview.error.message'?: string;
   'CioAgentRecommendations.fallbackTitle'?: string;
   'CioAgentRecommendations.refinement.label'?: string;
+  'CioAgentRecommendations.addToCart'?: string;
 };
 
 /** Agent stream domain identifiers for fetching category suggestions and product results. */
@@ -149,6 +152,10 @@ export interface IProduct {
   itemId?: string;
   /** The variation's catalog id, when the response carries one. Sent with click tracking. */
   variationId?: string;
+  /** The price before a discount, present only when it is above `price`. */
+  fullPrice?: number;
+  /** The item's color, when the response carries a `color` facet. */
+  color?: string;
 }
 
 /** A group of recommended products with a title and description. */
@@ -166,6 +173,8 @@ export interface IAgentRecommendationsCallbacks {
   onProductClick?: (event: React.MouseEvent, product: IProduct) => void;
   /** Called when a user clicks on a refinement option, before the pod reloads for it. */
   onRefinementClick?: (option: string) => void;
+  /** Called when a user clicks a card's add-to-cart button. Cards show the button only when it is set. */
+  onAddToCart?: (event: React.MouseEvent, product: IProduct) => void;
   /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
   getProductUrl?: (product: IProduct) => string;
 }
@@ -235,7 +244,7 @@ export type IAgentRecommendationsComponentOverrides =
     title?: IComponentOverride<{ title: string; isLoading: boolean }>;
     /** Each product card in the carousel. */
     productCard?: IComponentOverride<IAgentRecommendationsProductCardRenderProps>;
-    /** The row of refinement options under the carousel. */
+    /** The row of refinement options above the carousel. */
     refinement?: IComponentOverride<IAgentRecommendationsRefinementRenderProps>;
     /** The placeholder shown on the first load. */
     loading?: IComponentOverride<Record<string, never>>;
