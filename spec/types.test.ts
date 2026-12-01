@@ -46,9 +46,10 @@ describe('published type declarations', () => {
       .join('/');
     writeFileSync(
       consumer,
-      `import { useAgentOverview } from '${entry}';\n` +
+      `import { useAgentOverview, useQueryRefinement } from '${entry}';\n` +
         // status is a string union, so assigning it to a number must fail to compile.
-        `export const status: number = useAgentOverview({}).status;\n`
+        `export const status: number = useAgentOverview({}).status;\n` +
+        `export const refinement: number = useQueryRefinement({ pageContext: null }).status;\n`
     );
 
     const program = ts.createProgram([consumer], {
@@ -66,6 +67,7 @@ describe('published type declarations', () => {
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'));
 
     expect(messages).toEqual([
+      expect.stringMatching(/Type '.*' is not assignable to type 'number'/),
       expect.stringMatching(/Type '.*' is not assignable to type 'number'/),
     ]);
   });

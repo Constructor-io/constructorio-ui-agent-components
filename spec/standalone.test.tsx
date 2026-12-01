@@ -6,6 +6,15 @@ import CioAgentOverview from '@src/standalone';
 
 const promisesFor = (search: string) => [aiOverviewPromise(search)];
 
+vi.mock('@src/app/query-refinement', () => ({
+  default: (props: { pageContext?: { search_term?: string } }) => (
+    <div
+      data-testid="mock-query-refinement"
+      data-search={props.pageContext?.search_term}
+    />
+  ),
+}));
+
 // Mock the underlying React component so we don't need stream infrastructure
 vi.mock('@src/app', () => ({
   default: (props: Record<string, unknown>) => (
@@ -219,5 +228,60 @@ describe('CioAgentOverview standalone', () => {
         })
       ).not.toThrow();
     });
+  });
+});
+
+describe('CioQueryRefinement standalone', () => {
+  const standalone = (
+    window as unknown as {
+      CioQueryRefinement: {
+        init: (options: Record<string, unknown>) => Element | undefined;
+        update: (selector: string, props: Record<string, unknown>) => void;
+        destroy: (selector?: string) => void;
+        VERSION: string;
+      };
+    }
+  ).CioQueryRefinement;
+
+  let container: HTMLElement;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    container.id = 'refine-root';
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    act(() => standalone.destroy());
+    document.body.innerHTML = '';
+  });
+
+  it('is on window, beside the CioAgentOverview default export', () => {
+    expect(typeof standalone.init).toBe('function');
+    expect(typeof CioAgentOverview.init).toBe('function');
+    expect(standalone.VERSION).toBe(CioAgentOverview.VERSION);
+  });
+
+  it('mounts, updates and destroys an instance by selector', () => {
+    act(() => {
+      standalone.init({
+        selector: '#refine-root',
+        pageContext: { page_type: 'plp', search_term: 'sneakers' },
+      });
+    });
+    const mock = () =>
+      // eslint-disable-next-line testing-library/no-node-access
+      container.querySelector('[data-testid="mock-query-refinement"]');
+    expect(mock()?.getAttribute('data-search')).toBe('sneakers');
+
+    act(() => {
+      standalone.update('#refine-root', {
+        pageContext: { page_type: 'plp', search_term: 'boots' },
+      });
+    });
+    expect(mock()?.getAttribute('data-search')).toBe('boots');
+
+    act(() => standalone.destroy('#refine-root'));
+    expect(mock()).toBeNull();
   });
 });
