@@ -112,6 +112,15 @@ export type Translations = {
   'CioAgentOverview.carousel.label'?: string;
   'CioAgentOverview.status.loading'?: string;
   'CioAgentOverview.status.done'?: string;
+  'CioQueryRefinement.input.label'?: string;
+  'CioQueryRefinement.input.placeholder'?: string;
+  'CioQueryRefinement.submit'?: string;
+  'CioQueryRefinement.badge'?: string;
+  'CioQueryRefinement.filters.label'?: string;
+  'CioQueryRefinement.filters.added'?: string;
+  'CioQueryRefinement.chips.label'?: string;
+  'CioQueryRefinement.status.loading'?: string;
+  'CioQueryRefinement.status.done'?: string;
 };
 
 /** One set of products in an overview, as one `item_results` event streamed it. */
@@ -186,3 +195,5 @@ export interface IProduct {
   /** A short label shown on the card, such as the category a product was picked for. */
   label?: string;
 }
+
+export * from './queryRefinement';

@@ -8,6 +8,15 @@ const defaultTranslations: Translations = {
   'CioAgentOverview.carousel.label': 'Products',
   'CioAgentOverview.status.loading': 'Loading AI Overview',
   'CioAgentOverview.status.done': 'AI Overview loaded',
+  'CioQueryRefinement.input.label': 'Refine these results',
+  'CioQueryRefinement.input.placeholder': 'Refine these results…',
+  'CioQueryRefinement.submit': 'Refine',
+  'CioQueryRefinement.badge': 'Refined by AI',
+  'CioQueryRefinement.filters.label': 'Active filters',
+  'CioQueryRefinement.filters.added': 'new',
+  'CioQueryRefinement.chips.label': 'Suggested refinements',
+  'CioQueryRefinement.status.loading': 'Refining results',
+  'CioQueryRefinement.status.done': 'Results refined',
 };
 
 /**

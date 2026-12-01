@@ -1,3 +1,9 @@
+import type {
+  IFilterExpression,
+  IListingPageContext,
+  IRefinementChoice,
+} from '../../types/queryRefinement';
+
 import type { AgentStreamResultItem } from './agentStreamTypes';
 
 /**
@@ -18,6 +24,15 @@ export interface AgentInsightsPromise {
   body: unknown;
 }
 
+/**
+ * What `streamAgentInsights` sends: a body to a URL that already carries the key and the shopper's
+ * identity. A search promise is one, as search wrote it; Query Refinement builds its own.
+ */
+export type AgentInsightsRequest = Pick<
+  AgentInsightsPromise,
+  'callback_url' | 'method' | 'body'
+>;
+
 interface AgentInsightsEventBase {
   /** The response's id, the same on every event of one response. */
   resultId: string;
@@ -26,8 +41,9 @@ interface AgentInsightsEventBase {
 }
 
 /**
- * The stream events a component acts on, with camel-cased fields. Events the library doesn't use
- * (`article_reference`, `follow_up_refinement`, `clarification_quiz`, …) are dropped.
+ * The stream events a component acts on, with camel-cased fields. A listing's `pageContext` keeps
+ * the API's own shape, since it is sent back as the next request's `page_context`. Events the
+ * library doesn't use (`article_reference`, `clarification_quiz`, …) are dropped.
  */
 export type AgentInsightsEvent =
   | (AgentInsightsEventBase & { type: 'start' })
@@ -38,6 +54,18 @@ export type AgentInsightsEvent =
       /** The id of the search or browse response that produced these results. */
       searchResultId?: string;
       results: AgentStreamResultItem[];
+      /** Query Refinement only: the refined listing these results belong to. */
+      listing?: {
+        pageContext: IListingPageContext;
+        added: IFilterExpression[];
+        removed: IFilterExpression[];
+      };
+    })
+  | (AgentInsightsEventBase & {
+      type: 'follow_up_refinement';
+      question: string;
+      /** The chips, each applying one filter value. */
+      choices: IRefinementChoice[];
     })
   | (AgentInsightsEventBase & {
       type: 'server_error';
