@@ -1,0 +1,34 @@
+import { Meta, Markdown } from '@storybook/addon-docs/blocks';
+
+<Meta title="Query Refinement/Components & Utilities/JavaScript Bundle" />
+
+# JavaScript Bundle
+
+`CioQueryRefinement` for pages without React. The same bundle as [Agent Overview's](?path=/docs/agent-overview-components-utilities-javascript-bundle--docs): loading it sets `window.CioQueryRefinement`.
+
+```js
+import '@constructor-io/constructorio-ui-agent-components/constructorio-ui-agent-components-standalone';
+
+window.CioQueryRefinement.init({
+  selector: '#query-refinement',
+  cioJsClient: constructorioClient,
+  pageContext: { page_type: 'plp', search_term: 'sneakers', filters: { facet_gender: ['men'] } },
+  callbacks: {
+    onListingChange: (pageContext) => runSearch(pageContext),
+  },
+});
+// After your search runs, or the shopper changes a filter in your facet panel:
+window.CioQueryRefinement.update('#query-refinement', { pageContext: nextPageContext });
+window.CioQueryRefinement.destroy('#query-refinement');
+```
+
+<Markdown>
+  {`
+| Method | What it does |
+|---|---|
+| \`init(options)\` | Mounts into \`options.selector\`, replacing any instance there. \`options\` are [\`CioQueryRefinement\`'s props](?path=/docs/query-refinement-components-utilities-cioqueryrefinement--docs), plus \`selector\` and \`includeCSS\` (default \`true\`). Returns the element, or \`undefined\` if it wasn't found |
+| \`update(selector, props)\` | Merges \`props\` into the instance's props and re-renders |
+| \`destroy(selector?)\` | Unmounts one instance, or all of them |
+| \`VERSION\` | The library version |
+`}
+</Markdown>

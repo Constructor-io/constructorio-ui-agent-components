@@ -41,3 +41,15 @@ Not supported yet. An A/B test compares views and clicks, and Agent Overview doe
 ## Agent Overview: it keeps reloading
 
 A promise with a new `callback_url` or `body` starts a new request; a new but equal one doesn't. Each search response has its own `callback_url`, so pass the response for the search on screen, not one fetched again on every render.
+
+## Query Refinement: every refinement fails with a 400
+
+"Mode 'query_refinement' is not configured for this index key" means Query Refinement isn't on for your key. Contact your Constructor Integration Engineer. Other 400s name the field in `errors[0].source`: a `page_type` other than `plp`, a page with neither `search_term` nor `browse_filter`, a `browse_filter` whose `name` isn't `group_id`, or more than 30 filters.
+
+## Query Refinement: it sends a request on every render
+
+A `pageContext` with a new search term, category or filter value starts a refinement; a new but equal one doesn't, whatever its filters' form or order. Build it from the listing on screen, not from a value that changes on every render, such as a timestamp.
+
+## Query Refinement: nothing is sent
+
+Without a key nothing is sent: pass `cioJsClient`, or `apiKey` with `clientId` and `sessionId`. A `null` `pageContext` sends nothing either.

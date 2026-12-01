@@ -22,6 +22,13 @@ const preview: Preview = {
               'JavaScript Bundle',
             ],
           ],
+          'Query Refinement',
+          [
+            'Integration Guide',
+            'Customization',
+            'Components & Utilities',
+            ['CioQueryRefinement', 'useQueryRefinement', 'JavaScript Bundle'],
+          ],
           'FAQ',
         ],
       },

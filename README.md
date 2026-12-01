@@ -3,7 +3,12 @@
 [![npm](https://img.shields.io/npm/v/@constructor-io/constructorio-ui-agent-components)](https://www.npmjs.com/package/@constructor-io/constructorio-ui-agent-components)
 [![MIT licensed](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Constructor-io/constructorio-ui-agent-components/blob/master/LICENSE)
 
-React components for Constructor.io's agentic experiences. Agent Overview streams an AI Overview for a search: a short AI-written summary and the products picked for it.
+React components for Constructor.io's agentic experiences.
+
+| Component | What it does |
+|---|---|
+| Agent Overview | Streams an AI Overview for a search: a short AI-written summary and the products picked for it |
+| Query Refinement | Lets shoppers narrow a product listing page in their own words or with a chip; your page runs its search with the refined filters |
 
 **[Documentation →](https://constructor-io.github.io/constructorio-ui-agent-components/)**
 
@@ -21,6 +26,17 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
 // agentic_promises from your Constructor search response
 <CioAgentOverview agenticPromises={searchResponse.response.agentic_promises} />;
+```
+
+```jsx
+import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
+
+// the listing on screen; run your search with the one onListingChange reports, and pass it back
+<CioQueryRefinement
+  cioJsClient={cioJsClient}
+  pageContext={{ page_type: 'plp', search_term: 'sneakers', filters }}
+  callbacks={{ onListingChange: (next) => runSearch(next) }}
+/>;
 ```
 
 The JavaScript bundle, the headless hook, callbacks, theming and every prop are in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).

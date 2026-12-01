@@ -1,0 +1,84 @@
+import { Meta, Markdown } from '@storybook/addon-docs/blocks';
+
+<Meta title="Query Refinement/Customization" />
+
+# Customization
+
+## Styling
+
+Without the [stylesheet](?path=/docs/introduction--docs) the component renders unstyled.
+
+Every rule is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against:
+
+```
+.cio-query-refinement-root
+  .cio-query-refinement-form                  the refine box
+    .cio-query-refinement-input
+    .cio-query-refinement-submit              "Refine"
+  .cio-query-refinement-answer                after a refinement starts
+    .cio-query-refinement-badge               "Refined by AI"
+    .cio-query-refinement-summary             one per paragraph
+    .cio-query-refinement-filters             the active filters
+      .cio-query-refinement-filter            each one; .cio-query-refinement-filter-added if the refinement added it
+    .cio-query-refinement-chips
+      .cio-query-refinement-question          "Any brand in mind?"
+      .cio-query-refinement-chip              each chip
+```
+
+Until the summary arrives, the answer holds the badge and a `.cio-query-refinement-skeleton`. When a refinement fails, there's no answer, only the refine box.
+
+## Theming
+
+`theme` takes the same properties as [Agent Overview's](?path=/docs/agent-overview-customization--docs#theming) and sets the same CSS custom properties on the root.
+
+```jsx
+<CioQueryRefinement
+  pageContext={…}
+  theme={{ fontFamily: 'Inter, sans-serif', hoverAccentColor: '#0055ff' }}
+/>
+```
+
+Query Refinement uses `primaryColor` (text and focus rings), `mutedColor` (the badge and placeholder), `subtleColor` (hovered borders), `borderColor`, `background`, `backgroundMuted` (added filters and the skeleton), `hoverAccentColor` (the added filters' border), the font sizes and weights, and the spacing scale.
+
+## Filter labels
+
+Filters carry your catalog's values, such as `facet_color: ["white"]`. By default each active filter shows its values, joined with commas, or `min–max` for a range. Map them to display names with `callbacks.formatFilter`:
+
+```jsx
+<CioQueryRefinement
+  pageContext={…}
+  callbacks={{
+    formatFilter: (filter) =>
+      filter.name === 'price' ? `Price ${filter.value?.[0]}` : filter.value?.join(', '),
+  }}
+/>
+```
+
+Chip labels come from the agent, already display names in your store's language.
+
+## Translations
+
+```jsx
+<CioQueryRefinement
+  pageContext={…}
+  translations={{ 'CioQueryRefinement.badge': 'Refinado con IA' }}
+/>
+```
+
+<Markdown>
+  {`
+| Key | Default |
+|---|---|
+| \`CioQueryRefinement.input.placeholder\` | Refine these results… |
+| \`CioQueryRefinement.badge\` | Refined by AI |
+| \`CioQueryRefinement.submit\` | Refine |
+| \`CioQueryRefinement.input.label\` | Refine these results |
+| \`CioQueryRefinement.filters.label\` | Active filters |
+| \`CioQueryRefinement.filters.added\` | new |
+| \`CioQueryRefinement.chips.label\` | Suggested refinements |
+| \`CioQueryRefinement.status.loading\` | Refining results |
+| \`CioQueryRefinement.status.done\` | Results refined |
+`}
+</Markdown>
+
+An empty string hides the placeholder or the badge. The rest are button text or read only by screen readers, so an empty string falls back to the default. `chips.label` names the chips when the agent sends no question. Content from the API, such as the summary and chip labels, isn't translated.
