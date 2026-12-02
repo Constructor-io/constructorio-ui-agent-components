@@ -33,9 +33,8 @@ const pod = (
 
 const baseProps = {
   apiKey: 'key_test',
+  podId: 'complementary_items',
   itemId: '119801',
-  itemName: 'Card Holder Anchor',
-  strategy: 'complementary_pod',
 };
 
 describe('useRecommendationsData', () => {
@@ -52,16 +51,16 @@ describe('useRecommendationsData', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.title).toBe('Everyday Carry');
     expect(result.current.products).toHaveLength(2);
-    expect(result.current.refinementOptions).toEqual([
+    expect(result.current.refinement.options).toEqual([
       'Slim cardholders',
       'Commuter bags',
     ]);
-    expect(result.current.activeRefinement).toBeNull();
+    expect(result.current.refinement.active).toBeNull();
     expect(mockedFetch).toHaveBeenCalledWith(
       { apiKey: 'key_test', cioJsClient: undefined },
       expect.objectContaining({
         itemId: '119801',
-        strategy: 'complementary_pod',
+        podId: 'complementary_items',
         shopperInput: undefined,
         threadId: undefined,
       }),
@@ -80,7 +79,7 @@ describe('useRecommendationsData', () => {
         resolveRefinement = resolve;
       })
     );
-    act(() => result.current.refine('Slim cardholders'));
+    act(() => result.current.refinement.refine('Slim cardholders'));
 
     expect(result.current.isLoading).toBe(true);
     expect(result.current.products).toHaveLength(2);
@@ -101,7 +100,7 @@ describe('useRecommendationsData', () => {
     });
     expect(result.current.isLoading).toBe(false);
     expect(result.current.title).toBe('Slim Card Carry');
-    expect(result.current.activeRefinement).toBe('Slim cardholders');
+    expect(result.current.refinement.active).toBe('Slim cardholders');
   });
 
   it('should fall back to a generic title for a degraded response', async () => {
@@ -112,17 +111,6 @@ describe('useRecommendationsData', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.title).toBe('You may also like');
     expect(result.current.products).toHaveLength(2);
-  });
-
-  it('should prefer defaultTitle over the generic fallback', async () => {
-    mockedFetch.mockResolvedValue(pod({ title: '' }));
-
-    const { result } = renderHook(() =>
-      useRecommendationsData({ ...baseProps, defaultTitle: 'Pairs well with' })
-    );
-
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.title).toBe('Pairs well with');
   });
 
   it('should report a failed first load with no products', async () => {
@@ -142,7 +130,7 @@ describe('useRecommendationsData', () => {
 
     mockedFetch.mockRejectedValueOnce(new Error('status 500'));
     await act(async () => {
-      result.current.refine('Slim cardholders');
+      result.current.refinement.refine('Slim cardholders');
       await Promise.resolve();
     });
 

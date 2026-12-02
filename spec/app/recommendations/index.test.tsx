@@ -1,4 +1,3 @@
-// cspell:ignore Timespans -- the tracker API's viewTimespans field
 import {
   act,
   fireEvent,
@@ -7,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 
+import { PLACEHOLDER_STRATEGY_ID } from '@src/app/hooks/useRecommendationsTracking';
 import CioAgentRecommendations from '@src/app/recommendations';
 import {
   createRecommendationsClient,
@@ -15,12 +15,8 @@ import {
 
 const { tracker } = vi.hoisted(() => ({
   tracker: {
-    trackProductInsightsAgentView: vi.fn(),
-    trackProductInsightsAgentViews: vi.fn(),
-    trackProductInsightsAgentOutOfView: vi.fn(),
-    trackProductInsightsAgentAnswerView: vi.fn(),
-    trackProductInsightsAgentQuestionClick: vi.fn(),
-    trackProductInsightsAgentResultClick: vi.fn(),
+    trackRecommendationView: vi.fn(),
+    trackRecommendationClick: vi.fn(),
   },
 }));
 
@@ -31,25 +27,65 @@ vi.mock('@src/app/services/agentRecommendationsClient', () => ({
 
 const mockedFetch = vi.mocked(fetchRecommendations);
 
-/** Stands in for the browser's IntersectionObserver, so a test decides when the pod is in view. */
-const observers: Array<(isIntersecting: boolean) => void> = [];
+/**
+ * Stands in for the browser's IntersectionObserver, so a test decides what is in view: the pod's
+ * root, and each carousel tile, numbered by its position among them.
+ */
+const observers: FakeIntersectionObserver[] = [];
+const box = (size: number) =>
+  ({ width: size, height: size }) as DOMRectReadOnly;
 class FakeIntersectionObserver {
-  constructor(callback: IntersectionObserverCallback) {
-    observers.push((isIntersecting) =>
-      callback(
-        [{ isIntersecting } as IntersectionObserverEntry],
-        this as unknown as IntersectionObserver
-      )
-    );
+  private readonly elements = new Set<Element>();
+
+  constructor(private readonly callback: IntersectionObserverCallback) {
+    observers.push(this);
   }
 
-  observe() {}
+  observe(element: Element) {
+    this.elements.add(element);
+  }
 
-  disconnect() {}
+  unobserve(element: Element) {
+    this.elements.delete(element);
+  }
+
+  disconnect() {
+    this.elements.clear();
+  }
+
+  /** A carousel tile's position among the observed tiles, or `null` for the pod's root. */
+  private tileIndex(element: Element): number | null {
+    const isTile = (el: Element) =>
+      el.getAttribute('data-slot') === 'carousel-item';
+    return isTile(element)
+      ? [...this.elements].filter(isTile).indexOf(element)
+      : null;
+  }
+
+  report(isInView: (element: Element, tile: number | null) => boolean) {
+    const entries = [...this.elements].map((target) => {
+      const visible = isInView(target, this.tileIndex(target));
+      return {
+        target,
+        isIntersecting: visible,
+        boundingClientRect: box(100),
+        intersectionRect: box(visible ? 100 : 0),
+        rootBounds: box(1000),
+      } as unknown as IntersectionObserverEntry;
+    });
+    this.callback(entries, this as unknown as IntersectionObserver);
+  }
 }
 vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
-const setInView = (isIntersecting: boolean) =>
-  act(() => observers.at(-1)?.(isIntersecting));
+/** Reports the pod in or out of view, with the tiles at `tiles` (all by default) in view too. */
+const setInView = (isInView: boolean, tiles?: number[]) =>
+  act(() =>
+    observers
+      .at(-1)
+      ?.report((_, tile) =>
+        tile === null ? isInView : isInView && (!tiles || tiles.includes(tile))
+      )
+  );
 
 function resetTracking() {
   Object.values(tracker).forEach((track) => track.mockReset());
@@ -66,6 +102,14 @@ const pod = {
       url: 'https://example.com/a',
       itemId: '127684',
       variationId: '156837',
+      strategyId: 'alternative_items',
+    },
+    {
+      itemName: 'Key Ring',
+      imageUrl: 'https://example.com/b.jpg',
+      price: 9,
+      url: 'https://example.com/b',
+      itemId: '127685',
     },
   ],
   refinementOptions: ['Slim cardholders', 'Commuter bags'],
@@ -76,9 +120,8 @@ const pod = {
 
 const props = {
   apiKey: 'key_test',
+  podId: 'complementary_items',
   itemId: '119801',
-  itemName: 'Card Holder Anchor',
-  strategy: 'complementary_pod',
 };
 
 describe('CioAgentRecommendations', () => {
@@ -113,16 +156,12 @@ describe('CioAgentRecommendations', () => {
 
   it('should reload for a clicked option and mark it pressed', async () => {
     mockedFetch.mockResolvedValueOnce(pod);
-    const onRefinementClick = vi.fn();
-    render(
-      <CioAgentRecommendations {...props} callbacks={{ onRefinementClick }} />
-    );
+    render(<CioAgentRecommendations {...props} />);
     await screen.findByRole('heading', { name: 'Everyday Carry' });
 
     mockedFetch.mockResolvedValueOnce({ ...pod, title: 'Slim Card Carry' });
     fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
 
-    expect(onRefinementClick).toHaveBeenCalledWith('Slim cardholders');
     expect(
       await screen.findByRole('heading', { name: 'Slim Card Carry' })
     ).toBeInTheDocument();
@@ -199,7 +238,9 @@ describe('CioAgentRecommendations', () => {
         callbacks={{ onAddToCart, onProductClick }}
       />
     );
-    const button = await screen.findByRole('button', { name: 'Add to bag' });
+    const [button] = await screen.findAllByRole('button', {
+      name: 'Add to bag',
+    });
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     fireEvent(button, click);
 
@@ -209,7 +250,7 @@ describe('CioAgentRecommendations', () => {
     );
     expect(click.defaultPrevented).toBe(true);
     expect(onProductClick).not.toHaveBeenCalled();
-    expect(tracker.trackProductInsightsAgentResultClick).not.toHaveBeenCalled();
+    expect(tracker.trackRecommendationClick).not.toHaveBeenCalled();
   });
 
   it('should render nothing when the pod has no products', async () => {
@@ -248,7 +289,7 @@ describe('CioAgentRecommendations component overrides', () => {
     );
 
     expect(
-      await screen.findByText('Everyday Carry: 1 products')
+      await screen.findByText('Everyday Carry: 2 products')
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
@@ -307,44 +348,6 @@ describe('CioAgentRecommendations component overrides', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('1. Card Holder')).toBeInTheDocument();
   });
-
-  it('should pass a refine to the refinement override that also reports the click', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    const onRefinementClick = vi.fn();
-    render(
-      <CioAgentRecommendations
-        {...props}
-        callbacks={{ onRefinementClick }}
-        componentOverrides={{
-          refinement: {
-            reactNode: ({ options, refine }) => (
-              <ul>
-                {options.map((option) => (
-                  <li key={option}>
-                    <button type="button" onClick={() => refine(option)}>
-                      Try {option}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ),
-          },
-        }}
-      />
-    );
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Try Commuter bags' })
-    );
-
-    expect(onRefinementClick).toHaveBeenCalledWith('Commuter bags');
-    expect(mockedFetch).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({ shopperInput: 'Commuter bags' }),
-      expect.any(AbortSignal)
-    );
-    await screen.findByRole('button', { name: 'Try Commuter bags' });
-  });
 });
 
 describe('CioAgentRecommendations tracking', () => {
@@ -353,31 +356,40 @@ describe('CioAgentRecommendations tracking', () => {
     resetTracking();
   });
 
-  const base = {
-    itemId: '119801',
-    itemName: 'Card Holder Anchor',
-    threadId: 'thread-1',
+  const item = {
+    itemId: '127684',
+    itemName: 'Card Holder',
+    variationId: '156837',
   };
 
-  it('should send an AnswerView for each settled response', async () => {
+  it('should send one view per response, once the pod and a tile are in view, listing the tiles in view', async () => {
     mockedFetch.mockResolvedValueOnce(pod);
     render(<CioAgentRecommendations {...props} />);
     await screen.findByRole('heading', { name: 'Everyday Carry' });
 
-    expect(tracker.trackProductInsightsAgentAnswerView).toHaveBeenCalledWith({
-      ...base,
-      question: 'complementary_pod',
-      answerText: 'Everyday Carry',
-      qnaResultId: 'result-1',
-      items: [
-        { itemId: '127684', itemName: 'Card Holder', variationId: '156837' },
-      ],
-      followUpQuestions: [
-        { value: 'Slim cardholders' },
-        { value: 'Commuter bags' },
-      ],
+    // Half the pod is on screen, but none of its tiles yet.
+    setInView(true, []);
+    expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
+
+    setInView(true, [0]);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith({
+      url: window.location.href,
+      podId: 'complementary_items',
+      numResultsViewed: 1,
+      resultCount: 2,
+      items: [item],
+      resultId: 'result-1',
+      seedItemIds: '119801',
+      section: 'Products',
     });
 
+    // Scrolling away and back sends nothing more.
+    setInView(false);
+    setInView(true);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
+
+    // A refinement is a new response, so it gets its own view.
     mockedFetch.mockResolvedValueOnce({
       ...pod,
       title: 'Slim Card Carry',
@@ -385,60 +397,15 @@ describe('CioAgentRecommendations tracking', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
     await screen.findByRole('heading', { name: 'Slim Card Carry' });
-
-    expect(tracker.trackProductInsightsAgentQuestionClick).toHaveBeenCalledWith(
-      {
-        ...base,
-        question: 'Slim cardholders',
-      }
-    );
-    expect(tracker.trackProductInsightsAgentAnswerView).toHaveBeenCalledTimes(
-      2
-    );
-    expect(
-      tracker.trackProductInsightsAgentAnswerView
-    ).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        question: 'Slim cardholders',
-        answerText: 'Slim Card Carry',
-        qnaResultId: 'result-2',
-      })
-    );
-  });
-
-  it('should send a view once the pod is in view with content, then an out-of-view and the dwell', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    const { unmount } = render(<CioAgentRecommendations {...props} />);
-
     setInView(true);
-    expect(tracker.trackProductInsightsAgentView).not.toHaveBeenCalled();
 
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
-    expect(tracker.trackProductInsightsAgentView).toHaveBeenCalledWith({
-      ...base,
-      questions: [
-        { question: 'Slim cardholders' },
-        { question: 'Commuter bags' },
-      ],
-    });
-
-    setInView(false);
-    expect(tracker.trackProductInsightsAgentOutOfView).toHaveBeenCalledWith(
-      base
-    );
-
-    unmount();
-    expect(tracker.trackProductInsightsAgentViews).toHaveBeenCalledWith(
-      expect.objectContaining({
-        ...base,
-        viewTimespans: [
-          expect.objectContaining({ start: expect.any(String) as string }),
-        ],
-      })
+    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(2);
+    expect(tracker.trackRecommendationView).toHaveBeenLastCalledWith(
+      expect.objectContaining({ resultId: 'result-2', numResultsViewed: 2 })
     );
   });
 
-  it('should send a ResultClick for the default card', async () => {
+  it('should send a click with the pod, the strategy and the 1-based position', async () => {
     mockedFetch.mockResolvedValue(pod);
     const onProductClick = vi.fn((event: React.MouseEvent) =>
       event.preventDefault()
@@ -448,22 +415,49 @@ describe('CioAgentRecommendations tracking', () => {
     );
 
     fireEvent.click(await screen.findByRole('link', { name: /Card Holder/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Key Ring/ }));
 
-    expect(tracker.trackProductInsightsAgentResultClick).toHaveBeenCalledWith({
-      itemId: '127684',
-      itemName: 'Card Holder',
-      variationId: '156837',
-      question: 'complementary_pod',
-      seedItemId: '119801',
-      seedItemName: 'Card Holder Anchor',
-      qnaResultId: 'result-1',
-      threadId: 'thread-1',
-      position: 0,
+    expect(tracker.trackRecommendationClick).toHaveBeenNthCalledWith(1, {
+      ...item,
+      podId: 'complementary_items',
+      strategyId: 'alternative_items',
+      resultId: 'result-1',
+      resultCount: 2,
+      resultPositionOnPage: 1,
+      numResultsPerPage: 2,
+      seedItemIds: '119801',
+      section: 'Products',
     });
+    // A tile the response gives no strategy falls back to the placeholder.
+    expect(tracker.trackRecommendationClick).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        itemId: '127685',
+        strategyId: PLACEHOLDER_STRATEGY_ID,
+        resultPositionOnPage: 2,
+      })
+    );
     expect(onProductClick).toHaveBeenCalled();
   });
 
-  it('should hand overrides the click and refinement tracking', async () => {
+  it('should send nothing when tracking is turned off', async () => {
+    mockedFetch.mockResolvedValue(pod);
+    render(
+      <CioAgentRecommendations
+        {...props}
+        trackingConfigs={{ enabled: false }}
+        callbacks={{ onProductClick: (event) => event.preventDefault() }}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('link', { name: /Card Holder/ }));
+    setInView(true);
+
+    expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
+    expect(tracker.trackRecommendationClick).not.toHaveBeenCalled();
+  });
+
+  it('should hand a productCard override the click tracking, and still find its tiles', async () => {
     mockedFetch.mockResolvedValue(pod);
     render(
       <CioAgentRecommendations
@@ -476,13 +470,6 @@ describe('CioAgentRecommendations tracking', () => {
               </button>
             ),
           },
-          refinement: {
-            reactNode: ({ options, refine }) => (
-              <button type="button" onClick={() => refine(options[0])}>
-                Refine
-              </button>
-            ),
-          },
         }}
       />
     );
@@ -490,22 +477,20 @@ describe('CioAgentRecommendations tracking', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Open Card Holder' })
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Refine' }));
-    // Let the refinement's reload settle inside the test.
-    await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(2));
-    await act(async () => {
-      await Promise.resolve();
-    });
+    setInView(true, [1]);
 
-    expect(tracker.trackProductInsightsAgentResultClick).toHaveBeenCalledWith(
-      expect.objectContaining({ itemId: '127684', position: 0 })
+    expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: '127684', resultPositionOnPage: 1 })
     );
-    expect(tracker.trackProductInsightsAgentQuestionClick).toHaveBeenCalledWith(
-      expect.objectContaining({ question: 'Slim cardholders' })
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
+      expect.objectContaining({
+        numResultsViewed: 1,
+        items: [{ itemId: '127685', itemName: 'Key Ring' }],
+      })
     );
   });
 
-  it('should send AnswerView and views under a root override that renders its own markup', async () => {
+  it('should send a view listing every product under a root override that renders its own markup', async () => {
     mockedFetch.mockResolvedValue(pod);
     render(
       <CioAgentRecommendations {...props}>
@@ -526,32 +511,16 @@ describe('CioAgentRecommendations tracking', () => {
       </CioAgentRecommendations>
     );
 
-    setInView(true);
     fireEvent.click(await screen.findByRole('button', { name: 'Card Holder' }));
+    setInView(true);
 
-    expect(tracker.trackProductInsightsAgentAnswerView).toHaveBeenCalledTimes(
-      1
+    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
+      expect.objectContaining({ numResultsViewed: 2 })
     );
-    expect(tracker.trackProductInsightsAgentView).toHaveBeenCalled();
-    expect(tracker.trackProductInsightsAgentResultClick).toHaveBeenCalledWith(
-      expect.objectContaining({ itemId: '127684', position: 0 })
+    expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: '127684', resultPositionOnPage: 1 })
     );
-  });
-
-  it('should skip ResultClick on a client older than 2.88', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    const { trackProductInsightsAgentResultClick } = tracker;
-    (tracker as Partial<typeof tracker>).trackProductInsightsAgentResultClick =
-      undefined;
-    try {
-      render(<CioAgentRecommendations {...props} />);
-      expect(() => fireEvent.click(screen.getByText('Thinking'))).not.toThrow();
-      const link = await screen.findByRole('link', { name: /Card Holder/ });
-      expect(() => fireEvent.click(link)).not.toThrow();
-    } finally {
-      tracker.trackProductInsightsAgentResultClick =
-        trackProductInsightsAgentResultClick;
-    }
   });
 });
 
@@ -579,12 +548,14 @@ describe('CioAgentRecommendations A/B tests', () => {
     expect(mockedFetch).not.toHaveBeenCalled();
 
     setInView(true);
-    expect(tracker.trackProductInsightsAgentView).toHaveBeenCalledWith({
-      itemId: '119801',
-      itemName: 'Card Holder Anchor',
-      questions: [],
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith({
+      url: window.location.href,
+      podId: 'complementary_items',
+      numResultsViewed: 0,
+      resultCount: 0,
+      seedItemIds: '119801',
+      section: 'Products',
     });
-    expect(tracker.trackProductInsightsAgentAnswerView).not.toHaveBeenCalled();
   });
 
   it('should create its client with the test cells', async () => {

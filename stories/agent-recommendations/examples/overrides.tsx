@@ -9,42 +9,21 @@ export const partOverrides: IAgentRecommendationsComponentOverrides = {
       </h2>
     ),
   },
-  refinement: {
-    reactNode: ({ options, activeRefinement, refine, isLoading }) => (
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={option === activeRefinement}
-            disabled={isLoading}
-            onClick={() => refine(option)}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 4,
-              border: '1px solid #1c1917',
-              background: option === activeRefinement ? '#1c1917' : '#fff',
-              color: option === activeRefinement ? '#fff' : '#1c1917',
-              cursor: 'pointer',
-            }}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
+  productCard: {
+    reactNode: ({ product, trackClick }) => (
+      <a
+        href={product.url}
+        onClick={trackClick}
+        style={{ display: 'block', padding: 8, color: '#1c1917' }}
+      >
+        {product.itemName} — ${product.price.toFixed(2)}
+      </a>
     ),
   },
 };
 
 export const rootOverride: IAgentRecommendationsComponentOverrides = {
-  reactNode: ({
-    title,
-    products,
-    refinementOptions,
-    refine,
-    trackProductClick,
-    isLoading,
-  }) => {
+  reactNode: ({ title, products, trackProductClick, isLoading }) => {
     if (isLoading && products.length === 0) return <p>Loading…</p>;
     return (
       <section>
@@ -62,11 +41,6 @@ export const rootOverride: IAgentRecommendationsComponentOverrides = {
             </li>
           ))}
         </ul>
-        {refinementOptions.map((option) => (
-          <button key={option} type="button" onClick={() => refine(option)}>
-            {option}
-          </button>
-        ))}
       </section>
     );
   },

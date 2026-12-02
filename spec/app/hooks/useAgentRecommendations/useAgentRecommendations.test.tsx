@@ -12,12 +12,8 @@ import type { IAgentRecommendationsProps } from '@src/types';
 
 const { tracker } = vi.hoisted(() => ({
   tracker: {
-    trackProductInsightsAgentView: vi.fn(),
-    trackProductInsightsAgentViews: vi.fn(),
-    trackProductInsightsAgentOutOfView: vi.fn(),
-    trackProductInsightsAgentAnswerView: vi.fn(),
-    trackProductInsightsAgentQuestionClick: vi.fn(),
-    trackProductInsightsAgentResultClick: vi.fn(),
+    trackRecommendationView: vi.fn(),
+    trackRecommendationClick: vi.fn(),
   },
 }));
 
@@ -28,18 +24,34 @@ vi.mock('@src/app/services/agentRecommendationsClient', () => ({
 
 const mockedFetch = vi.mocked(fetchRecommendations);
 
+/** Reports the one element it observes, the pod's root, in or out of view. */
 const observers: Array<(isIntersecting: boolean) => void> = [];
 class FakeIntersectionObserver {
+  private target: Element | null = null;
+
   constructor(callback: IntersectionObserverCallback) {
-    observers.push((isIntersecting) =>
+    observers.push((isIntersecting) => {
+      const box = { width: isIntersecting ? 100 : 0, height: 100 };
       callback(
-        [{ isIntersecting } as IntersectionObserverEntry],
+        [
+          {
+            target: this.target,
+            isIntersecting,
+            boundingClientRect: { width: 100, height: 100 },
+            intersectionRect: box,
+            rootBounds: { width: 1000, height: 1000 },
+          } as unknown as IntersectionObserverEntry,
+        ],
         this as unknown as IntersectionObserver
-      )
-    );
+      );
+    });
   }
 
-  observe() {}
+  observe(element: Element) {
+    this.target = element;
+  }
+
+  unobserve() {}
 
   disconnect() {}
 }
@@ -64,9 +76,8 @@ const pod = {
 
 const props: IAgentRecommendationsProps = {
   apiKey: 'key_test',
+  podId: 'complementary_items',
   itemId: '119801',
-  itemName: 'Card Holder Anchor',
-  strategy: 'complementary_pod',
 };
 
 describe('useAgentRecommendations', () => {
@@ -76,68 +87,48 @@ describe('useAgentRecommendations', () => {
     observers.length = 0;
   });
 
-  it('should load the pod and send an AnswerView for it', async () => {
+  it('should load the pod and expose only the public state', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { result } = renderHook(() => useAgentRecommendations(props));
 
     await waitFor(() => expect(result.current.title).toBe('Everyday Carry'));
     expect(result.current.resultId).toBe('result-1');
-    expect(tracker.trackProductInsightsAgentAnswerView).toHaveBeenCalledWith(
-      expect.objectContaining({
-        itemId: '119801',
-        itemName: 'Card Holder Anchor',
-        question: 'complementary_pod',
-        answerText: 'Everyday Carry',
-        qnaResultId: 'result-1',
-      })
-    );
-  });
-
-  it('should track a refinement and call onRefinementClick before reloading', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    const onRefinementClick = vi.fn();
-    const { result } = renderHook(() =>
-      useAgentRecommendations({ ...props, callbacks: { onRefinementClick } })
-    );
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    await act(async () => {
-      result.current.refine('Slim cardholders');
-      await Promise.resolve();
-    });
-
-    expect(tracker.trackProductInsightsAgentQuestionClick).toHaveBeenCalledWith(
-      expect.objectContaining({ question: 'Slim cardholders' })
-    );
-    expect(onRefinementClick).toHaveBeenCalledWith('Slim cardholders');
-    expect(mockedFetch).toHaveBeenLastCalledWith(
+    expect(Object.keys(result.current).sort()).toEqual([
+      'containerRef',
+      'error',
+      'isLoading',
+      'products',
+      'resultId',
+      'title',
+      'trackProductClick',
+    ]);
+    expect(mockedFetch).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({
-        shopperInput: 'Slim cardholders',
-        threadId: 'thread-1',
-      }),
+      expect.objectContaining({ podId: 'complementary_items' }),
       expect.any(AbortSignal)
     );
+    expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
   });
 
-  it('should send a ResultClick from trackProductClick', async () => {
+  it('should send a recommendation click from trackProductClick', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { result } = renderHook(() => useAgentRecommendations(props));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     act(() => result.current.trackProductClick(product, 2));
 
-    expect(tracker.trackProductInsightsAgentResultClick).toHaveBeenCalledWith(
+    expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
       expect.objectContaining({
+        podId: 'complementary_items',
         itemId: '127684',
-        seedItemId: '119801',
-        position: 2,
-        qnaResultId: 'result-1',
+        seedItemIds: '119801',
+        resultPositionOnPage: 3,
+        resultId: 'result-1',
       })
     );
   });
 
-  it('should send views only once containerRef is attached', async () => {
+  it('should send the view only once containerRef is attached', async () => {
     mockedFetch.mockResolvedValue(pod);
 
     function Pod() {
@@ -149,10 +140,12 @@ describe('useAgentRecommendations', () => {
 
     act(() => observers.at(-1)?.(true));
 
-    expect(tracker.trackProductInsightsAgentView).toHaveBeenCalledWith(
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
       expect.objectContaining({
-        itemId: '119801',
-        questions: [{ question: 'Slim cardholders' }],
+        podId: 'complementary_items',
+        resultId: 'result-1',
+        items: [{ itemId: '127684', itemName: 'Card Holder' }],
+        seedItemIds: '119801',
       })
     );
   });

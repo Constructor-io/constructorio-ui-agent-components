@@ -1,127 +1,137 @@
-// cspell:ignore timespans Timespans -- the tracker API's own field name, viewTimespans
 import { useCallback, useEffect, useRef } from 'react';
 
-import type {
-  TimeSpan,
-  UseRecommendationsTrackingReturn,
-} from './useRecommendationsTracking';
+/**
+ * The shared carousel's tiles, in the order of `products`. Overriding a card keeps its tile, so the
+ * pod finds its tiles without markup of its own.
+ */
+const TILE_SELECTOR = '[data-slot="carousel-item"]';
 
-const FLUSH_INTERVAL_MS = 5 * 60 * 1000;
-const DEFAULT_VIEW_THRESHOLD = 0.5;
+// Fine steps, so the observer reports each element close to where it meets the rule.
+const THRESHOLDS = Array.from({ length: 101 }, (_, step) => step / 100);
+
+/**
+ * The beacon's `inView` rule: the visible width and height are each at least half of the element's,
+ * or half of the viewport's where the viewport is smaller.
+ */
+function meetsViewRule(entry: IntersectionObserverEntry): boolean {
+  const { boundingClientRect: element, intersectionRect: visible } = entry;
+  if (!entry.isIntersecting || !element.width || !element.height) return false;
+  const viewport = entry.rootBounds ?? {
+    width: window.innerWidth,
+    height: window.innerHeight,
+  };
+  return (
+    visible.width >= Math.min(element.width, viewport.width) / 2 &&
+    visible.height >= Math.min(element.height, viewport.height) / 2
+  );
+}
 
 interface UseViewportTrackingProps {
-  tracking: UseRecommendationsTrackingReturn;
-  /** The refinement options on screen, sent as the view's questions. */
-  options: string[];
-  /** Whether the pod shows its title and products yet. A view is only recorded once it does. */
-  hasContent: boolean;
-  viewThreshold?: number;
+  /**
+   * Sends the pod view, with the positions of the tiles in view, or `null` when the pod's markup
+   * has no carousel (a root override's own markup, or the control arm's placeholder).
+   */
+  onView: (viewed: number[] | null) => void;
+  /** Identifies the response on screen, or `null` while the pod has nothing to show. */
+  contentKey: string | null;
 }
 
 /**
- * Observes the pod's root element: a view when it crosses `viewThreshold` with content, or when
- * content arrives while it is already in view; an out-of-view when it drops back below; and the time
- * spent in view, flushed as one batched event every 5 minutes, when the page is hidden and on unmount.
- *
- * Ported from constructorio-ui-pia's useViewportTracking, with the pod's content, not its questions,
- * deciding when a view counts: a pod can settle with products and no options.
+ * Sends one pod view per response, by the recommendation events' view rule: once the pod is in view
+ * and at least one of its tiles is too. Tiles are the carousel's items (TILE_SELECTOR);
+ * where there are none, the pod being in view is enough. Scrolling away and back sends nothing more.
  */
 export default function useViewportTracking({
-  tracking,
-  options,
-  hasContent,
-  viewThreshold = DEFAULT_VIEW_THRESHOLD,
+  onView,
+  contentKey,
 }: UseViewportTrackingProps): (node: HTMLElement | null) => void {
-  const timespansRef = useRef<TimeSpan[]>([]);
-  const entryTimeRef = useRef<string | null>(null);
-  const optionsRef = useRef(options);
-  const hasContentRef = useRef(hasContent);
-  const trackingRef = useRef(tracking);
-  const cleanupRef = useRef<(() => void) | null>(null);
+  const onViewRef = useRef(onView);
+  const contentKeyRef = useRef(contentKey);
+  const sentKeyRef = useRef<string | null>(null);
+  const rootRef = useRef<HTMLElement | null>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const isPodInViewRef = useRef(false);
+  const tilesRef = useRef(new Map<Element, number>());
+  const tilesInViewRef = useRef(new Set<Element>());
 
   useEffect(() => {
-    trackingRef.current = tracking;
-  }, [tracking]);
-
-  useEffect(() => {
-    optionsRef.current = options;
-  }, [options]);
-
-  useEffect(() => {
-    const contentJustArrived = !hasContentRef.current && hasContent;
-    hasContentRef.current = hasContent;
-    if (contentJustArrived && entryTimeRef.current) {
-      trackingRef.current.trackView(optionsRef.current);
-    }
-  }, [hasContent]);
+    onViewRef.current = onView;
+  }, [onView]);
 
   // Stable: only reads refs.
-  const flush = useCallback(() => {
-    if (entryTimeRef.current) {
-      timespansRef.current.push({
-        start: entryTimeRef.current,
-        end: new Date().toISOString(),
-      });
-      entryTimeRef.current = null;
+  const evaluate = useCallback(() => {
+    const key = contentKeyRef.current;
+    if (key === null || key === sentKeyRef.current || !isPodInViewRef.current)
+      return;
+    if (tilesRef.current.size === 0) {
+      sentKeyRef.current = key;
+      onViewRef.current(null);
+      return;
     }
-    if (timespansRef.current.length > 0 && hasContentRef.current) {
-      trackingRef.current.trackViews(optionsRef.current, [
-        ...timespansRef.current,
-      ]);
-      timespansRef.current = [];
-    }
+    const viewed = [...tilesRef.current]
+      .filter(([tile]) => tilesInViewRef.current.has(tile))
+      .map(([, index]) => index)
+      .sort((a, b) => a - b);
+    if (viewed.length === 0) return;
+    sentKeyRef.current = key;
+    onViewRef.current(viewed);
   }, []);
 
-  const observe = useCallback(
-    (element: HTMLElement) => {
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            entryTimeRef.current = new Date().toISOString();
-            if (hasContentRef.current) {
-              trackingRef.current.trackView(optionsRef.current);
-            }
-          } else if (entryTimeRef.current) {
-            timespansRef.current.push({
-              start: entryTimeRef.current,
-              end: new Date().toISOString(),
-            });
-            entryTimeRef.current = null;
-            trackingRef.current.trackOutOfView();
-          }
-        },
-        { threshold: viewThreshold }
-      );
-      observer.observe(element);
+  // The tiles change with the response, so they are found again for each one.
+  const observeTiles = useCallback(() => {
+    const root = rootRef.current;
+    const observer = observerRef.current;
+    if (!root || !observer) return;
+    tilesRef.current.forEach((_, tile) => observer.unobserve(tile));
+    tilesRef.current = new Map();
+    tilesInViewRef.current = new Set();
+    root.querySelectorAll(TILE_SELECTOR).forEach((tile, index) => {
+      tilesRef.current.set(tile, index);
+      observer.observe(tile);
+    });
+  }, []);
 
-      const interval = setInterval(flush, FLUSH_INTERVAL_MS);
-      const onVisibilityChange = () => {
-        if (document.visibilityState === 'hidden') flush();
-      };
-      document.addEventListener('visibilitychange', onVisibilityChange);
-
-      return () => {
-        observer.disconnect();
-        clearInterval(interval);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-        flush();
-      };
-    },
-    [flush, viewThreshold]
-  );
+  useEffect(() => {
+    contentKeyRef.current = contentKey;
+    observeTiles();
+    evaluate();
+  }, [contentKey, observeTiles, evaluate]);
 
   const containerRef = useCallback(
     (node: HTMLElement | null) => {
-      cleanupRef.current?.();
-      cleanupRef.current = node ? observe(node) : null;
+      observerRef.current?.disconnect();
+      observerRef.current = null;
+      rootRef.current = node;
+      isPodInViewRef.current = false;
+      if (!node) return;
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const inView = meetsViewRule(entry);
+            if (entry.target === rootRef.current) {
+              isPodInViewRef.current = inView;
+            } else if (inView) {
+              tilesInViewRef.current.add(entry.target);
+            } else {
+              tilesInViewRef.current.delete(entry.target);
+            }
+          });
+          evaluate();
+        },
+        { threshold: THRESHOLDS }
+      );
+      observerRef.current = observer;
+      observer.observe(node);
+      observeTiles();
     },
-    [observe]
+    [evaluate, observeTiles]
   );
 
   useEffect(
     () => () => {
-      cleanupRef.current?.();
-      cleanupRef.current = null;
+      observerRef.current?.disconnect();
+      observerRef.current = null;
     },
     []
   );

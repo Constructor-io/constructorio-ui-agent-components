@@ -3,12 +3,13 @@ import { useEffect, useMemo } from 'react';
 import type {
   IAgentRecommendationsHookReturn,
   IAgentRecommendationsProps,
-  IProduct,
 } from '@src/types';
 
 import { createRecommendationsClient } from '../services/agentRecommendationsClient';
 
-import useRecommendationsData from './useRecommendationsData';
+import useRecommendationsData, {
+  type RecommendationsRefinement,
+} from './useRecommendationsData';
 import useRecommendationsTracking from './useRecommendationsTracking';
 import useViewportTracking from './useViewportTracking';
 
@@ -46,77 +47,61 @@ function useClient(
 }
 
 /**
- * Hook behind CioAgentRecommendations: it loads the pod for a product, reloads it for each refinement,
- * and sends the pod's behavioral tracking events, so a pod you render yourself behaves like the
- * component.
+ * The pod's state and tracking, plus the refinement options the component renders. Internal: the
+ * refinements belong to the current endpoint and are not public API.
+ */
+export function useRecommendationsPod(props: IAgentRecommendationsProps): {
+  pod: IAgentRecommendationsHookReturn;
+  refinement: RecommendationsRefinement;
+} {
+  const { apiKey, cioJsClient, abTest, trackingConfigs } = props;
+  const isControl = !!abTest?.isControl;
+  const client = useClient(apiKey, cioJsClient, abTest?.testCells);
+  const { refinement, ...state } = useRecommendationsData({
+    ...props,
+    cioJsClient: client ?? undefined,
+  });
+  const { products, resultId } = state;
+
+  const tracking = useRecommendationsTracking({
+    client: trackingConfigs?.enabled === false ? null : client,
+    podId: props.podId,
+    itemId: props.itemId,
+    products,
+    resultId,
+  });
+  const containerRef = useViewportTracking({
+    onView: tracking.trackView,
+    // The control arm's placeholder has nothing to load, so its view counts as soon as it is seen.
+    contentKey: isControl
+      ? 'control'
+      : (products.length > 0 && resultId) || null,
+  });
+
+  return {
+    pod: { ...state, trackProductClick: tracking.trackClick, containerRef },
+    refinement,
+  };
+}
+
+/**
+ * Hook behind CioAgentRecommendations: it loads the pod for a product and sends the pod's
+ * behavioral tracking events, so a pod you render yourself behaves like the component.
  *
- * Sent for you: one AnswerView per settled response, and a QuestionClick from `refine`. Attach
- * `containerRef` to your pod's outermost element for the view events, and call `trackProductClick`
- * from your product links.
+ * Attach `containerRef` to your pod's outermost element for the view event, and call
+ * `trackProductClick` from your product links for the click events.
  *
  * @example
  * ```tsx
- * const { title, products, refine, refinementOptions, containerRef, trackProductClick } =
- *   useAgentRecommendations({
- *     apiKey: 'YOUR_API_KEY',
- *     itemId: '119801',
- *     itemName: 'Hide & Seek Wallet',
- *     strategy: 'complementary_pod',
- *   });
+ * const { title, products, containerRef, trackProductClick } = useAgentRecommendations({
+ *   apiKey: 'YOUR_API_KEY',
+ *   podId: 'complementary_pod',
+ *   itemId: '119801',
+ * });
  * ```
  */
 export default function useAgentRecommendations(
   props: IAgentRecommendationsProps
 ): IAgentRecommendationsHookReturn {
-  const { apiKey, cioJsClient, callbacks, abTest } = props;
-  const isControl = !!abTest?.isControl;
-  const client = useClient(apiKey, cioJsClient, abTest?.testCells);
-  const state = useRecommendationsData({
-    ...props,
-    cioJsClient: client ?? undefined,
-  });
-  const { title, products, refinementOptions, activeRefinement, resultId } =
-    state;
-
-  const tracking = useRecommendationsTracking({
-    client,
-    strategy: props.strategy,
-    itemId: props.itemId,
-    itemName: props.itemName,
-    variationId: props.variationId,
-    threadId: state.threadId,
-  });
-  const hasContent = !!resultId && products.length > 0;
-  const containerRef = useViewportTracking({
-    tracking,
-    options: refinementOptions,
-    // The control arm's placeholder has nothing to load, so its view counts as soon as it is seen.
-    hasContent: isControl || hasContent,
-    viewThreshold: props.trackingConfigs?.viewThreshold,
-  });
-
-  // It reports the data, not the markup, so it fires whatever renders the pod.
-  useEffect(() => {
-    if (!hasContent || isControl) return;
-    tracking.trackAnswerView({
-      title,
-      refinement: activeRefinement,
-      products,
-      options: refinementOptions,
-      resultId,
-    });
-    // Keyed on the response alone: the other values change with it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resultId]);
-
-  const refine = (option: string) => {
-    tracking.trackQuestionClick(option);
-    callbacks?.onRefinementClick?.(option);
-    state.refine(option);
-  };
-
-  const trackProductClick = (product: IProduct, index: number) =>
-    tracking.trackResultClick(product, index, activeRefinement, resultId);
-
-  return { ...state, refine, trackProductClick, containerRef };
+  return useRecommendationsPod(props).pod;
 }

@@ -1,4 +1,3 @@
-// cspell:ignore timespans Timespans -- the tracker API's own field name, viewTimespans
 import { useCallback, useMemo } from 'react';
 
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
@@ -6,59 +5,53 @@ import type ConstructorIOClient from '@constructor-io/constructorio-client-javas
 import type { IProduct } from '@src/types';
 import { withLibraryTag } from '@src/utils/libraryTag';
 
-export interface TimeSpan {
-  start: string;
-  end: string;
-}
+// TODO: placeholder for a tile whose response carries no `strategy.id`. The current endpoint does
+// not always send one; its replacement sends it on every tile, `module_generated` for module tiles.
+export const PLACEHOLDER_STRATEGY_ID = 'cio-agent-recommendations-placeholder';
+
+// The index section the pod's items come from. The events RFC asks for it explicitly on every event,
+// matching the request's section, rather than relying on the tracker's default.
+const SECTION = 'Products';
 
 interface UseRecommendationsTrackingProps {
+  /** `null` sends nothing: tracking is off, or there is no client yet. */
   client: ConstructorIOClient | null;
-  /**
-   * Sent as `question` on a turn with no refinement. The behavioral API rejects an empty `question`,
-   * and the strategy still tells a base turn apart from a refinement.
-   */
-  strategy: string;
+  podId: string;
+  /** The product on the page, sent as the recommendations' seed. */
   itemId: string;
-  itemName: string;
-  variationId?: string;
-  threadId: string | null;
-}
-
-/** A settled pod response, as the AnswerView event reports it. */
-export interface TrackedAnswer {
-  title: string;
-  refinement: string | null;
+  /** The products on screen. */
   products: IProduct[];
-  options: string[];
+  /** The `result_id` of the response on screen. */
   resultId: string | null;
 }
 
 export interface UseRecommendationsTrackingReturn {
-  trackView: (options: string[]) => void;
-  trackViews: (options: string[], viewTimespans: TimeSpan[]) => void;
-  trackOutOfView: () => void;
-  trackAnswerView: (answer: TrackedAnswer) => void;
-  trackQuestionClick: (option: string) => void;
-  trackResultClick: (
-    product: IProduct,
-    position: number,
-    refinement: string | null,
-    resultId: string | null
-  ) => void;
+  /**
+   * Sends the pod view, listing the products at `viewed` (positions in `products`), or every
+   * product when `null`: the pod cannot tell which of an override's own tiles are in view.
+   */
+  trackView: (viewed: number[] | null) => void;
+  trackClick: (product: IProduct, index: number) => void;
+}
+
+function toItem(product: IProduct) {
+  return {
+    itemId: product.itemId ?? product.url,
+    itemName: product.itemName,
+    ...(product.variationId && { variationId: product.variationId }),
+  };
 }
 
 /**
- * The pod's behavioral tracking events, sent with the Product Insights Agent tracker methods as the
- * Agentic Prism Recommendations spec lists them. Events carry this library's client tag even on a
- * host-supplied client.
+ * The pod's behavioral tracking events, sent with the JS client's recommendation tracker methods.
+ * Events carry this library's client tag even on a host-supplied client.
  */
 export default function useRecommendationsTracking({
   client,
-  strategy,
+  podId,
   itemId,
-  itemName,
-  variationId,
-  threadId,
+  products,
+  resultId,
 }: UseRecommendationsTrackingProps): UseRecommendationsTrackingReturn {
   const hostTracker = client?.tracker;
   const tracker = useMemo(
@@ -66,117 +59,44 @@ export default function useRecommendationsTracking({
     [hostTracker]
   );
 
-  const baseParams = useMemo(
-    () => ({
-      itemId,
-      itemName,
-      ...(variationId && { variationId }),
-      ...(threadId && { threadId }),
-    }),
-    [itemId, itemName, variationId, threadId]
-  );
-
   const trackView = useCallback(
-    (options: string[]) => {
-      tracker?.trackProductInsightsAgentView({
-        ...baseParams,
-        questions: options.map((question) => ({ question })),
+    (viewed: number[] | null) => {
+      const items = (viewed ?? products.map((_, index) => index))
+        .map((index) => products[index])
+        .filter((product): product is IProduct => !!product)
+        .map(toItem);
+      // Built apart from the call: the client sends `seedItemIds` on a view, though its type omits it.
+      const parameters = {
+        url: window.location.href,
+        podId,
+        numResultsViewed: items.length,
+        resultCount: products.length,
+        ...(items.length > 0 && { items }),
+        ...(resultId && { resultId }),
+        seedItemIds: itemId,
+        section: SECTION,
+      };
+      tracker?.trackRecommendationView(parameters);
+    },
+    [tracker, podId, products, resultId, itemId]
+  );
+
+  const trackClick = useCallback(
+    (product: IProduct, index: number) => {
+      tracker?.trackRecommendationClick({
+        ...toItem(product),
+        podId,
+        strategyId: product.strategyId ?? PLACEHOLDER_STRATEGY_ID,
+        ...(resultId && { resultId }),
+        resultCount: products.length,
+        resultPositionOnPage: index + 1,
+        numResultsPerPage: products.length,
+        seedItemIds: itemId,
+        section: SECTION,
       });
     },
-    [tracker, baseParams]
+    [tracker, podId, products, resultId, itemId]
   );
 
-  const trackViews = useCallback(
-    (options: string[], viewTimespans: TimeSpan[]) => {
-      tracker?.trackProductInsightsAgentViews({
-        ...baseParams,
-        questions: options.map((question) => ({ question })),
-        viewTimespans,
-      });
-    },
-    [tracker, baseParams]
-  );
-
-  const trackOutOfView = useCallback(() => {
-    tracker?.trackProductInsightsAgentOutOfView(baseParams);
-  }, [tracker, baseParams]);
-
-  const trackAnswerView = useCallback(
-    ({ title, refinement, products, options, resultId }: TrackedAnswer) => {
-      tracker?.trackProductInsightsAgentAnswerView({
-        ...baseParams,
-        question: refinement || strategy,
-        answerText: title,
-        ...(resultId && { qnaResultId: resultId }),
-        ...(products.length > 0 && {
-          items: products.map((product) => ({
-            itemId: product.itemId ?? product.url,
-            itemName: product.itemName,
-            ...(product.variationId && { variationId: product.variationId }),
-          })),
-        }),
-        ...(options.length > 0 && {
-          followUpQuestions: options.map((value) => ({ value })),
-        }),
-      });
-    },
-    [tracker, baseParams, strategy]
-  );
-
-  const trackQuestionClick = useCallback(
-    (option: string) => {
-      tracker?.trackProductInsightsAgentQuestionClick({
-        ...baseParams,
-        question: option,
-      });
-    },
-    [tracker, baseParams]
-  );
-
-  const trackResultClick = useCallback(
-    (
-      product: IProduct,
-      position: number,
-      refinement: string | null,
-      resultId: string | null
-    ) => {
-      // trackProductInsightsAgentResultClick first shipped in client 2.88.0, newer than this
-      // library's minimum, so an older client skips the event rather than throwing.
-      if (typeof tracker?.trackProductInsightsAgentResultClick !== 'function') {
-        return;
-      }
-      tracker.trackProductInsightsAgentResultClick({
-        itemId: product.itemId ?? product.url,
-        itemName: product.itemName,
-        ...(product.variationId && { variationId: product.variationId }),
-        question: refinement || strategy,
-        seedItemId: itemId,
-        seedItemName: itemName,
-        ...(variationId && { seedVariationId: variationId }),
-        ...(resultId && { qnaResultId: resultId }),
-        ...(threadId && { threadId }),
-        position,
-      });
-    },
-    [tracker, strategy, itemId, itemName, variationId, threadId]
-  );
-
-  return useMemo(
-    () => ({
-      trackView,
-      trackViews,
-      trackOutOfView,
-      trackAnswerView,
-      trackQuestionClick,
-      trackResultClick,
-    }),
-    [
-      trackView,
-      trackViews,
-      trackOutOfView,
-      trackAnswerView,
-      trackQuestionClick,
-      trackResultClick,
-    ]
-  );
+  return useMemo(() => ({ trackView, trackClick }), [trackView, trackClick]);
 }

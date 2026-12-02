@@ -12,7 +12,7 @@ import { translateLabel } from '@src/utils/translate';
 import SparkleSVG from '../components/icons/SparkleSVG';
 import ProductCarousel from '../components/ProductCarousel/ProductCarousel';
 import Skeleton from '../components/Skeleton/Skeleton';
-import useAgentRecommendations from '../hooks/useAgentRecommendations';
+import { useRecommendationsPod } from '../hooks/useAgentRecommendations';
 
 import RecommendationCard from './RecommendationCard';
 
@@ -66,8 +66,8 @@ function chipsOnScreen(options: string[], active: string | null): string[] {
 }
 
 /**
- * Pre-built recommendations pod for a product page: an AI-written title, refinement options that
- * reload the pod for one interest, and a carousel of products picked for the product being viewed.
+ * Pre-built recommendations pod for a product page: an AI-written title, options that narrow the
+ * pod to one interest, and a carousel of products picked for the product being viewed.
  *
  * Renders nothing once a request settles without products, so whatever the page already had in
  * that slot shows through instead of an empty shell. A root override (`children` or
@@ -77,24 +77,19 @@ function chipsOnScreen(options: string[], active: string | null): string[] {
  * ```tsx
  * <CioAgentRecommendations
  *   apiKey="YOUR_API_KEY"
+ *   podId="complementary_pod"
  *   itemId="119801"
- *   strategy="complementary_pod"
  * />
  * ```
  */
 export default function CioAgentRecommendations(
   props: IAgentRecommendationsProps
 ) {
-  const { containerRef, ...pod } = useAgentRecommendations(props);
   const {
-    title,
-    products,
-    refinementOptions,
-    activeRefinement,
-    isLoading,
-    refine,
-    trackProductClick,
-  } = pod;
+    pod: { containerRef, ...pod },
+    refinement,
+  } = useRecommendationsPod(props);
+  const { title, products, isLoading, trackProductClick } = pod;
   const { translations, componentOverrides, children } = props;
   const rootOverride = children ?? componentOverrides?.reactNode;
 
@@ -121,7 +116,7 @@ export default function CioAgentRecommendations(
     );
   }
 
-  const chips = chipsOnScreen(refinementOptions, activeRefinement);
+  const chips = chipsOnScreen(refinement.options, refinement.active);
 
   const isFirstLoad = isLoading && products.length === 0;
   if (!isFirstLoad && products.length === 0 && !rootOverride) return null;
@@ -149,40 +144,31 @@ export default function CioAgentRecommendations(
               <h2 className="cio-agent-recommendations-title">{title}</h2>
             </RenderPropsWrapper>
             {chips.length > 0 && (
-              <RenderPropsWrapper
-                props={{
-                  options: refinementOptions,
-                  activeRefinement,
-                  refine,
-                  isLoading,
-                }}
-                override={componentOverrides?.refinement?.reactNode}
+              <div
+                className="cio-agent-recommendations-refinement"
+                role="group"
+                aria-label={translateLabel(
+                  'CioAgentRecommendations.refinement.label',
+                  translations
+                )}
               >
-                <div
-                  className="cio-agent-recommendations-refinement"
-                  role="group"
-                  aria-label={translateLabel(
-                    'CioAgentRecommendations.refinement.label',
-                    translations
-                  )}
-                >
-                  {chips.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className="cio-agent-recommendations-option"
-                      aria-pressed={option === activeRefinement}
-                      disabled={isLoading}
-                      onClick={() => {
-                        if (option !== activeRefinement) refine(option);
-                      }}
-                    >
-                      <SparkleSVG />
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </RenderPropsWrapper>
+                {chips.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className="cio-agent-recommendations-option"
+                    aria-pressed={option === refinement.active}
+                    disabled={isLoading}
+                    onClick={() => {
+                      if (option !== refinement.active)
+                        refinement.refine(option);
+                    }}
+                  >
+                    <SparkleSVG />
+                    {option}
+                  </button>
+                ))}
+              </div>
             )}
             <ProductCarousel
               products={products}

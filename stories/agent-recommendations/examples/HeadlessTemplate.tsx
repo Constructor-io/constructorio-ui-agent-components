@@ -1,41 +1,29 @@
 import { useAgentRecommendations } from '@src/index';
 import type { IAgentRecommendationsProps } from '@src/types';
 
-/** A pod rendered from useAgentRecommendations. Its view and click events are left to the SDK. */
+/** A pod rendered from useAgentRecommendations, with its view and click tracking attached. */
 export default function HeadlessTemplate(args: IAgentRecommendationsProps) {
-  const {
-    title,
-    products,
-    refinementOptions,
-    activeRefinement,
-    refine,
-    isLoading,
-  } = useAgentRecommendations(args);
+  const { title, products, isLoading, containerRef, trackProductClick } =
+    useAgentRecommendations(args);
 
   if (isLoading && products.length === 0) return <p>Loading…</p>;
   if (products.length === 0) return null;
 
   return (
-    <section aria-busy={isLoading}>
+    <section ref={containerRef} aria-busy={isLoading}>
       <h2>{title}</h2>
       <ul>
-        {products.map((product) => (
+        {products.map((product, index) => (
           <li key={product.url}>
-            <a href={product.url}>{product.itemName}</a>
+            <a
+              href={product.url}
+              onClick={() => trackProductClick(product, index)}
+            >
+              {product.itemName}
+            </a>
           </li>
         ))}
       </ul>
-      {refinementOptions.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={option === activeRefinement}
-          disabled={isLoading}
-          onClick={() => refine(option)}
-        >
-          {option}
-        </button>
-      ))}
     </section>
   );
 }

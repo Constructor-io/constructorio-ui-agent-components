@@ -16,10 +16,9 @@ interface AgentClientOptions {
 }
 
 export interface RecommendationsRequest {
+  podId: string;
   itemId: string;
   variationId?: string;
-  strategy: string;
-  defaultTitle?: string;
   /** A refinement option the shopper picked. Absent on the first load. */
   shopperInput?: string;
   /** The thread of the previous response, so a refinement keeps its context. */
@@ -143,10 +142,8 @@ export async function fetchRecommendations(
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
       shopper_input: request.shopperInput,
-      parameters: {
-        strategy: request.strategy,
-        default_title: request.defaultTitle,
-      },
+      // This endpoint names the pod `strategy`; its replacement, `/zero_state`, takes `pod_id`.
+      parameters: { strategy: request.podId },
       page_context: {
         page_type: 'pdp',
         item_id: request.itemId,

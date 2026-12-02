@@ -11,4 +11,6 @@ export interface AgentStreamResultItem {
     full_price?: number;
     facets?: Array<{ name?: string; values?: unknown[] }>;
   };
+  /** The strategy that picked the item, on recommendations results. */
+  strategy?: { id?: string };
 }

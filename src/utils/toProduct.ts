@@ -27,6 +27,7 @@ export default function toProduct(
     url: item.data?.url ?? '',
     ...(item.data?.id && { itemId: item.data.id }),
     ...(item.data?.variation_id && { variationId: item.data.variation_id }),
+    ...(item.strategy?.id && { strategyId: item.strategy.id }),
     ...(typeof fullPrice === 'number' && fullPrice > price && { fullPrice }),
     ...(color && { color }),
   };

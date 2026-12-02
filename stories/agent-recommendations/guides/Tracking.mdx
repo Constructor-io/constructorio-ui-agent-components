@@ -4,14 +4,13 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 # Tracking
 
-The pod sends Constructor's behavioral tracking events itself, through its JS client. Pass the anchor product's `itemName`, which every event carries.
+The pod sends Constructor's recommendation tracking events itself, through its JS client.
 
 ```jsx
 <CioAgentRecommendations
   apiKey="YOUR_API_KEY"
+  podId="complementary_pod"
   itemId={product.id}
-  itemName={product.name}
-  strategy="complementary_pod"
 />
 ```
 
@@ -19,27 +18,34 @@ The pod sends Constructor's behavioral tracking events itself, through its JS cl
   {`
 | Event | Sent when |
 |---|---|
-| \`trackProductInsightsAgentView\` | The pod is at least 50% visible with its title and products, or they arrive while it is in view. \`questions\` = the refinement options |
-| \`trackProductInsightsAgentViews\` | The time spent in view, every 5 minutes, when the page is hidden and on unmount |
-| \`trackProductInsightsAgentOutOfView\` | The pod drops below the view threshold after being in view |
-| \`trackProductInsightsAgentAnswerView\` | A response settles: the first load, then each refinement. \`answerText\` = the title, \`question\` = the refinement, or the \`strategy\` on the first load, since the API rejects an empty \`question\`, \`qnaResultId\` = the response's \`result_id\` |
-| \`trackProductInsightsAgentQuestionClick\` | A refinement option is clicked |
-| \`trackProductInsightsAgentResultClick\` | A product card is clicked, with its \`position\` in the carousel and \`question\` as in AnswerView. Needs JS client 2.88.0 or later; an older client skips it |
+| \`trackRecommendationView\` | Once per response, when at least half the pod and at least one product are in view (half of the viewport for an element taller or wider than it). \`items\` = the products in view, \`resultId\` = the response's \`result_id\`, \`seedItemIds\` = \`itemId\`. Scrolling away and back sends nothing more |
+| \`trackRecommendationClick\` | A product card is clicked, with its 1-based \`resultPositionOnPage\` in the carousel and the \`strategyId\` that picked it |
 `}
 </Markdown>
 
-Events carry this library's client tag (`c`) even when you pass your own `cioJsClient`. A client you pass must be created with `sendTrackingEvents: true`, or it sends nothing; the client the pod creates from `apiKey` already is.
+Every event carries `podId`. Events carry this library's client tag (`c`) even when you pass your own `cioJsClient`. A client you pass must be created with `sendTrackingEvents: true`, or it sends nothing; the client the pod creates from `apiKey` already is.
+
+If something else on the page already tracks the pod, turn the pod's own tracking off so each view and click is recorded once:
+
+```jsx
+<CioAgentRecommendations
+  apiKey="YOUR_API_KEY"
+  podId="complementary_pod"
+  itemId={product.id}
+  trackingConfigs={{ enabled: false }}
+/>
+```
 
 ## A/B tests
 
-See [A/B Testing](?path=/docs/agent-recommendations-ab-testing--docs) for the test cells, the control arm and the view threshold a test needs.
+See [A/B Testing](?path=/docs/agent-recommendations-ab-testing--docs) for the test cells and the control arm.
 
 ## With overrides
 
-Views, `AnswerView` and the refinement click are sent whatever you override: they come from the pod's root element and its data. A product click is the exception, because an override replaces the link it comes from. Report it yourself:
+Views are sent whatever you override: they come from the pod's root element. With a `productCard` override the pod still sees which products are in view. A root override renders its own markup, so its view lists every product. A product click comes from the link an override replaces, so report it yourself:
 
 - **`productCard` override:** call `trackClick()` from your card's click handler.
-- **Root override (`children` or `componentOverrides.reactNode`):** call `trackProductClick(product, index)`, and refine with the `refine` it receives, which reports the click.
+- **Root override (`children` or `componentOverrides.reactNode`):** call `trackProductClick(product, index)`.
 
 ```jsx
 componentOverrides={{
@@ -55,39 +61,46 @@ componentOverrides={{
 
 ## With the hook
 
-[`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) sends two events for you: `AnswerView` for each response, and `QuestionClick` from `refine`. The others depend on your markup, so send them yourself through the Constructor SDK, on the same client you pass the hook as `cioJsClient` (created with `sendTrackingEvents: true`):
+[`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) sends nothing until you wire it to your markup: attach its `containerRef` to your pod's outermost element for the view, and call its `trackProductClick(product, index)` from your product links for the clicks.
+
+To send them yourself instead, use the Constructor SDK on the same client you pass the hook as `cioJsClient` (created with `sendTrackingEvents: true`):
 
 ```js
 const { tracker } = cioJsClient;
-const { refinementOptions, activeRefinement, resultId, threadId } =
-  useAgentRecommendations(props);
+const { products, resultId } = useAgentRecommendations(props);
 
-// The fields every event needs: the product on the page, and the pod's thread.
-const base = { itemId: product.id, itemName: product.name, threadId };
-// The refinement on screen, or the strategy before one, since the API rejects an empty question.
-const question = activeRefinement || 'complementary_pod';
-// The refinement options, as the view events report them.
-const questions = refinementOptions.map((option) => ({ question: option }));
+const toItem = ({ itemId, itemName, variationId }) => ({
+  itemId,
+  itemName,
+  variationId,
+});
 
-// When your pod is at least 50% visible (1% for an A/B test), and when it leaves view:
-tracker.trackProductInsightsAgentView({ ...base, questions });
-tracker.trackProductInsightsAgentOutOfView(base);
-
-// Every 5 minutes it stays in view, when the page is hidden, and when it unmounts:
-tracker.trackProductInsightsAgentViews({ ...base, questions, viewTimespans });
+// Once per response, when at least half your pod and one product are in view.
+// `productsInView` is the products at least half on screen at that moment.
+tracker.trackRecommendationView({
+  url: window.location.href,
+  podId: 'complementary_pod',
+  numResultsViewed: productsInView.length,
+  resultCount: products.length,
+  items: productsInView.map(toItem),
+  resultId,
+  seedItemIds: product.id,
+  section: 'Products',
+});
 
 // When a shopper clicks product number `index` in your pod:
-tracker.trackProductInsightsAgentResultClick({
-  itemId: clicked.itemId,
-  itemName: clicked.itemName,
-  variationId: clicked.variationId,
-  question,
-  seedItemId: product.id,
-  seedItemName: product.name,
-  qnaResultId: resultId,
-  threadId,
-  position: index,
+const clicked = products[index];
+tracker.trackRecommendationClick({
+  ...toItem(clicked),
+  podId: 'complementary_pod',
+  strategyId: clicked.strategyId,
+  resultId,
+  resultCount: products.length,
+  resultPositionOnPage: index + 1,
+  numResultsPerPage: products.length,
+  seedItemIds: product.id,
+  section: 'Products',
 });
 ```
 
-`viewTimespans` is a list of `{ start, end }` ISO timestamps, one per stretch the pod was in view. Send each event once: don't also attach the hook's `containerRef` or call its `trackProductClick`, which send the same events.
+Send each event once: don't also attach the hook's `containerRef` or call its `trackProductClick`, which send the same events.

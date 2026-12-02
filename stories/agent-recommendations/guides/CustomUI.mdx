@@ -15,26 +15,15 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
 ```jsx
 <CioAgentRecommendations
   apiKey="YOUR_API_KEY"
+  podId="complementary_pod"
   itemId={product.id}
-  itemName={product.name}
-  strategy="complementary_pod"
   componentOverrides={{
     title: { reactNode: ({ title }) => <h2 className="my-title">{title}</h2> },
-    refinement: {
-      reactNode: ({ options, activeRefinement, refine, isLoading }) => (
-        <div>
-          {options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={option === activeRefinement}
-              disabled={isLoading}
-              onClick={() => refine(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+    productCard: {
+      reactNode: ({ product, trackClick }) => (
+        <a href={product.url} onClick={trackClick}>
+          {product.itemName}
+        </a>
       ),
     },
   }}
@@ -47,7 +36,6 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
 |---|---|
 | \`title\` | \`{ title, isLoading }\` |
 | \`productCard\` | \`{ product, index, trackClick }\`. Replaces the card inside each carousel slide, including its link, so \`getProductUrl\` and \`onProductClick\` don't apply to it. Call \`trackClick()\` on click |
-| \`refinement\` | \`{ options, activeRefinement, refine, isLoading }\`. \`refine(option)\` tracks the click, calls \`callbacks.onRefinementClick\`, then reloads the pod |
 | \`loading\` | none. Shown on the first load, in place of the skeleton |
 `}
 </Markdown>
@@ -56,23 +44,15 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
 
 ## Replace the whole pod
 
-`componentOverrides.reactNode`, or `children`, which takes precedence, receives the pod's state: the same values [`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) returns, plus `trackProductClick(product, index)`, with `refine` also tracking the click and calling `callbacks.onRefinementClick`. Call `trackProductClick` from your product links; see [Tracking](?path=/docs/agent-recommendations-tracking--docs#with-overrides).
+`componentOverrides.reactNode`, or `children`, which takes precedence, receives the pod's state: the same values [`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) returns, plus `trackProductClick(product, index)`. Call `trackProductClick` from your product links; see [Tracking](?path=/docs/agent-recommendations-tracking--docs#with-overrides).
 
 ```jsx
 <CioAgentRecommendations
   apiKey="YOUR_API_KEY"
+  podId="complementary_pod"
   itemId={product.id}
-  itemName={product.name}
-  strategy="complementary_pod"
 >
-  {({
-    title,
-    products,
-    refinementOptions,
-    refine,
-    trackProductClick,
-    isLoading,
-  }) =>
+  {({ title, products, trackProductClick, isLoading }) =>
     isLoading && products.length === 0 ? (
       <p>Loading…</p>
     ) : (
@@ -90,11 +70,6 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
             </li>
           ))}
         </ul>
-        {refinementOptions.map((option) => (
-          <button key={option} type="button" onClick={() => refine(option)}>
-            {option}
-          </button>
-        ))}
       </section>
     )
   }
@@ -107,36 +82,33 @@ Unlike the default pod, a root override is rendered even when the request fails 
 
 ## Render it yourself
 
-`useAgentRecommendations` is the hook the component is built on: the same data and refinements, with your markup. Refine with `refine`. It sends the response and refinement events for you; send the view and product click events through the SDK, as [Tracking](?path=/docs/agent-recommendations-tracking--docs#with-the-hook) shows.
+`useAgentRecommendations` is the hook the component is built on: the same data, with your markup. Attach its `containerRef` to your pod's outermost element and call `trackProductClick` from your product links, and it sends the tracking events for you.
 
 ```jsx
 import { useAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
 
 function MyPod({ product }) {
-  const { title, products, refinementOptions, refine, isLoading } =
+  const { title, products, isLoading, containerRef, trackProductClick } =
     useAgentRecommendations({
       apiKey: 'YOUR_API_KEY',
+      podId: 'complementary_pod',
       itemId: product.id,
-      itemName: product.name,
-      strategy: 'complementary_pod',
     });
 
   if (isLoading && products.length === 0) return <p>Loading…</p>;
   if (products.length === 0) return null;
 
   return (
-    // Send the view and product click events through the SDK: see Tracking.
-    <section>
+    <section ref={containerRef}>
       <h2>{title}</h2>
-      {products.map((item) => (
-        <a key={item.url} href={item.url}>
+      {products.map((item, index) => (
+        <a
+          key={item.url}
+          href={item.url}
+          onClick={() => trackProductClick(item, index)}
+        >
           {item.itemName}
         </a>
-      ))}
-      {refinementOptions.map((option) => (
-        <button key={option} type="button" onClick={() => refine(option)}>
-          {option}
-        </button>
       ))}
     </section>
   );

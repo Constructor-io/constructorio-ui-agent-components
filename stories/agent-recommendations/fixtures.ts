@@ -7,9 +7,8 @@ export const DEMO_API_KEY = 'key_x6UnCVRZaJgIHFQD';
 // cspell:ignore CSHRT
 export const demoArgs: IAgentRecommendationsProps = {
   apiKey: DEMO_API_KEY,
+  podId: 'complementary_pod',
   itemId: 'CSHRT00585-blue black seersucker check',
-  itemName: 'Stretch Riviera Short Sleeve Shirt (Blue Black Seersucker Check)',
-  strategy: 'complementary_pod',
 };
 
 export const argTypes: Partial<ArgTypes<IAgentRecommendationsProps>> = {
@@ -35,7 +34,7 @@ export const argTypes: Partial<ArgTypes<IAgentRecommendationsProps>> = {
   },
   trackingConfigs: {
     description:
-      'See [Tracking](?path=/docs/agent-recommendations-ab-testing--docs).',
+      'See [Tracking](?path=/docs/agent-recommendations-tracking--docs).',
   },
   translations: {
     description:

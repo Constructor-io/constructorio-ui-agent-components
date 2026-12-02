@@ -36,7 +36,7 @@ describe('fetchRecommendations', () => {
 
   it('should throw if neither apiKey nor cioJsClient is provided', async () => {
     await expect(
-      fetchRecommendations({}, { itemId: '1', strategy: 'complementary_pod' })
+      fetchRecommendations({}, { podId: 'complementary_items', itemId: '1' })
     ).rejects.toThrow('Either apiKey or cioJsClient must be provided');
   });
 
@@ -57,10 +57,9 @@ describe('fetchRecommendations', () => {
         }),
       },
       {
+        podId: 'complementary_items',
         itemId: '119801',
         variationId: '156837',
-        strategy: 'complementary_pod',
-        defaultTitle: 'Pairs well with',
         shopperInput: 'Slim cardholders',
         threadId: 'thread-1',
       }
@@ -90,10 +89,7 @@ describe('fetchRecommendations', () => {
     });
     expect(body).toEqual({
       shopper_input: 'Slim cardholders',
-      parameters: {
-        strategy: 'complementary_pod',
-        default_title: 'Pairs well with',
-      },
+      parameters: { strategy: 'complementary_items' },
       page_context: {
         page_type: 'pdp',
         item_id: '119801',
@@ -107,7 +103,7 @@ describe('fetchRecommendations', () => {
 
     await fetchRecommendations(
       { cioJsClient: clientWith({ apiKey: 'key_test' }) },
-      { itemId: '119801', strategy: 'complementary_pod' }
+      { podId: 'complementary_items', itemId: '119801' }
     );
 
     const { url, body } = sentRequest(fetchMock);
@@ -115,7 +111,7 @@ describe('fetchRecommendations', () => {
       'https://agent.cnstrc.com/v1/agent_insights/recommendations?key=key_test'
     );
     expect(body).toEqual({
-      parameters: { strategy: 'complementary_pod' },
+      parameters: { strategy: 'complementary_items' },
       page_context: { page_type: 'pdp', item_id: '119801' },
     });
   });
@@ -129,7 +125,7 @@ describe('fetchRecommendations', () => {
 
     await fetchRecommendations(
       { apiKey: 'key_test' },
-      { itemId: '1', strategy: 'complementary_pod' }
+      { podId: 'complementary_items', itemId: '1' }
     );
 
     const [clientOptions] = MockedClient.mock.calls[0];
@@ -187,7 +183,7 @@ describe('fetchRecommendations', () => {
 
     const result = await fetchRecommendations(
       { cioJsClient: clientWith({ apiKey: 'key_test' }) },
-      { itemId: '1', strategy: 'complementary_pod' }
+      { podId: 'complementary_items', itemId: '1' }
     );
 
     expect(result).toEqual({
@@ -222,11 +218,11 @@ describe('fetchRecommendations', () => {
   });
 
   it('should reject with the status of a failed response', async () => {
-    respondWith({ message: 'Unknown strategy' }, 400);
+    respondWith({ message: 'Unknown pod' }, 400);
 
     const request = fetchRecommendations(
       { cioJsClient: clientWith({ apiKey: 'key_test' }) },
-      { itemId: '1', strategy: 'nope' }
+      { podId: 'nope', itemId: '1' }
     );
 
     await expect(request).rejects.toBeInstanceOf(RecommendationsRequestError);

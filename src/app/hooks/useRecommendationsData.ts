@@ -20,34 +20,32 @@ interface Settled {
 }
 
 /**
+ * The refinement options of the current endpoint. Internal: its replacement offers item sets that
+ * switch tiles without a request, so these are not public API.
+ */
+export interface RecommendationsRefinement {
+  options: string[];
+  /** The option behind the products on screen, or `null` before any refinement. */
+  active: string | null;
+  /** Reloads the pod for one of `options`, on the same thread. */
+  refine: (option: string) => void;
+}
+
+export interface RecommendationsData extends IAgentRecommendationsRenderProps {
+  refinement: RecommendationsRefinement;
+}
+
+/**
  * The title for a settled response. A degraded response's title cannot be trusted, but its
  * products are still worth showing, so it falls back like a response with no title.
  */
 function resolveTitle(
   result: RecommendationsResult | null,
-  defaultTitle: string | undefined,
   translations: IAgentRecommendationsProps['translations']
 ): string {
-  if (!result) return defaultTitle || '';
+  if (!result) return '';
   if (result.title && result.status !== 'partial') return result.title;
-  return (
-    defaultTitle ||
-    translate('CioAgentRecommendations.fallbackTitle', translations)
-  );
-}
-
-/** What the settled response puts on screen, or empty values before one settles. */
-function settledState(current: Settled | null) {
-  const result = current?.result ?? null;
-  return {
-    result,
-    products: result?.products ?? [],
-    refinementOptions: result?.refinementOptions ?? [],
-    activeRefinement: current?.refinement ?? null,
-    error: current?.error ?? null,
-    resultId: result?.resultId ?? null,
-    threadId: result?.threadId ?? null,
-  };
+  return translate('CioAgentRecommendations.fallbackTitle', translations);
 }
 
 /** A failed refinement leaves the products already on screen in place. */
@@ -71,20 +69,13 @@ function withError(
  */
 export default function useRecommendationsData(
   props: IAgentRecommendationsProps
-): IAgentRecommendationsRenderProps {
-  const {
-    apiKey,
-    cioJsClient,
-    itemId,
-    variationId,
-    strategy,
-    defaultTitle,
-    translations,
-  } = props;
+): RecommendationsData {
+  const { apiKey, cioJsClient, podId, itemId, variationId, translations } =
+    props;
   // Identifies one pod. A change starts a new pod: nothing from the previous one's thread carries over.
-  const podKey = JSON.stringify([itemId, variationId, strategy, defaultTitle]);
+  const podKey = JSON.stringify([podId, itemId, variationId]);
   // A control-group shopper never sees the pod, so it never asks for one.
-  const canLoad = !!itemId && !!strategy && !props.abTest?.isControl;
+  const canLoad = !!podId && !!itemId && !props.abTest?.isControl;
 
   const [settled, setSettled] = useState<Settled | null>(null);
   const [pendingRefinement, setPendingRefinement] = useState<{
@@ -101,7 +92,7 @@ export default function useRecommendationsData(
 
       fetchRecommendations(
         { apiKey, cioJsClient },
-        { itemId, variationId, strategy, defaultTitle, shopperInput, threadId },
+        { podId, itemId, variationId, shopperInput, threadId },
         controller.signal
       )
         .then((result) => {
@@ -128,7 +119,7 @@ export default function useRecommendationsData(
           setPendingRefinement(null);
         });
     },
-    [apiKey, cioJsClient, itemId, variationId, strategy, defaultTitle, podKey]
+    [apiKey, cioJsClient, podId, itemId, variationId, podKey]
   );
 
   useEffect(() => {
@@ -138,26 +129,40 @@ export default function useRecommendationsData(
   }, [canLoad, request]);
 
   const current = settled?.podKey === podKey ? settled : null;
+  const result = current?.result ?? null;
+  const threadId = result?.threadId;
 
   const refine = useCallback(
     (option: string) => {
       const text = option.trim();
       if (!text) return;
       setPendingRefinement({ podKey, option: text });
-      request(text, current?.result?.threadId);
+      request(text, threadId);
     },
-    [podKey, request, current?.result?.threadId]
+    [podKey, request, threadId]
   );
 
-  const isLoading =
-    canLoad && (!current || pendingRefinement?.podKey === podKey);
-
-  const { result, ...onScreen } = settledState(current);
-
   return {
-    ...onScreen,
-    title: resolveTitle(result, defaultTitle, translations),
-    refine,
-    isLoading,
+    ...settledState(current, translations),
+    isLoading: canLoad && (!current || pendingRefinement?.podKey === podKey),
+    refinement: {
+      options: result?.refinementOptions ?? [],
+      active: current?.refinement ?? null,
+      refine,
+    },
+  };
+}
+
+/** What the settled response puts on screen, or empty values before one settles. */
+function settledState(
+  current: Settled | null,
+  translations: IAgentRecommendationsProps['translations']
+) {
+  const result = current?.result ?? null;
+  return {
+    title: resolveTitle(result, translations),
+    products: result?.products ?? [],
+    error: current?.error ?? null,
+    resultId: result?.resultId ?? null,
   };
 }

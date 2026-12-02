@@ -192,6 +192,8 @@ export interface IProduct {
   itemId?: string;
   /** The variation's catalog id, when the response carries one. Sent with click tracking. */
   variationId?: string;
+  /** The id of the strategy that picked the product, when the response carries one. Sent with click tracking. */
+  strategyId?: string;
   /** The price before a discount, present only when it is above `price`. */
   fullPrice?: number;
   /** The item's color, when the response carries a `color` facet. */
@@ -204,8 +206,6 @@ export interface IProduct {
 export interface IAgentRecommendationsCallbacks {
   /** Called when a user clicks on a product card in the pod. */
   onProductClick?: (event: React.MouseEvent, product: IProduct) => void;
-  /** Called when a user clicks on a refinement option, before the pod reloads for it. */
-  onRefinementClick?: (option: string) => void;
   /** Called when a user clicks a card's add-to-cart button. Cards show the button only when it is set. */
   onAddToCart?: (event: React.MouseEvent, product: IProduct) => void;
   /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
@@ -222,20 +222,12 @@ export interface IAgentRecommendationsRenderProps {
   /** The pod title for the response on screen. Empty until the first response settles. */
   title: string;
   products: IProduct[];
-  /** Labels to offer as refinements. */
-  refinementOptions: string[];
-  /** The option behind the products on screen, or `null` before any refinement. */
-  activeRefinement: string | null;
-  /** Reloads the pod for one of `refinementOptions`, on the same thread. */
-  refine: (option: string) => void;
-  /** While the first load or a refinement is in flight. */
+  /** While a request for the pod is in flight. */
   isLoading: boolean;
   /** Why the last request failed. Products from an earlier response stay. */
   error: string | null;
   /** The `result_id` of the response on screen, or `null` before one settles. */
   resultId: string | null;
-  /** The pod's conversation thread, or `null` before the first response settles. */
-  threadId: string | null;
 }
 
 /** Root override props: the pod's state, plus the tracking an override must report itself. */
@@ -247,8 +239,8 @@ export interface IAgentRecommendationsRootRenderProps extends IAgentRecommendati
 /** What useAgentRecommendations returns: everything a root override receives, plus the view tracking. */
 export interface IAgentRecommendationsHookReturn extends IAgentRecommendationsRootRenderProps {
   /**
-   * Attach to the pod's outermost element. It sends the view, out-of-view and time-in-view events;
-   * without it, only the response and click events are sent.
+   * Attach to the pod's outermost element. It sends the recommendation view event; without it,
+   * only the click events are sent.
    */
   containerRef: (node: HTMLElement | null) => void;
 }
@@ -261,15 +253,6 @@ export interface IAgentRecommendationsProductCardRenderProps {
   trackClick: () => void;
 }
 
-/** Props passed to a `componentOverrides.refinement` override. */
-export interface IAgentRecommendationsRefinementRenderProps {
-  options: string[];
-  activeRefinement: string | null;
-  /** Tracks the click, calls `callbacks.onRefinementClick`, then reloads the pod for the option. */
-  refine: (option: string) => void;
-  isLoading: boolean;
-}
-
 /** Per-part overrides for CioAgentRecommendations. `reactNode` at the top level replaces the whole pod. */
 export type IAgentRecommendationsComponentOverrides =
   IComponentOverride<IAgentRecommendationsRootRenderProps> & {
@@ -277,8 +260,6 @@ export type IAgentRecommendationsComponentOverrides =
     title?: IComponentOverride<{ title: string; isLoading: boolean }>;
     /** Each product card in the carousel. */
     productCard?: IComponentOverride<IAgentRecommendationsProductCardRenderProps>;
-    /** The row of refinement options above the carousel. */
-    refinement?: IComponentOverride<IAgentRecommendationsRefinementRenderProps>;
     /** The placeholder shown on the first load. */
     loading?: IComponentOverride<Record<string, never>>;
   };
@@ -289,19 +270,15 @@ export interface IAgentRecommendationsProps {
   apiKey?: string;
   /** Pre-configured Constructor.io JS client instance. Takes precedence over `apiKey`. */
   cioJsClient?: ConstructorIOClient;
+  /**
+   * The recommendations pod to show, such as `complementary_pod`. Pods are configured per index
+   * key by Constructor. Sent as `podId` on every tracking event.
+   */
+  podId: string;
   /** The id of the product on the page. The pod recommends relative to it. */
   itemId: string;
-  /** The name of the product on the page. Sent with every tracking event. */
-  itemName: string;
   /** The selected variation of that product, such as a color or size. */
   variationId?: string;
-  /**
-   * The recommendations pod to run, such as `complementary_pod` or `alternatives_pod`. The accepted
-   * values are configured per index key by Constructor.
-   */
-  strategy: string;
-  /** Title to show when the agent returns its default, non-personalized set. */
-  defaultTitle?: string;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
   theme?: CioAgentOverviewTheme;
   /** Callback functions for handling user interactions. */
@@ -348,8 +325,8 @@ export interface IAgentRecommendationsAbTest {
 /** Behavioral tracking options for CioAgentRecommendations. */
 export interface IAgentRecommendationsTrackingConfigs {
   /**
-   * Share of the pod that must be on screen to count as a view, from 0 to 1. Use 0.01 for an A/B
-   * test, so a view counts as soon as the pod scrolls into view. @default 0.5
+   * Send the pod's tracking events. Turn it off when something else on the page already tracks the
+   * pod, so each view and click is recorded once. @default true
    */
-  viewThreshold?: number;
+  enabled?: boolean;
 }
