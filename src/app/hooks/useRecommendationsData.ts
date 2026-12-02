@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type {
-  IAgentRecommendationsProps,
-  IAgentRecommendationsRenderProps,
-} from '@src/types';
+import type { IAgentRecommendationsProps, IProduct } from '@src/types';
 import translate from '@src/utils/translate';
 
 import {
@@ -31,7 +28,20 @@ export interface RecommendationsRefinement {
   refine: (option: string) => void;
 }
 
-export interface RecommendationsData extends IAgentRecommendationsRenderProps {
+/** The pod's state on screen. */
+export interface RecommendationsState {
+  /** The pod title for the response on screen. Empty until the first response settles. */
+  title: string;
+  products: IProduct[];
+  /** While a request for the pod is in flight. */
+  isLoading: boolean;
+  /** Why the last request failed. Products from an earlier response stay. */
+  error: string | null;
+  /** The `result_id` of the response on screen, or `null` before one settles. */
+  resultId: string | null;
+}
+
+export interface RecommendationsData extends RecommendationsState {
   refinement: RecommendationsRefinement;
 }
 

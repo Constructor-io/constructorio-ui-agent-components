@@ -1,7 +1,5 @@
 // cspell:ignore cnstrc -- Constructor's page global, window.cnstrc
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
-import type { RenderPropsChildren } from '@constructor-io/constructorio-ui-components';
-import type { MouseEvent as ReactMouseEvent } from 'react';
 
 import type { AgentInsightsPromise } from '../app/services/agentInsightsTypes';
 
@@ -213,76 +211,7 @@ export interface IAgentRecommendationsCallbacks {
   getProductUrl?: (product: IProduct) => string;
 }
 
-/** Overrides one part: a node rendered in its place, or a function that renders it from the part's props. */
-export interface IComponentOverride<RenderProps> {
-  reactNode?: RenderPropsChildren<RenderProps>;
-}
-
-/** The pod's state, returned by useAgentRecommendations and passed to a root override. */
-export interface IAgentRecommendationsRenderProps {
-  /** The pod title for the response on screen. Empty until the first response settles. */
-  title: string;
-  products: IProduct[];
-  /** While a request for the pod is in flight. */
-  isLoading: boolean;
-  /** Why the last request failed. Products from an earlier response stay. */
-  error: string | null;
-  /** The `result_id` of the response on screen, or `null` before one settles. */
-  resultId: string | null;
-}
-
-/** Props `getProductProps` returns for one product's element. Spread them onto it. */
-export interface IAgentRecommendationsProductProps {
-  /** Calls your own `onClick`, if you passed one, then reports the product click to Constructor. */
-  onClick: (event: ReactMouseEvent<Element>) => void;
-  /** Marks the element as the product's tile, so the view event lists only the products in view. */
-  'data-cio-agent-recommendations-tile': number;
-}
-
-/** Root override props: the pod's state, plus the tracking for your product elements. */
-export interface IAgentRecommendationsRootRenderProps extends IAgentRecommendationsRenderProps {
-  /**
-   * Props for the element that shows `product`, at `index` in `products`: spread them onto it, such
-   * as `<a href={product.url} {...getProductProps(product, index)}>`. They send the product's click
-   * and let the view event see which products are in view. Pass your own `onClick` through
-   * `own`, since the spread replaces an `onClick` set before it.
-   */
-  getProductProps: (
-    product: IProduct,
-    index: number,
-    own?: { onClick?: (event: ReactMouseEvent<Element>) => void }
-  ) => IAgentRecommendationsProductProps;
-}
-
-/** What useAgentRecommendations returns: everything a root override receives, plus the view tracking. */
-export interface IAgentRecommendationsHookReturn extends IAgentRecommendationsRootRenderProps {
-  /**
-   * Attach to the pod's outermost element. It sends the recommendation view event, once the pod and
-   * a product element from `getProductProps` are in view; without it, only the click events are sent.
-   */
-  containerRef: (node: HTMLElement | null) => void;
-}
-
-/** Props passed to a `componentOverrides.productCard` override. */
-export interface IAgentRecommendationsProductCardRenderProps {
-  product: IProduct;
-  index: number;
-  /** Reports this product's click to Constructor. Call it from your card's click handler. */
-  trackClick: () => void;
-}
-
-/** Per-part overrides for CioAgentRecommendations. `reactNode` at the top level replaces the whole pod. */
-export type IAgentRecommendationsComponentOverrides =
-  IComponentOverride<IAgentRecommendationsRootRenderProps> & {
-    /** The pod title. */
-    title?: IComponentOverride<{ title: string; isLoading: boolean }>;
-    /** Each product card in the carousel. */
-    productCard?: IComponentOverride<IAgentRecommendationsProductCardRenderProps>;
-    /** The placeholder shown on the first load. */
-    loading?: IComponentOverride<Record<string, never>>;
-  };
-
-/** Props for the CioAgentRecommendations component and useAgentRecommendations hook. */
+/** Props for the CioAgentRecommendations component. */
 export interface IAgentRecommendationsProps {
   /** Constructor.io API key. Required if `cioJsClient` is not provided. */
   apiKey?: string;
@@ -307,13 +236,6 @@ export interface IAgentRecommendationsProps {
   callbacks?: IAgentRecommendationsCallbacks;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
-  /** Replaces parts of the pod, or the whole pod with `reactNode`. */
-  componentOverrides?: IAgentRecommendationsComponentOverrides;
-  /**
-   * Replaces the whole pod. A function receives the pod's state.
-   * Takes precedence over `componentOverrides.reactNode`.
-   */
-  children?: RenderPropsChildren<IAgentRecommendationsRootRenderProps>;
   /** Behavioral tracking options. */
   trackingConfigs?: IAgentRecommendationsTrackingConfigs;
   /** A/B test setup: the shopper's test cells and arm. */
@@ -335,8 +257,7 @@ export interface IAgentRecommendationsAbTest {
   testCells?: Record<string, string>;
   /**
    * Mark this shopper as the control group. The pod makes no request and renders an invisible,
-   * tracking-only placeholder instead, so both arms of the test record a view event. The placeholder
-   * renders neither `children` nor `componentOverrides`.
+   * tracking-only placeholder instead, so both arms of the test record a view event.
    *
    * Required: stating the arm per shopper is the one thing only you can know, and leaving it out
    * would silently put every shopper in the test arm with no control group at all.

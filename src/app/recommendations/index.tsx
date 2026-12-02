@@ -1,59 +1,35 @@
 import type { RenderPropsChildren } from '@constructor-io/constructorio-ui-components';
-import { RenderPropsWrapper } from '@constructor-io/constructorio-ui-components';
 
-import type {
-  IAgentRecommendationsProductCardRenderProps,
-  IAgentRecommendationsProps,
-  IProduct,
-} from '@src/types';
+import type { IAgentRecommendationsProps, IProduct } from '@src/types';
 import buildThemeStyles from '@src/utils/theme';
 import { translateLabel } from '@src/utils/translate';
 
 import SparkleSVG from '../components/icons/SparkleSVG';
 import ProductCarousel from '../components/ProductCarousel/ProductCarousel';
 import Skeleton from '../components/Skeleton/Skeleton';
-import { useRecommendationsPod } from '../hooks/useAgentRecommendations';
+import useRecommendationsPod from '../hooks/useRecommendationsPod';
 
 import RecommendationCard from './RecommendationCard';
 
 import '../../styles.css';
 import './index.css';
 
-/** Gives a `productCard` override function the card's click tracking. A node override has no click to track. */
-function withTrackClick(
-  override:
-    | RenderPropsChildren<IAgentRecommendationsProductCardRenderProps>
-    | undefined,
-  trackClick: (product: IProduct, index: number) => void
-): RenderPropsChildren<{ product: IProduct; index: number }> | undefined {
-  if (typeof override !== 'function') return override;
-  return ({ product, index }) =>
-    override({
-      product,
-      index,
-      trackClick: () => trackClick(product, index),
-    });
-}
-
-/** The card each product renders as: the `productCard` override with click tracking, or the pod's own card. */
+/** Renders each product as the pod's card, with its click tracking and callbacks. */
 function cardRenderer(
-  { componentOverrides, callbacks, translations }: IAgentRecommendationsProps,
+  { callbacks, translations }: IAgentRecommendationsProps,
   trackClick: (product: IProduct, index: number) => void
 ): RenderPropsChildren<{ product: IProduct; index: number }> {
-  return (
-    withTrackClick(componentOverrides?.productCard?.reactNode, trackClick) ??
-    (({ product, index }) => (
-      <RecommendationCard
-        product={product}
-        href={callbacks?.getProductUrl?.(product)}
-        translations={translations}
-        onClick={(event) => {
-          trackClick(product, index);
-          callbacks?.onProductClick?.(event, product);
-        }}
-        onAddToCart={callbacks?.onAddToCart}
-      />
-    ))
+  return ({ product, index }) => (
+    <RecommendationCard
+      product={product}
+      href={callbacks?.getProductUrl?.(product)}
+      translations={translations}
+      onClick={(event) => {
+        trackClick(product, index);
+        callbacks?.onProductClick?.(event, product);
+      }}
+      onAddToCart={callbacks?.onAddToCart}
+    />
   );
 }
 
@@ -67,8 +43,7 @@ function chipsOnScreen(options: string[], active: string | null): string[] {
  * pod to one interest, and a carousel of products picked for the product being viewed.
  *
  * Renders nothing once a request settles without products, so whatever the page already had in
- * that slot shows through instead of an empty shell. A root override (`children` or
- * `componentOverrides.reactNode`) is still rendered then, with `error` in its props.
+ * that slot shows through instead of an empty shell.
  *
  * @example
  * ```tsx
@@ -82,16 +57,9 @@ function chipsOnScreen(options: string[], active: string | null): string[] {
 export default function CioAgentRecommendations(
   props: IAgentRecommendationsProps
 ) {
-  const {
-    pod: { containerRef, ...pod },
-    refinement,
-    trackClick,
-  } = useRecommendationsPod(props);
-  const { title, products, isLoading } = pod;
-  const { translations, componentOverrides, children } = props;
-  const rootOverride = children ?? componentOverrides?.reactNode;
-
-  const productCardOverride = cardRenderer(props, trackClick);
+  const { title, products, isLoading, refinement, containerRef, trackClick } =
+    useRecommendationsPod(props);
+  const { translations } = props;
 
   // A control-group shopper gets no pod, only a node the view event can be tied to, so both arms of
   // an A/B test are measured the same way. Kept out of the layout, and out of assistive technology.
@@ -117,7 +85,7 @@ export default function CioAgentRecommendations(
   const chips = chipsOnScreen(refinement.options, refinement.active);
 
   const isFirstLoad = isLoading && products.length === 0;
-  if (!isFirstLoad && products.length === 0 && !rootOverride) return null;
+  if (!isFirstLoad && products.length === 0) return null;
 
   return (
     <div
@@ -125,58 +93,45 @@ export default function CioAgentRecommendations(
       className="cio-agent-recommendations-root"
       style={buildThemeStyles(props.theme)}
     >
-      <RenderPropsWrapper props={pod} override={rootOverride}>
-        {isFirstLoad ? (
-          <RenderPropsWrapper
-            props={{}}
-            override={componentOverrides?.loading?.reactNode}
-          >
-            <Skeleton rows={1} cards={4} translations={translations} />
-          </RenderPropsWrapper>
-        ) : (
-          <section className="cio-agent-recommendations" aria-busy={isLoading}>
-            <RenderPropsWrapper
-              props={{ title, isLoading }}
-              override={componentOverrides?.title?.reactNode}
+      {isFirstLoad ? (
+        <Skeleton rows={1} cards={4} translations={translations} />
+      ) : (
+        <section className="cio-agent-recommendations" aria-busy={isLoading}>
+          <h2 className="cio-agent-recommendations-title">{title}</h2>
+          {chips.length > 0 && (
+            <div
+              className="cio-agent-recommendations-refinement"
+              role="group"
+              aria-label={translateLabel(
+                'CioAgentRecommendations.refinement.label',
+                translations
+              )}
             >
-              <h2 className="cio-agent-recommendations-title">{title}</h2>
-            </RenderPropsWrapper>
-            {chips.length > 0 && (
-              <div
-                className="cio-agent-recommendations-refinement"
-                role="group"
-                aria-label={translateLabel(
-                  'CioAgentRecommendations.refinement.label',
-                  translations
-                )}
-              >
-                {chips.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    className="cio-agent-recommendations-option"
-                    aria-pressed={option === refinement.active}
-                    disabled={isLoading}
-                    onClick={() => {
-                      if (option !== refinement.active)
-                        refinement.refine(option);
-                    }}
-                  >
-                    <SparkleSVG />
-                    {option}
-                  </button>
-                ))}
-              </div>
-            )}
-            <ProductCarousel
-              products={products}
-              label={title}
-              translations={translations}
-              productCardOverride={productCardOverride}
-            />
-          </section>
-        )}
-      </RenderPropsWrapper>
+              {chips.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className="cio-agent-recommendations-option"
+                  aria-pressed={option === refinement.active}
+                  disabled={isLoading}
+                  onClick={() => {
+                    if (option !== refinement.active) refinement.refine(option);
+                  }}
+                >
+                  <SparkleSVG />
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
+          <ProductCarousel
+            products={products}
+            label={title}
+            translations={translations}
+            productCardOverride={cardRenderer(props, trackClick)}
+          />
+        </section>
+      )}
     </div>
   );
 }

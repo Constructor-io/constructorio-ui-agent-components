@@ -53,10 +53,8 @@ class FakeIntersectionObserver {
     this.elements.clear();
   }
 
-  /** A tile's position in `products`, or `null` for the pod's root. */
+  /** A carousel tile's position among the observed tiles, or `null` for the pod's root. */
   private tileIndex(element: Element): number | null {
-    const own = element.getAttribute('data-cio-agent-recommendations-tile');
-    if (own !== null) return Number(own);
     const isTile = (el: Element) =>
       el.getAttribute('data-slot') === 'carousel-item';
     return isTile(element)
@@ -270,88 +268,6 @@ describe('CioAgentRecommendations', () => {
   });
 });
 
-describe('CioAgentRecommendations component overrides', () => {
-  afterEach(() => {
-    mockedFetch.mockReset();
-    resetTracking();
-  });
-
-  it('should render children in place of the pod, with the pod state', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    render(
-      <CioAgentRecommendations {...props}>
-        {({ title, products, isLoading }) =>
-          isLoading ? null : (
-            <p>
-              {title}: {products.length} products
-            </p>
-          )
-        }
-      </CioAgentRecommendations>
-    );
-
-    expect(
-      await screen.findByText('Everyday Carry: 2 products')
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-  });
-
-  it('should prefer children over componentOverrides.reactNode', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    render(
-      <CioAgentRecommendations
-        {...props}
-        componentOverrides={{ reactNode: <p>From overrides</p> }}
-      >
-        <p>From children</p>
-      </CioAgentRecommendations>
-    );
-
-    expect(await screen.findByText('From children')).toBeInTheDocument();
-    expect(screen.queryByText('From overrides')).not.toBeInTheDocument();
-  });
-
-  it('should still render a root override when the pod has no products', async () => {
-    mockedFetch.mockRejectedValue(new Error('status 400'));
-    render(
-      <CioAgentRecommendations
-        {...props}
-        componentOverrides={{
-          reactNode: ({ error }) => <p>Failed: {String(error)}</p>,
-        }}
-      />
-    );
-
-    expect(await screen.findByText('Failed: status 400')).toBeInTheDocument();
-  });
-
-  it('should override the title, product cards and loading state', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    render(
-      <CioAgentRecommendations
-        {...props}
-        componentOverrides={{
-          loading: { reactNode: <p>Finding picks</p> },
-          title: { reactNode: ({ title }) => <h3>Custom {title}</h3> },
-          productCard: {
-            reactNode: ({ product, index }) => (
-              <span>
-                {index + 1}. {product.itemName}
-              </span>
-            ),
-          },
-        }}
-      />
-    );
-
-    expect(screen.getByText('Finding picks')).toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { name: 'Custom Everyday Carry' })
-    ).toBeInTheDocument();
-    expect(screen.getByText('1. Card Holder')).toBeInTheDocument();
-  });
-});
-
 describe('CioAgentRecommendations tracking', () => {
   afterEach(() => {
     mockedFetch.mockReset();
@@ -458,98 +374,6 @@ describe('CioAgentRecommendations tracking', () => {
     expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
     expect(tracker.trackRecommendationClick).not.toHaveBeenCalled();
   });
-
-  it('should hand a productCard override the click tracking, and still find its tiles', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    render(
-      <CioAgentRecommendations
-        {...props}
-        componentOverrides={{
-          productCard: {
-            reactNode: ({ product, trackClick }) => (
-              <button type="button" onClick={trackClick}>
-                Open {product.itemName}
-              </button>
-            ),
-          },
-        }}
-      />
-    );
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Open Card Holder' })
-    );
-    setInView(true, [1]);
-
-    expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
-      expect.objectContaining({ itemId: '127684', resultPositionOnPage: 1 })
-    );
-    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
-      expect.objectContaining({
-        numResultsViewed: 1,
-        items: [{ itemId: '127685', itemName: 'Key Ring' }],
-      })
-    );
-  });
-
-  it("should track a root override's own product elements through getProductProps", async () => {
-    mockedFetch.mockResolvedValue(pod);
-    const onClick = vi.fn();
-    render(
-      <CioAgentRecommendations {...props}>
-        {({ title, products, getProductProps }) => (
-          <div>
-            <h2>{title}</h2>
-            {products.map((product, index) => (
-              <button
-                key={product.url}
-                type="button"
-                {...getProductProps(product, index, { onClick })}
-              >
-                {product.itemName}
-              </button>
-            ))}
-          </div>
-        )}
-      </CioAgentRecommendations>
-    );
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Key Ring' }));
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
-      expect.objectContaining({ itemId: '127685', resultPositionOnPage: 2 })
-    );
-
-    // The pod alone is not enough: a product must be in view too.
-    setInView(true, []);
-    expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
-
-    setInView(true, [1]);
-    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
-    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
-      expect.objectContaining({
-        numResultsViewed: 1,
-        items: [{ itemId: '127685', itemName: 'Key Ring' }],
-      })
-    );
-  });
-
-  it('should send a view listing every product when custom markup marks no products', async () => {
-    mockedFetch.mockResolvedValue(pod);
-    render(
-      <CioAgentRecommendations {...props}>
-        {({ title }) => <h2>{title}</h2>}
-      </CioAgentRecommendations>
-    );
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
-
-    setInView(true);
-
-    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
-    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
-      expect.objectContaining({ numResultsViewed: 2 })
-    );
-  });
 });
 
 describe('CioAgentRecommendations A/B tests', () => {
@@ -560,19 +384,12 @@ describe('CioAgentRecommendations A/B tests', () => {
   });
 
   it('should render a tracking-only placeholder for the control arm, with no request', () => {
-    render(
-      <CioAgentRecommendations
-        {...props}
-        abTest={{ isControl: true }}
-        componentOverrides={{ reactNode: <p>Override</p> }}
-      />
-    );
+    render(<CioAgentRecommendations {...props} abTest={{ isControl: true }} />);
 
     const placeholder = screen.getByTestId(
       'cio-agent-recommendations-control-placeholder'
     );
     expect(placeholder).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.queryByText('Override')).not.toBeInTheDocument();
     expect(mockedFetch).not.toHaveBeenCalled();
 
     setInView(true);

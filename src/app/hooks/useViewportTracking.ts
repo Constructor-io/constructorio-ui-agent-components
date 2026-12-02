@@ -1,26 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-/**
- * The shared carousel's tiles, in the order of `products`. Overriding a card keeps its tile, so the
- * pod finds its tiles without markup of its own.
- */
+/** The shared carousel's tiles, in the order of `products`. */
 const TILE_SELECTOR = '[data-slot="carousel-item"]';
 
-/**
- * Marks a tile in markup of the customer's own, with its position in `products`: `getProductProps`
- * sets it, for a root override or the hook.
- */
-export const OWN_TILE_ATTRIBUTE = 'data-cio-agent-recommendations-tile';
-
-/** The pod's tiles and their positions in `products`: the carousel's, or those marked in custom markup. */
+/** The pod's tiles and their positions in `products`. */
 function findTiles(root: Element): Map<Element, number> {
   const tiles = new Map<Element, number>();
   root.querySelectorAll(TILE_SELECTOR).forEach((tile, index) => {
     tiles.set(tile, index);
-  });
-  root.querySelectorAll(`[${OWN_TILE_ATTRIBUTE}]`).forEach((tile) => {
-    const index = Number(tile.getAttribute(OWN_TILE_ATTRIBUTE));
-    if (Number.isInteger(index) && index >= 0) tiles.set(tile, index);
   });
   return tiles;
 }
@@ -48,7 +35,7 @@ function meetsViewRule(entry: IntersectionObserverEntry): boolean {
 interface UseViewportTrackingProps {
   /**
    * Sends the pod view, with the positions of the tiles in view, or `null` when the pod's markup
-   * has no tiles (custom markup without getProductProps, or the control arm's placeholder).
+   * has no tiles (the control arm's placeholder).
    */
   onView: (viewed: number[] | null) => void;
   /** Identifies the response on screen, or `null` while the pod has nothing to show. */
@@ -57,7 +44,7 @@ interface UseViewportTrackingProps {
 
 /**
  * Sends one pod view per response, by the recommendation events' view rule: once the pod is in view
- * and at least one of its tiles is too. Tiles are the carousel's items, or the elements marked by getProductProps;
+ * and at least one of its tiles is too. Tiles are the carousel's items;
  * where there are none, the pod being in view is enough. Scrolling away and back sends nothing more.
  */
 export default function useViewportTracking({
@@ -87,13 +74,10 @@ export default function useViewportTracking({
       onViewRef.current(null);
       return;
     }
-    const viewed = [
-      ...new Set(
-        [...tilesRef.current]
-          .filter(([tile]) => tilesInViewRef.current.has(tile))
-          .map(([, index]) => index)
-      ),
-    ].sort((a, b) => a - b);
+    const viewed = [...tilesRef.current]
+      .filter(([tile]) => tilesInViewRef.current.has(tile))
+      .map(([, index]) => index)
+      .sort((a, b) => a - b);
     if (viewed.length === 0) return;
     sentKeyRef.current = key;
     onViewRef.current(viewed);

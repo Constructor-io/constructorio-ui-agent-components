@@ -22,12 +22,6 @@ export const argTypes: Partial<ArgTypes<IAgentRecommendationsProps>> = {
     description:
       'See [Callbacks](?path=/docs/agent-recommendations-callbacks--docs).',
   },
-  componentOverrides: {
-    control: false,
-    description:
-      'See [Custom UI](?path=/docs/agent-recommendations-custom-ui--docs).',
-  },
-  children: { control: false },
   abTest: {
     description:
       'See [Tracking](?path=/docs/agent-recommendations-ab-testing--docs).',
