@@ -53,8 +53,10 @@ class FakeIntersectionObserver {
     this.elements.clear();
   }
 
-  /** A carousel tile's position among the observed tiles, or `null` for the pod's root. */
+  /** A tile's position in `products`, or `null` for the pod's root. */
   private tileIndex(element: Element): number | null {
+    const own = element.getAttribute('data-cio-agent-recommendations-tile');
+    if (own !== null) return Number(own);
     const isTile = (el: Element) =>
       el.getAttribute('data-slot') === 'carousel-item';
     return isTile(element)
@@ -490,18 +492,19 @@ describe('CioAgentRecommendations tracking', () => {
     );
   });
 
-  it('should send a view listing every product under a root override that renders its own markup', async () => {
+  it("should track a root override's own product elements through getProductProps", async () => {
     mockedFetch.mockResolvedValue(pod);
+    const onClick = vi.fn();
     render(
       <CioAgentRecommendations {...props}>
-        {({ title, products, trackProductClick }) => (
+        {({ title, products, getProductProps }) => (
           <div>
             <h2>{title}</h2>
             {products.map((product, index) => (
               <button
                 key={product.url}
                 type="button"
-                onClick={() => trackProductClick(product, index)}
+                {...getProductProps(product, index, { onClick })}
               >
                 {product.itemName}
               </button>
@@ -511,15 +514,40 @@ describe('CioAgentRecommendations tracking', () => {
       </CioAgentRecommendations>
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Card Holder' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Key Ring' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: '127685', resultPositionOnPage: 2 })
+    );
+
+    // The pod alone is not enough: a product must be in view too.
+    setInView(true, []);
+    expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
+
+    setInView(true, [1]);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
+      expect.objectContaining({
+        numResultsViewed: 1,
+        items: [{ itemId: '127685', itemName: 'Key Ring' }],
+      })
+    );
+  });
+
+  it('should send a view listing every product when custom markup marks no products', async () => {
+    mockedFetch.mockResolvedValue(pod);
+    render(
+      <CioAgentRecommendations {...props}>
+        {({ title }) => <h2>{title}</h2>}
+      </CioAgentRecommendations>
+    );
+    await screen.findByRole('heading', { name: 'Everyday Carry' });
+
     setInView(true);
 
     expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
     expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
       expect.objectContaining({ numResultsViewed: 2 })
-    );
-    expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
-      expect.objectContaining({ itemId: '127684', resultPositionOnPage: 1 })
     );
   });
 });

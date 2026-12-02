@@ -87,7 +87,7 @@ export const partOverrides: IAgentRecommendationsComponentOverrides = {
 };
 
 export const rootOverride: IAgentRecommendationsComponentOverrides = {
-  reactNode: ({ title, products, trackProductClick, isLoading }) => {
+  reactNode: ({ title, products, getProductProps, isLoading }) => {
     if (isLoading && products.length === 0) return <p>Loading…</p>;
     return (
       <section>
@@ -95,10 +95,7 @@ export const rootOverride: IAgentRecommendationsComponentOverrides = {
         <ul>
           {products.map((product, index) => (
             <li key={product.url}>
-              <a
-                href={product.url}
-                onClick={() => trackProductClick(product, index)}
-              >
+              <a href={product.url} {...getProductProps(product, index)}>
                 {product.itemName}
               </a>{' '}
               — ${product.price.toFixed(2)}

@@ -6,6 +6,25 @@ import { useCallback, useEffect, useRef } from 'react';
  */
 const TILE_SELECTOR = '[data-slot="carousel-item"]';
 
+/**
+ * Marks a tile in markup of the customer's own, with its position in `products`: `getProductProps`
+ * sets it, for a root override or the hook.
+ */
+export const OWN_TILE_ATTRIBUTE = 'data-cio-agent-recommendations-tile';
+
+/** The pod's tiles and their positions in `products`: the carousel's, or those marked in custom markup. */
+function findTiles(root: Element): Map<Element, number> {
+  const tiles = new Map<Element, number>();
+  root.querySelectorAll(TILE_SELECTOR).forEach((tile, index) => {
+    tiles.set(tile, index);
+  });
+  root.querySelectorAll(`[${OWN_TILE_ATTRIBUTE}]`).forEach((tile) => {
+    const index = Number(tile.getAttribute(OWN_TILE_ATTRIBUTE));
+    if (Number.isInteger(index) && index >= 0) tiles.set(tile, index);
+  });
+  return tiles;
+}
+
 // Fine steps, so the observer reports each element close to where it meets the rule.
 const THRESHOLDS = Array.from({ length: 101 }, (_, step) => step / 100);
 
@@ -29,7 +48,7 @@ function meetsViewRule(entry: IntersectionObserverEntry): boolean {
 interface UseViewportTrackingProps {
   /**
    * Sends the pod view, with the positions of the tiles in view, or `null` when the pod's markup
-   * has no carousel (a root override's own markup, or the control arm's placeholder).
+   * has no tiles (custom markup without getProductProps, or the control arm's placeholder).
    */
   onView: (viewed: number[] | null) => void;
   /** Identifies the response on screen, or `null` while the pod has nothing to show. */
@@ -38,7 +57,7 @@ interface UseViewportTrackingProps {
 
 /**
  * Sends one pod view per response, by the recommendation events' view rule: once the pod is in view
- * and at least one of its tiles is too. Tiles are the carousel's items (TILE_SELECTOR);
+ * and at least one of its tiles is too. Tiles are the carousel's items, or the elements marked by getProductProps;
  * where there are none, the pod being in view is enough. Scrolling away and back sends nothing more.
  */
 export default function useViewportTracking({
@@ -68,10 +87,13 @@ export default function useViewportTracking({
       onViewRef.current(null);
       return;
     }
-    const viewed = [...tilesRef.current]
-      .filter(([tile]) => tilesInViewRef.current.has(tile))
-      .map(([, index]) => index)
-      .sort((a, b) => a - b);
+    const viewed = [
+      ...new Set(
+        [...tilesRef.current]
+          .filter(([tile]) => tilesInViewRef.current.has(tile))
+          .map(([, index]) => index)
+      ),
+    ].sort((a, b) => a - b);
     if (viewed.length === 0) return;
     sentKeyRef.current = key;
     onViewRef.current(viewed);
@@ -83,12 +105,9 @@ export default function useViewportTracking({
     const observer = observerRef.current;
     if (!root || !observer) return;
     tilesRef.current.forEach((_, tile) => observer.unobserve(tile));
-    tilesRef.current = new Map();
+    tilesRef.current = findTiles(root);
     tilesInViewRef.current = new Set();
-    root.querySelectorAll(TILE_SELECTOR).forEach((tile, index) => {
-      tilesRef.current.set(tile, index);
-      observer.observe(tile);
-    });
+    tilesRef.current.forEach((_, tile) => observer.observe(tile));
   }, []);
 
   useEffect(() => {

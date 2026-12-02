@@ -24,34 +24,31 @@ function withTrackClick(
   override:
     | RenderPropsChildren<IAgentRecommendationsProductCardRenderProps>
     | undefined,
-  trackProductClick: (product: IProduct, index: number) => void
+  trackClick: (product: IProduct, index: number) => void
 ): RenderPropsChildren<{ product: IProduct; index: number }> | undefined {
   if (typeof override !== 'function') return override;
   return ({ product, index }) =>
     override({
       product,
       index,
-      trackClick: () => trackProductClick(product, index),
+      trackClick: () => trackClick(product, index),
     });
 }
 
 /** The card each product renders as: the `productCard` override with click tracking, or the pod's own card. */
 function cardRenderer(
   { componentOverrides, callbacks, translations }: IAgentRecommendationsProps,
-  trackProductClick: (product: IProduct, index: number) => void
+  trackClick: (product: IProduct, index: number) => void
 ): RenderPropsChildren<{ product: IProduct; index: number }> {
   return (
-    withTrackClick(
-      componentOverrides?.productCard?.reactNode,
-      trackProductClick
-    ) ??
+    withTrackClick(componentOverrides?.productCard?.reactNode, trackClick) ??
     (({ product, index }) => (
       <RecommendationCard
         product={product}
         href={callbacks?.getProductUrl?.(product)}
         translations={translations}
         onClick={(event) => {
-          trackProductClick(product, index);
+          trackClick(product, index);
           callbacks?.onProductClick?.(event, product);
         }}
         onAddToCart={callbacks?.onAddToCart}
@@ -88,12 +85,13 @@ export default function CioAgentRecommendations(
   const {
     pod: { containerRef, ...pod },
     refinement,
+    trackClick,
   } = useRecommendationsPod(props);
-  const { title, products, isLoading, trackProductClick } = pod;
+  const { title, products, isLoading } = pod;
   const { translations, componentOverrides, children } = props;
   const rootOverride = children ?? componentOverrides?.reactNode;
 
-  const productCardOverride = cardRenderer(props, trackProductClick);
+  const productCardOverride = cardRenderer(props, trackClick);
 
   // A control-group shopper gets no pod, only a node the view event can be tied to, so both arms of
   // an A/B test are measured the same way. Kept out of the layout, and out of assistive technology.

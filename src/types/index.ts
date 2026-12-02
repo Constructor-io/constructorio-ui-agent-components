@@ -1,6 +1,7 @@
 // cspell:ignore cnstrc -- Constructor's page global, window.cnstrc
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 import type { RenderPropsChildren } from '@constructor-io/constructorio-ui-components';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 
 import type { AgentInsightsPromise } from '../app/services/agentInsightsTypes';
 
@@ -230,17 +231,34 @@ export interface IAgentRecommendationsRenderProps {
   resultId: string | null;
 }
 
-/** Root override props: the pod's state, plus the tracking an override must report itself. */
+/** Props `getProductProps` returns for one product's element. Spread them onto it. */
+export interface IAgentRecommendationsProductProps {
+  /** Calls your own `onClick`, if you passed one, then reports the product click to Constructor. */
+  onClick: (event: ReactMouseEvent<Element>) => void;
+  /** Marks the element as the product's tile, so the view event lists only the products in view. */
+  'data-cio-agent-recommendations-tile': number;
+}
+
+/** Root override props: the pod's state, plus the tracking for your product elements. */
 export interface IAgentRecommendationsRootRenderProps extends IAgentRecommendationsRenderProps {
-  /** Reports a product click to Constructor. Call it from your own card's click handler. */
-  trackProductClick: (product: IProduct, index: number) => void;
+  /**
+   * Props for the element that shows `product`, at `index` in `products`: spread them onto it, such
+   * as `<a href={product.url} {...getProductProps(product, index)}>`. They send the product's click
+   * and let the view event see which products are in view. Pass your own `onClick` through
+   * `own`, since the spread replaces an `onClick` set before it.
+   */
+  getProductProps: (
+    product: IProduct,
+    index: number,
+    own?: { onClick?: (event: ReactMouseEvent<Element>) => void }
+  ) => IAgentRecommendationsProductProps;
 }
 
 /** What useAgentRecommendations returns: everything a root override receives, plus the view tracking. */
 export interface IAgentRecommendationsHookReturn extends IAgentRecommendationsRootRenderProps {
   /**
-   * Attach to the pod's outermost element. It sends the recommendation view event; without it,
-   * only the click events are sent.
+   * Attach to the pod's outermost element. It sends the recommendation view event, once the pod and
+   * a product element from `getProductProps` are in view; without it, only the click events are sent.
    */
   containerRef: (node: HTMLElement | null) => void;
 }

@@ -10,7 +10,7 @@ The hook `CioAgentRecommendations` is built on. It loads the pod and sends the p
 const {
   title,
   products,
-  trackProductClick,
+  getProductProps,
   containerRef,
   isLoading,
   error,
@@ -24,12 +24,12 @@ const {
 |---|---|---|
 | \`title\` | \`string\` | The pod title. Falls back to the \`CioAgentRecommendations.fallbackTitle\` translation |
 | \`products\` | \`IProduct[]\` | \`{ itemName, imageUrl, price, url, itemId, variationId, strategyId, fullPrice, color }\`. \`fullPrice\` is set only when the item is on sale; \`color\` comes from a facet named \`color\` |
-| \`trackProductClick\` | \`(product, index) => void\` | Sends the product click event. Call it from your product links |
-| \`containerRef\` | \`(node) => void\` | Attach to your pod's outermost element. It sends the recommendation view event |
+| \`getProductProps\` | \`(product, index, own?) => props\` | Props to spread onto each product's element: \`onClick\`, which sends the product click event, and a marker that lets the view event see which products are in view. Pass your own \`onClick\` as \`own.onClick\` |
+| \`containerRef\` | \`(node) => void\` | Attach to your pod's outermost element. It sends the recommendation view event, once a product from \`getProductProps\` is in view too |
 | \`isLoading\` | \`boolean\` | While a request for the pod is in flight |
 | \`error\` | \`string \\| null\` | Why the last request failed. Products from an earlier response stay |
 | \`resultId\` | \`string \\| null\` | The response's \`result_id\`, sent as \`resultId\` with tracking |
 `}
 </Markdown>
 
-Attach `containerRef` for the view event and call `trackProductClick` for the click events; see [Tracking](?path=/docs/agent-recommendations-tracking--docs#with-the-hook).
+Attach `containerRef` to your pod's outermost element and spread `getProductProps(product, index)` onto each product's element; see [Tracking](?path=/docs/agent-recommendations-tracking--docs#with-the-hook).

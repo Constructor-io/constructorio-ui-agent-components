@@ -118,7 +118,7 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
 
 ## Replace the whole pod
 
-`componentOverrides.reactNode`, or `children`, which takes precedence, receives the pod's state: the same values [`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) returns, plus `trackProductClick(product, index)`. Call `trackProductClick` from your product links; see [Tracking](?path=/docs/agent-recommendations-tracking--docs#with-overrides).
+`componentOverrides.reactNode`, or `children`, which takes precedence, receives the pod's state: the same values [`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) returns, except `containerRef`. Spread `getProductProps(product, index)` onto each product's element: it sends the product's clicks and lets the view event see which products are in view. See [Tracking](?path=/docs/agent-recommendations-tracking--docs#with-overrides).
 
 ```jsx
 <CioAgentRecommendations
@@ -126,7 +126,7 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
   podId="complementary_items"
   itemId={product.id}
 >
-  {({ title, products, trackProductClick, isLoading }) =>
+  {({ title, products, getProductProps, isLoading }) =>
     isLoading && products.length === 0 ? (
       <p>Loading…</p>
     ) : (
@@ -135,10 +135,7 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
         <ul>
           {products.map((product, index) => (
             <li key={product.url}>
-              <a
-                href={product.url}
-                onClick={() => trackProductClick(product, index)}
-              >
+              <a href={product.url} {...getProductProps(product, index)}>
                 {product.itemName}
               </a>
             </li>
@@ -156,13 +153,13 @@ Unlike the default pod, a root override is rendered even when the request fails 
 
 ## Render it yourself
 
-`useAgentRecommendations` is the hook the component is built on: the same data, with your markup. Attach its `containerRef` to your pod's outermost element and call `trackProductClick` from your product links, and it sends the tracking events for you.
+`useAgentRecommendations` is the hook the component is built on: the same data, with your markup. Attach its `containerRef` to your pod's outermost element and spread `getProductProps(product, index)` onto each product's element, and it sends the tracking events for you.
 
 ```jsx
 import { useAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
 
 function MyPod({ product }) {
-  const { title, products, isLoading, containerRef, trackProductClick } =
+  const { title, products, isLoading, containerRef, getProductProps } =
     useAgentRecommendations({
       apiKey: 'YOUR_API_KEY',
       podId: 'complementary_items',
@@ -176,11 +173,7 @@ function MyPod({ product }) {
     <section ref={containerRef}>
       <h2>{title}</h2>
       {products.map((item, index) => (
-        <a
-          key={item.url}
-          href={item.url}
-          onClick={() => trackProductClick(item, index)}
-        >
+        <a key={item.url} href={item.url} {...getProductProps(item, index)}>
           {item.itemName}
         </a>
       ))}

@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import type {
   IAgentRecommendationsHookReturn,
   IAgentRecommendationsProps,
+  IProduct,
 } from '@src/types';
 
 import { createRecommendationsClient } from '../services/agentRecommendationsClient';
@@ -11,7 +12,7 @@ import useRecommendationsData, {
   type RecommendationsRefinement,
 } from './useRecommendationsData';
 import useRecommendationsTracking from './useRecommendationsTracking';
-import useViewportTracking from './useViewportTracking';
+import useViewportTracking, { OWN_TILE_ATTRIBUTE } from './useViewportTracking';
 
 /**
  * One client for the requests and the tracking, so both carry the same shopper identity and test
@@ -53,6 +54,8 @@ function useClient(
 export function useRecommendationsPod(props: IAgentRecommendationsProps): {
   pod: IAgentRecommendationsHookReturn;
   refinement: RecommendationsRefinement;
+  /** Sends a product's click: for the pod's own cards and `productCard` overrides. */
+  trackClick: (product: IProduct, index: number) => void;
 } {
   const { apiKey, cioJsClient, abTest, trackingConfigs } = props;
   const isControl = !!abTest?.isControl;
@@ -78,9 +81,24 @@ export function useRecommendationsPod(props: IAgentRecommendationsProps): {
       : (products.length > 0 && resultId) || null,
   });
 
+  const { trackClick } = tracking;
+  const getProductProps = useCallback<
+    IAgentRecommendationsHookReturn['getProductProps']
+  >(
+    (product, index, own) => ({
+      onClick: (event) => {
+        own?.onClick?.(event);
+        trackClick(product, index);
+      },
+      [OWN_TILE_ATTRIBUTE]: index,
+    }),
+    [trackClick]
+  );
+
   return {
-    pod: { ...state, trackProductClick: tracking.trackClick, containerRef },
+    pod: { ...state, getProductProps, containerRef },
     refinement,
+    trackClick,
   };
 }
 
@@ -88,12 +106,12 @@ export function useRecommendationsPod(props: IAgentRecommendationsProps): {
  * Hook behind CioAgentRecommendations: it loads the pod for a product and sends the pod's
  * behavioral tracking events, so a pod you render yourself behaves like the component.
  *
- * Attach `containerRef` to your pod's outermost element for the view event, and call
- * `trackProductClick` from your product links for the click events.
+ * Attach `containerRef` to your pod's outermost element, and spread `getProductProps(product, index)`
+ * onto each product's element: together they send the view and click events.
  *
  * @example
  * ```tsx
- * const { title, products, containerRef, trackProductClick } = useAgentRecommendations({
+ * const { title, products, containerRef, getProductProps } = useAgentRecommendations({
  *   apiKey: 'YOUR_API_KEY',
  *   podId: 'complementary_items',
  *   itemId: '119801',

@@ -3,7 +3,7 @@ import type { IAgentRecommendationsProps } from '@src/types';
 
 /** A pod rendered from useAgentRecommendations, with its view and click tracking attached. */
 export default function HeadlessTemplate(args: IAgentRecommendationsProps) {
-  const { title, products, isLoading, containerRef, trackProductClick } =
+  const { title, products, isLoading, containerRef, getProductProps } =
     useAgentRecommendations(args);
 
   if (isLoading && products.length === 0) return <p>Loading…</p>;
@@ -15,10 +15,7 @@ export default function HeadlessTemplate(args: IAgentRecommendationsProps) {
       <ul>
         {products.map((product, index) => (
           <li key={product.url}>
-            <a
-              href={product.url}
-              onClick={() => trackProductClick(product, index)}
-            >
+            <a href={product.url} {...getProductProps(product, index)}>
               {product.itemName}
             </a>
           </li>

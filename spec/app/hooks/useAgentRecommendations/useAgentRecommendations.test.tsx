@@ -96,11 +96,11 @@ describe('useAgentRecommendations', () => {
     expect(Object.keys(result.current).sort()).toEqual([
       'containerRef',
       'error',
+      'getProductProps',
       'isLoading',
       'products',
       'resultId',
       'title',
-      'trackProductClick',
     ]);
     expect(mockedFetch).toHaveBeenCalledWith(
       expect.anything(),
@@ -110,12 +110,21 @@ describe('useAgentRecommendations', () => {
     expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
   });
 
-  it('should send a recommendation click from trackProductClick', async () => {
+  it('should send a recommendation click from getProductProps, after the own onClick', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { result } = renderHook(() => useAgentRecommendations(props));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    act(() => result.current.trackProductClick(product, 2));
+    const onClick = vi.fn(() =>
+      expect(tracker.trackRecommendationClick).not.toHaveBeenCalled()
+    );
+    const productProps = result.current.getProductProps(product, 2, {
+      onClick,
+    });
+    expect(productProps['data-cio-agent-recommendations-tile']).toBe(2);
+    act(() => productProps.onClick({} as never));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
 
     expect(tracker.trackRecommendationClick).toHaveBeenCalledWith(
       expect.objectContaining({

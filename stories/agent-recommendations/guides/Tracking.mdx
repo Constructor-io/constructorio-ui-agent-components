@@ -42,10 +42,10 @@ See [A/B Testing](?path=/docs/agent-recommendations-ab-testing--docs) for the te
 
 ## With overrides
 
-Views are sent whatever you override: they come from the pod's root element. With a `productCard` override the pod still sees which products are in view. A root override renders its own markup, so its view lists every product. A product click comes from the link an override replaces, so report it yourself:
+Views are sent whatever you override: they come from the pod's root element. With a `productCard` override the pod still sees which products are in view. A root override renders its own markup: spread `getProductProps(product, index)` onto each product's element so its view lists only the products in view, as the default pod's does. A product click comes from the link an override replaces, so report it yourself:
 
 - **`productCard` override:** call `trackClick()` from your card's click handler.
-- **Root override (`children` or `componentOverrides.reactNode`):** call `trackProductClick(product, index)`.
+- **Root override (`children` or `componentOverrides.reactNode`):** spread `getProductProps(product, index)` onto each product's element; pass your own `onClick` as its third argument, `{ onClick }`.
 
 ```jsx
 componentOverrides={{
@@ -61,4 +61,4 @@ componentOverrides={{
 
 ## With the hook
 
-[`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) sends nothing until you wire it to your markup: attach its `containerRef` to your pod's outermost element for the view, and call its `trackProductClick(product, index)` from your product links for the clicks.
+[`useAgentRecommendations`](?path=/docs/agent-recommendations-components-utilities-useagentrecommendations--docs) sends nothing until you wire it to your markup: attach its `containerRef` to your pod's outermost element for the view, and spread its `getProductProps(product, index)` onto each product's element for the clicks and for the view to see which products are in view.
