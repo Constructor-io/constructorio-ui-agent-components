@@ -8,6 +8,11 @@ import type { AgentStreamResultItem } from './agentStreamTypes';
 
 const DEFAULT_AGENT_SERVICE_URL = 'https://agent.cnstrc.com';
 
+// TODO: remove with the move to `/recommendations/zero_state`, which takes `pod_id` and rejects
+// `strategy`. The current endpoint picks its products by a strategy configured per key, not by pod,
+// so every request asks for this one; `podId` is used only for tracking until then.
+export const LEGACY_STRATEGY = 'complementary_pod';
+
 interface AgentClientOptions {
   apiKey?: string;
   cioJsClient?: ConstructorIOClient;
@@ -142,8 +147,7 @@ export async function fetchRecommendations(
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
       shopper_input: request.shopperInput,
-      // This endpoint names the pod `strategy`; its replacement, `/zero_state`, takes `pod_id`.
-      parameters: { strategy: request.podId },
+      parameters: { strategy: LEGACY_STRATEGY },
       page_context: {
         page_type: 'pdp',
         item_id: request.itemId,

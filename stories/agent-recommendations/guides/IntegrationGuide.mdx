@@ -20,12 +20,12 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
 
    <CioAgentRecommendations
      apiKey="YOUR_API_KEY"
-     podId="complementary_pod"
+     podId="complementary_items"
      itemId={product.id}
    />;
    ```
 
-   Ask your Integration Engineer which pods your key has, such as `complementary_pod` or `alternatives_pod`. A new `podId`, `itemId` or `variationId` starts a new pod. The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
+   Ask your Integration Engineer which pods your key has, such as `complementary_items` or `alternative_items`. A new `podId`, `itemId` or `variationId` starts a new pod. The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
 
 3. **Share your client.** The pod sends the shopper's identity so it can personalize. If your site already has a Constructor JS client, pass it as `cioJsClient` so the pod also sends its `userId` and segments.
 

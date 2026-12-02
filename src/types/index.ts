@@ -271,7 +271,7 @@ export interface IAgentRecommendationsProps {
   /** Pre-configured Constructor.io JS client instance. Takes precedence over `apiKey`. */
   cioJsClient?: ConstructorIOClient;
   /**
-   * The recommendations pod to show, such as `complementary_pod`. Pods are configured per index
+   * The recommendations pod to show, such as `complementary_items`. Pods are configured per index
    * key by Constructor. Sent as `podId` on every tracking event.
    */
   podId: string;

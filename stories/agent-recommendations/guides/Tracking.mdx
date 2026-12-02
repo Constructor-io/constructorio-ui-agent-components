@@ -9,7 +9,7 @@ The pod sends Constructor's recommendation tracking events itself, through its J
 ```jsx
 <CioAgentRecommendations
   apiKey="YOUR_API_KEY"
-  podId="complementary_pod"
+  podId="complementary_items"
   itemId={product.id}
 />
 ```
@@ -30,7 +30,7 @@ If something else on the page already tracks the pod, turn the pod's own trackin
 ```jsx
 <CioAgentRecommendations
   apiKey="YOUR_API_KEY"
-  podId="complementary_pod"
+  podId="complementary_items"
   itemId={product.id}
   trackingConfigs={{ enabled: false }}
 />
@@ -79,7 +79,7 @@ const toItem = ({ itemId, itemName, variationId }) => ({
 // `productsInView` is the products at least half on screen at that moment.
 tracker.trackRecommendationView({
   url: window.location.href,
-  podId: 'complementary_pod',
+  podId: 'complementary_items',
   numResultsViewed: productsInView.length,
   resultCount: products.length,
   items: productsInView.map(toItem),
@@ -92,7 +92,7 @@ tracker.trackRecommendationView({
 const clicked = products[index];
 tracker.trackRecommendationClick({
   ...toItem(clicked),
-  podId: 'complementary_pod',
+  podId: 'complementary_items',
   strategyId: clicked.strategyId,
   resultId,
   resultCount: products.length,

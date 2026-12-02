@@ -89,7 +89,7 @@ describe('fetchRecommendations', () => {
     });
     expect(body).toEqual({
       shopper_input: 'Slim cardholders',
-      parameters: { strategy: 'complementary_items' },
+      parameters: { strategy: 'complementary_pod' },
       page_context: {
         page_type: 'pdp',
         item_id: '119801',
@@ -111,7 +111,7 @@ describe('fetchRecommendations', () => {
       'https://agent.cnstrc.com/v1/agent_insights/recommendations?key=key_test'
     );
     expect(body).toEqual({
-      parameters: { strategy: 'complementary_items' },
+      parameters: { strategy: 'complementary_pod' },
       page_context: { page_type: 'pdp', item_id: '119801' },
     });
   });

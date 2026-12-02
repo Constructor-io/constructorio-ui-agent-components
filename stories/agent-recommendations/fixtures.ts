@@ -7,7 +7,7 @@ export const DEMO_API_KEY = 'key_x6UnCVRZaJgIHFQD';
 // cspell:ignore CSHRT
 export const demoArgs: IAgentRecommendationsProps = {
   apiKey: DEMO_API_KEY,
-  podId: 'complementary_pod',
+  podId: 'complementary_items',
   itemId: 'CSHRT00585-blue black seersucker check',
 };
 

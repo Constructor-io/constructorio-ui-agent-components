@@ -15,7 +15,7 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
 ```jsx
 <CioAgentRecommendations
   apiKey="YOUR_API_KEY"
-  podId="complementary_pod"
+  podId="complementary_items"
   itemId={product.id}
   componentOverrides={{
     title: { reactNode: ({ title }) => <h2 className="my-title">{title}</h2> },
@@ -49,7 +49,7 @@ Each part takes a `reactNode`: a node to render in its place, or a function that
 ```jsx
 <CioAgentRecommendations
   apiKey="YOUR_API_KEY"
-  podId="complementary_pod"
+  podId="complementary_items"
   itemId={product.id}
 >
   {({ title, products, trackProductClick, isLoading }) =>
@@ -91,7 +91,7 @@ function MyPod({ product }) {
   const { title, products, isLoading, containerRef, trackProductClick } =
     useAgentRecommendations({
       apiKey: 'YOUR_API_KEY',
-      podId: 'complementary_pod',
+      podId: 'complementary_items',
       itemId: product.id,
     });
 

@@ -95,7 +95,7 @@ export function useRecommendationsPod(props: IAgentRecommendationsProps): {
  * ```tsx
  * const { title, products, containerRef, trackProductClick } = useAgentRecommendations({
  *   apiKey: 'YOUR_API_KEY',
- *   podId: 'complementary_pod',
+ *   podId: 'complementary_items',
  *   itemId: '119801',
  * });
  * ```

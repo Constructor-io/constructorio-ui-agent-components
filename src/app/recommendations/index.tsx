@@ -77,7 +77,7 @@ function chipsOnScreen(options: string[], active: string | null): string[] {
  * ```tsx
  * <CioAgentRecommendations
  *   apiKey="YOUR_API_KEY"
- *   podId="complementary_pod"
+ *   podId="complementary_items"
  *   itemId="119801"
  * />
  * ```
