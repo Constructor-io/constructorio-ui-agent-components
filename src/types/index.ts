@@ -273,6 +273,10 @@ export interface IAgentRecommendationsProps {
   /**
    * The recommendations pod to show, such as `complementary_items`. Pods are configured per index
    * key by Constructor. Sent as `podId` on every tracking event.
+   *
+   * For now, `podId` does not choose the products: every pod shows the same products until the
+   * component moves to the next version of the recommendations API. Set it to your pod now, so
+   * tracking is attributed to it and nothing changes when the products start following it.
    */
   podId: string;
   /** The id of the product on the page. The pod recommends relative to it. */
