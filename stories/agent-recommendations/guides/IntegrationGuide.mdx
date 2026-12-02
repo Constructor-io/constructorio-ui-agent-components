@@ -1,4 +1,5 @@
-import { Meta } from '@storybook/addon-docs/blocks';
+import { Meta, Canvas } from '@storybook/addon-docs/blocks';
+import * as RecommendationsStories from '../reference/CioAgentRecommendations.stories';
 
 <Meta title="Agent Recommendations/Integration Guide" />
 
@@ -26,6 +27,10 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
    ```
 
    Ask your Integration Engineer which pods your key has, such as `complementary_items` or `alternative_items`. A new `podId`, `itemId` or `variationId` starts a new pod. The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
+
+   This is the pod with the stylesheet and no customization, live against a demo key:
+
+   <Canvas of={RecommendationsStories.Default} />
 
 3. **Share your client.** The pod sends the shopper's identity so it can personalize. If your site already has a Constructor JS client, pass it as `cioJsClient` so the pod also sends its `userId` and segments.
 
