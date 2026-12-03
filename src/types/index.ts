@@ -1,3 +1,6 @@
+// cspell:ignore cnstrc -- Constructor's page global, window.cnstrc
+import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
+
 import type { AgentInsightsPromise } from '../app/services/agentInsightsTypes';
 
 /**
@@ -112,6 +115,9 @@ export type Translations = {
   'CioAgentOverview.carousel.label'?: string;
   'CioAgentOverview.status.loading'?: string;
   'CioAgentOverview.status.done'?: string;
+  'CioAgentRecommendations.fallbackTitle'?: string;
+  'CioAgentRecommendations.refinement.label'?: string;
+  'CioAgentRecommendations.addToCart'?: string;
 };
 
 /** One set of products in an overview, as one `item_results` event streamed it. */
@@ -183,6 +189,81 @@ export interface IProduct {
   itemId?: string;
   /** The variation's catalog id, when the response carries one. Sent with click tracking. */
   variationId?: string;
+  /** The id of the strategy that picked the product, when the response carries one. Sent with click tracking. */
+  strategyId?: string;
   /** A short label shown on the card, such as the category a product was picked for. */
   label?: string;
+}
+
+/** Callback functions for handling user interactions within the Agent Recommendations component. */
+export interface IAgentRecommendationsCallbacks {
+  /** Called when a user clicks on a product card in the pod. */
+  onProductClick?: (event: React.MouseEvent, product: IProduct) => void;
+  /** Called when a user clicks a card's add-to-cart button. Cards show the button only when it is set. */
+  onAddToCart?: (event: React.MouseEvent, product: IProduct) => void;
+  /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
+  getProductUrl?: (product: IProduct) => string;
+}
+
+/** Props for the CioAgentRecommendations component. */
+export interface IAgentRecommendationsProps {
+  /** Constructor.io API key. Required if `cioJsClient` is not provided. */
+  apiKey?: string;
+  /** Pre-configured Constructor.io JS client instance. Takes precedence over `apiKey`. */
+  cioJsClient?: ConstructorIOClient;
+  /**
+   * The recommendations pod to show, such as `complementary_items`. Pods are configured per index
+   * key by Constructor. Sent as `podId` on every tracking event.
+   *
+   * For now, `podId` does not choose the products: every pod shows the same products until the
+   * component moves to the next version of the recommendations API. Set it to your pod now, so
+   * tracking is attributed to it and nothing changes when the products start following it.
+   */
+  podId: string;
+  /** The id of the product on the page. The pod recommends relative to it. */
+  itemId: string;
+  /** The selected variation of that product, such as a color or size. */
+  variationId?: string;
+  /** Theme overrides for customizing visual appearance via CSS custom properties. */
+  theme?: CioAgentOverviewTheme;
+  /** Callback functions for handling user interactions. */
+  callbacks?: IAgentRecommendationsCallbacks;
+  /** Translation overrides for internationalizing UI strings. */
+  translations?: Translations;
+  /** Behavioral tracking options. */
+  trackingConfigs?: IAgentRecommendationsTrackingConfigs;
+  /** A/B test setup: the shopper's test cells and arm. */
+  abTest?: IAgentRecommendationsAbTest;
+}
+
+/** A/B test setup for CioAgentRecommendations, as in the Product Insights Agent UI library. */
+export interface IAgentRecommendationsAbTest {
+  /**
+   * Test cells to attach to the pod's requests and tracking events, as `{ [testName]: cellName }`.
+   * Each entry is sent as an `ef-<testName>` parameter. Constructor's docs have the page set
+   * `window.cnstrc.testCell` to a bare cell name, so label it with your test name:
+   * `{ constructorio: window.cnstrc.testCell }`.
+   *
+   * Ignored when you supply your own `cioJsClient`: that client owns its own options, so set
+   * `testCells` there instead, as a `ConstructorIOClient` constructor option. Passing both logs a
+   * warning.
+   */
+  testCells?: Record<string, string>;
+  /**
+   * Mark this shopper as the control group. The pod makes no request and renders an invisible,
+   * tracking-only placeholder instead, so both arms of the test record a view event.
+   *
+   * Required: stating the arm per shopper is the one thing only you can know, and leaving it out
+   * would silently put every shopper in the test arm with no control group at all.
+   */
+  isControl: boolean;
+}
+
+/** Behavioral tracking options for CioAgentRecommendations. */
+export interface IAgentRecommendationsTrackingConfigs {
+  /**
+   * Send the pod's tracking events. Turn it off when something else on the page already tracks the
+   * pod, so each view and click is recorded once. @default true
+   */
+  enabled?: boolean;
 }

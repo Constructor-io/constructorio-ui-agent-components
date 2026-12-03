@@ -22,4 +22,12 @@ describe('buildThemeStyles', () => {
       '--cio-font-family': 'i blocked:x/i',
     });
   });
+
+  it.each(['data:text/html,x', 'vbscript:alert(1)', 'DATA:image/svg+xml,x'])(
+    'should block the %s protocol',
+    (background) => {
+      const styles = buildThemeStyles({ background }) as Record<string, string>;
+      expect(styles['--cio-color-background']).toMatch(/^blocked:/);
+    }
+  );
 });

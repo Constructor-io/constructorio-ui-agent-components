@@ -3,7 +3,12 @@
 [![npm](https://img.shields.io/npm/v/@constructor-io/constructorio-ui-agent-components)](https://www.npmjs.com/package/@constructor-io/constructorio-ui-agent-components)
 [![MIT licensed](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Constructor-io/constructorio-ui-agent-components/blob/master/LICENSE)
 
-React components for Constructor.io's agentic experiences. Agent Overview streams an AI Overview for a search: a short AI-written summary and the products picked for it.
+React components for Constructor.io's agentic experiences.
+
+| Component | |
+|---|---|
+| Agent Overview | An AI Overview for a search: a short AI-written summary and the products picked for it |
+| Agent Recommendations | A recommendations pod for a product page, refined by the shopper |
 
 **[Documentation →](https://constructor-io.github.io/constructorio-ui-agent-components/)**
 
@@ -15,6 +20,8 @@ npm i @constructor-io/constructorio-ui-agent-components
 
 ## Usage
 
+Agent Overview:
+
 ```jsx
 import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components';
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
@@ -23,7 +30,16 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 <CioAgentOverview agenticPromises={searchResponse.response.agentic_promises} />;
 ```
 
-The JavaScript bundle, the headless hook, callbacks, theming and every prop are in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
+Agent Recommendations:
+
+```jsx
+import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
+import '@constructor-io/constructorio-ui-agent-components/styles.css';
+
+<CioAgentRecommendations apiKey='YOUR_API_KEY' podId='complementary_items' itemId='PRODUCT_ID' />;
+```
+
+Every component's guides and props are in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
 
 ## Local Development
 

@@ -8,4 +8,6 @@ export interface AgentStreamResultItem {
     url?: string;
     price?: number;
   };
+  /** The strategy that picked the item, on recommendations results. */
+  strategy?: { id?: string };
 }
