@@ -118,6 +118,15 @@ export type Translations = {
   'CioAgentRecommendations.fallbackTitle'?: string;
   'CioAgentRecommendations.refinement.label'?: string;
   'CioAgentRecommendations.addToCart'?: string;
+  'CioQueryRefinement.input.label'?: string;
+  'CioQueryRefinement.input.placeholder'?: string;
+  'CioQueryRefinement.submit'?: string;
+  'CioQueryRefinement.badge'?: string;
+  'CioQueryRefinement.filters.label'?: string;
+  'CioQueryRefinement.filters.added'?: string;
+  'CioQueryRefinement.chips.label'?: string;
+  'CioQueryRefinement.status.loading'?: string;
+  'CioQueryRefinement.status.done'?: string;
 };
 
 /** One set of products in an overview, as one `item_results` event streamed it. */
@@ -267,3 +276,5 @@ export interface IAgentRecommendationsTrackingConfigs {
    */
   enabled?: boolean;
 }
+
+export * from './queryRefinement';

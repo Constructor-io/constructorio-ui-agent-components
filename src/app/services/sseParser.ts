@@ -13,9 +13,12 @@ const LINE_BREAK = /\r\n|\r|\n/;
  * Follows the SSE line rules: CRLF, LF or CR end a line, a blank line ends a frame, `data:` lines
  * join with `\n`, and lines starting with `:` are comments. A frame with no data is skipped. Bytes
  * are decoded as a stream, so a frame or a character split across chunks parses the same.
+ * `onChunk` is called for every chunk read, a keep-alive comment included, so a caller can tell a
+ * slow stream from a dead one.
  */
 export async function* parseSse(
-  body: ReadableStream<Uint8Array>
+  body: ReadableStream<Uint8Array>,
+  onChunk?: () => void
 ): AsyncGenerator<SseFrame> {
   const reader = body.getReader();
   const decoder = new TextDecoder('utf-8');
@@ -52,6 +55,7 @@ export async function* parseSse(
     while (!done) {
       const result = await reader.read();
       done = result.done;
+      if (!done) onChunk?.();
       buffer += done
         ? decoder.decode()
         : decoder.decode(result.value, { stream: true });

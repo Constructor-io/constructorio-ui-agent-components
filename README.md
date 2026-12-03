@@ -9,6 +9,7 @@ React components for Constructor.io's agentic experiences.
 |---|---|
 | Agent Overview | An AI Overview for a search: a short AI-written summary and the products picked for it |
 | Agent Recommendations | A recommendations pod for a product page, refined by the shopper |
+| Query Refinement | Lets shoppers narrow a product listing page in their own words or with a chip; your page runs its search with the refined filters |
 
 **[Documentation →](https://constructor-io.github.io/constructorio-ui-agent-components/)**
 
@@ -37,6 +38,20 @@ import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
 <CioAgentRecommendations apiKey='YOUR_API_KEY' podId='complementary_items' itemId='PRODUCT_ID' />;
+```
+
+Query Refinement:
+
+```jsx
+import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
+
+// the listing on screen; run your search with the one onListingChange reports, and pass it back
+// (see the Integration Guide for its filters' shape)
+<CioQueryRefinement
+  cioJsClient={cioJsClient}
+  pageContext={{ page_type: 'plp', search_term: 'sneakers', filters }}
+  callbacks={{ onListingChange: (next) => runSearch(next) }}
+/>;
 ```
 
 Every component's guides and props are in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).

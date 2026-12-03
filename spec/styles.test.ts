@@ -64,7 +64,7 @@ describe('stylesheets', () => {
       '.cio-agent-overview-root'
     );
     expect(scopeSelector('.cio-skeleton')).toBe(
-      ':is(.cio-agent-overview-root, .cio-agent-recommendations-root) .cio-skeleton'
+      ':is(.cio-agent-overview-root, .cio-agent-recommendations-root, .cio-query-refinement-root) .cio-skeleton'
     );
     expect(scopeSelector(':root')).toBe(':root');
   });

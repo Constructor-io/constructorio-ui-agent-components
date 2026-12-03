@@ -4,6 +4,7 @@ import prefixer from 'postcss-prefix-selector';
 export const ROOT_CLASSES = [
   '.cio-agent-overview-root',
   '.cio-agent-recommendations-root',
+  '.cio-query-refinement-root',
 ];
 
 const GLOBAL_SELECTORS = [':root', 'html', 'body'];

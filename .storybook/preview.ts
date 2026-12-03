@@ -33,6 +33,13 @@ const preview: Preview = {
             'Components & Utilities',
             ['CioAgentRecommendations', 'useAgentRecommendations'],
           ],
+          'Query Refinement',
+          [
+            'Integration Guide',
+            'Customization',
+            'Components & Utilities',
+            ['CioQueryRefinement', 'useQueryRefinement', 'JavaScript Bundle'],
+          ],
           'FAQ',
         ],
       },

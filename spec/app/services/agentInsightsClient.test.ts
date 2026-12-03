@@ -234,6 +234,119 @@ describe('agentInsightsClient', () => {
       expect(error).toMatchObject({ status: 503, code: undefined });
     });
 
+    it('should send a request that is not a promise', async () => {
+      fetchMock.mockResolvedValue(
+        new Response(bodyOf(sse([['end', { result_id: 'r1' }]])))
+      );
+      await collect(
+        streamAgentInsights({
+          callback_url: 'https://x.test/y',
+          body: { a: 1 },
+        })
+      );
+      const [url, init = {}] = fetchMock.mock.calls[0];
+      expect(url).toBe('https://x.test/y');
+      expect(init.method).toBe('POST');
+      expect(JSON.parse(init.body as string)).toEqual({ a: 1 });
+    });
+
+    it('should parse the listing on item_results', async () => {
+      const listing = {
+        page_context: {
+          page_type: 'plp',
+          search_term: 'sneakers',
+          filters: [
+            { name: 'facet_gender', value: ['men'] },
+            { name: 'facet_color', value: ['white'] },
+            { name: 'price', value: ['0-1000'] },
+          ],
+        },
+        added: [
+          { name: 'facet_color', value: ['white'] },
+          { name: 'price', value: ['0-1000'] },
+        ],
+        removed: [],
+      };
+      fetchMock.mockResolvedValue(
+        new Response(
+          bodyOf(
+            sse([
+              [
+                'item_results',
+                {
+                  result_id: 'r1',
+                  response: { result_id: 's1', results: [RESULT] },
+                  listing,
+                },
+              ],
+            ])
+          )
+        )
+      );
+
+      const [event] = await collect(streamAgentInsights(promiseWith()));
+
+      expect(event).toMatchObject({
+        type: 'item_results',
+        listing: {
+          pageContext: listing.page_context,
+          added: listing.added,
+          removed: [],
+        },
+      });
+    });
+
+    it('should parse follow_up_refinement choices, dropping malformed ones', async () => {
+      fetchMock.mockResolvedValue(
+        new Response(
+          bodyOf(
+            sse([
+              [
+                'follow_up_refinement',
+                {
+                  result_id: 'r1',
+                  question: 'Any brand in mind?',
+                  options: ['Nike'],
+                  choices: [
+                    {
+                      label: 'Nike',
+                      filter: { name: 'brand', value: ['Nike'] },
+                    },
+                    { label: '', filter: { name: 'brand', value: ['X'] } },
+                    { label: 'No filter' },
+                  ],
+                },
+              ],
+            ])
+          )
+        )
+      );
+
+      const events = await collect(streamAgentInsights(promiseWith()));
+
+      expect(events).toEqual([
+        {
+          type: 'follow_up_refinement',
+          resultId: 'r1',
+          question: 'Any brand in mind?',
+          choices: [
+            { label: 'Nike', filter: { name: 'brand', value: ['Nike'] } },
+          ],
+        },
+      ]);
+    });
+
+    it('should report activity for every chunk, keep-alive comments included', async () => {
+      fetchMock.mockResolvedValue(
+        new Response(
+          bodyOf(': keep-alive\n\n' + sse([['end', { result_id: 'r1' }]]))
+        )
+      );
+      const onActivity = vi.fn();
+      await collect(streamAgentInsights(promiseWith(), { onActivity }));
+      expect(onActivity).toHaveBeenCalled();
+    });
+
     it('should throw a 500-status error when a 200 has no body', async () => {
       fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
 

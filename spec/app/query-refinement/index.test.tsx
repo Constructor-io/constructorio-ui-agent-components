@@ -1,0 +1,244 @@
+/* eslint-disable testing-library/no-node-access, testing-library/no-container --
+   the DOM classes are public API (customers style against them), so tests find elements by class */
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { controlledStream, streamOf } from '@spec/__tests__/controlledStream';
+import {
+  qrEnd,
+  qrItemResults,
+  qrMessage,
+  qrStart,
+  refinedTurn,
+  sneakers,
+} from '@spec/__tests__/queryRefinementEvents';
+
+import CioQueryRefinement from '@src/app/query-refinement';
+import { AgentInsightsRequestError } from '@src/app/services/agentInsightsClient';
+import { streamQueryRefinement } from '@src/app/services/queryRefinementClient';
+import type { IQueryRefinementProps } from '@src/types';
+
+vi.mock('@src/app/services/queryRefinementClient', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  streamQueryRefinement: vi.fn(),
+}));
+
+const mockedStream = vi.mocked(streamQueryRefinement);
+
+function bodyOf(n: number): { shopper_input?: string } {
+  return mockedStream.mock.calls[n][0].body as {
+    shopper_input?: string;
+  };
+}
+
+function renderRefinement(props: Partial<IQueryRefinementProps> = {}) {
+  const onListingChange = vi.fn();
+  const view = render(
+    <CioQueryRefinement
+      apiKey="k"
+      clientId="c1"
+      sessionId={3}
+      pageContext={sneakers}
+      callbacks={{ onListingChange }}
+      {...props}
+    />
+  );
+  return { ...view, onListingChange };
+}
+
+const status = (container: HTMLElement) =>
+  container.querySelector('[role="status"]')?.textContent;
+
+describe('CioQueryRefinement', () => {
+  afterEach(() => {
+    mockedStream.mockReset();
+  });
+
+  it('should render the guide example: summary, active filters with the new ones marked, and chips', async () => {
+    mockedStream.mockReturnValue(streamOf(...refinedTurn()));
+    const { container, onListingChange } = renderRefinement();
+
+    await screen.findByText(
+      'White sneakers for men under 1000, from Nike, Adidas and more.'
+    );
+    expect(screen.getByText('Refined by AI')).toBeInTheDocument();
+
+    const filters = [
+      ...container.querySelectorAll('.cio-query-refinement-filter'),
+    ];
+    expect(filters.map((f) => f.textContent)).toEqual([
+      'men',
+      'white, new',
+      '0-1000, new',
+    ]);
+    expect(
+      filters.map((f) =>
+        f.classList.contains('cio-query-refinement-filter-added')
+      )
+    ).toEqual([false, true, true]);
+    expect(
+      screen.getByRole('list', { name: 'Active filters' })
+    ).toBeInTheDocument();
+
+    const chips = screen.getByRole('group', { name: 'Any brand in mind?' });
+    expect(
+      [...chips.querySelectorAll('button')].map((b) => b.textContent)
+    ).toEqual(['Nike', 'Adidas', 'New Balance']);
+    // A turn the page started shows the listing; it never reports one back.
+    expect(onListingChange).not.toHaveBeenCalled();
+  });
+
+  it("should send the shopper's words when they submit, by button or Enter", async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValue(controlledStream().stream);
+    renderRefinement();
+
+    const input = screen.getByRole('textbox', { name: 'Refine these results' });
+    expect(input).toHaveAttribute('placeholder', 'Refine these results…');
+    await user.type(input, 'white ones under 1000');
+    await user.click(screen.getByRole('button', { name: 'Refine' }));
+    expect(bodyOf(1).shopper_input).toBe('white ones under 1000');
+
+    await user.clear(input);
+    await user.type(input, 'black ones{Enter}');
+    expect(bodyOf(2).shopper_input).toBe('black ones');
+  });
+
+  it('should reach and apply a chip with the keyboard, sending no shopper input', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
+    renderRefinement();
+    await screen.findByRole('button', { name: 'Nike' });
+    mockedStream.mockReturnValue(controlledStream().stream);
+
+    screen.getByRole('textbox').focus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Refine' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Nike' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(bodyOf(1)).not.toHaveProperty('shopper_input');
+  });
+
+  it('should move focus to the refine box after a chip tap, as the chips go', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
+    renderRefinement();
+    const nike = await screen.findByRole('button', { name: 'Nike' });
+    mockedStream.mockReturnValue(controlledStream().stream);
+    await user.click(nike);
+    expect(
+      screen.getByRole('textbox', { name: 'Refine these results' })
+    ).toHaveFocus();
+  });
+
+  it('should apply a chip with Space', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
+    renderRefinement();
+    const adidas = await screen.findByRole('button', { name: 'Adidas' });
+    mockedStream.mockReturnValue(controlledStream().stream);
+    adidas.focus();
+    await user.keyboard(' ');
+    expect(mockedStream).toHaveBeenCalledTimes(2);
+    expect(mockedStream.mock.calls[1][0].body).not.toHaveProperty(
+      'shopper_input'
+    );
+  });
+
+  it('should show only the summary when there is nothing to refine', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(qrStart, qrMessage('These are all the same style.'), qrEnd)
+    );
+    const { container } = renderRefinement();
+    await screen.findByText('These are all the same style.');
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(container.querySelector('.cio-query-refinement-filters')).toBeNull();
+  });
+
+  it('should show the summary and chips when nothing matches, and keep the listing', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        qrStart,
+        qrMessage('There is no size 52.'),
+        qrItemResults(sneakers),
+        {
+          type: 'follow_up_refinement',
+          resultId: 'r1',
+          question: 'Which size?',
+          choices: [
+            { label: '44', filter: { name: 'size', value: ['44'] } },
+            { label: '45', filter: { name: 'size', value: ['45'] } },
+          ],
+        },
+        qrEnd
+      )
+    );
+    const { onListingChange } = renderRefinement();
+    await screen.findByText('There is no size 52.');
+    expect(
+      screen.getByRole('group', { name: 'Which size?' })
+    ).toBeInTheDocument();
+    expect(onListingChange).not.toHaveBeenCalled();
+  });
+
+  it('should show nothing but the refine box when the refinement fails', async () => {
+    mockedStream.mockReturnValue(
+      // eslint-disable-next-line require-yield
+      (async function* () {
+        await Promise.resolve();
+        throw new AgentInsightsRequestError(500, 'down');
+      })()
+    );
+    const onError = vi.fn();
+    const { container } = renderRefinement({ callbacks: { onError } });
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(container.querySelector('.cio-query-refinement-answer')).toBeNull();
+    expect(status(container)).toBe('');
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+  });
+
+  it('should announce loading and done from a status region outside the busy answer', async () => {
+    const controlled = controlledStream();
+    mockedStream.mockReturnValue(controlled.stream);
+    const { container } = renderRefinement();
+
+    expect(status(container)).toBe('Refining results');
+    const answer = container.querySelector('.cio-query-refinement-answer');
+    expect(answer).toHaveAttribute('aria-busy', 'true');
+    expect(answer?.contains(container.querySelector('[role="status"]'))).toBe(
+      false
+    );
+
+    refinedTurn().forEach(controlled.push);
+    controlled.finish();
+    await waitFor(() => expect(status(container)).toBe('Results refined'));
+    expect(answer).toHaveAttribute('aria-busy', 'false');
+  });
+
+  it('should use translations and formatFilter', async () => {
+    mockedStream.mockReturnValue(streamOf(...refinedTurn()));
+    const { container } = renderRefinement({
+      translations: {
+        'CioQueryRefinement.badge': 'Narrowed by AI',
+        'CioQueryRefinement.submit': 'Narrow',
+      },
+      callbacks: { formatFilter: (f) => `${f.name}: ${f.value?.join('/')}` },
+    });
+    await screen.findByText('Narrowed by AI');
+    expect(screen.getByRole('button', { name: 'Narrow' })).toBeInTheDocument();
+    expect(
+      container.querySelector('.cio-query-refinement-filter')?.textContent
+    ).toBe('facet_gender: men');
+  });
+
+  it('should hide the visually hidden text without the stylesheet', () => {
+    mockedStream.mockReturnValue(controlledStream().stream);
+    const { container } = renderRefinement();
+    const hidden = container.querySelector(
+      '.cio-query-refinement-visually-hidden'
+    ) as HTMLElement;
+    expect(hidden.style.position).toBe('absolute');
+    expect(hidden.style.width).toBe('1px');
+  });
+});

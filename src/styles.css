@@ -2,7 +2,8 @@
 @import '@constructor-io/constructorio-ui-components/styles.css';
 
 .cio-agent-overview-root,
-.cio-agent-recommendations-root {
+.cio-agent-recommendations-root,
+.cio-query-refinement-root {
   /* Typography */
   --cio-font-family: 'Inter', sans-serif;
 

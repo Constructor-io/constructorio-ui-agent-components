@@ -1,6 +1,12 @@
 import type {
+  IFilterExpression,
+  IListingPageContext,
+  IRefinementChoice,
+} from '../../types/queryRefinement';
+
+import type {
   AgentInsightsEvent,
-  AgentInsightsPromise,
+  AgentInsightsRequest,
 } from './agentInsightsTypes';
 import type { AgentStreamResultItem } from './agentStreamTypes';
 import { parseSse } from './sseParser';
@@ -35,6 +41,36 @@ function isObject(value: unknown): value is RawEvent {
   return typeof value === 'object' && value !== null;
 }
 
+function filterList(value: unknown): IFilterExpression[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (entry): entry is IFilterExpression =>
+          isObject(entry) && typeof entry.name === 'string'
+      )
+    : [];
+}
+
+function toListing(raw: unknown) {
+  if (!isObject(raw) || !isObject(raw.page_context)) return undefined;
+  return {
+    pageContext: raw.page_context as unknown as IListingPageContext,
+    added: filterList(raw.added),
+    removed: filterList(raw.removed),
+  };
+}
+
+function toChoices(raw: unknown): IRefinementChoice[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (choice): choice is IRefinementChoice =>
+      isObject(choice) &&
+      typeof choice.label === 'string' &&
+      choice.label.trim() !== '' &&
+      isObject(choice.filter) &&
+      typeof choice.filter.name === 'string'
+  );
+}
+
 function toEvent(name: string, raw: RawEvent): AgentInsightsEvent | null {
   const resultId = typeof raw.result_id === 'string' ? raw.result_id : '';
   const base = {
@@ -53,6 +89,7 @@ function toEvent(name: string, raw: RawEvent): AgentInsightsEvent | null {
     case 'item_results': {
       const response = isObject(raw.response) ? raw.response : {};
       if (!Array.isArray(response.results)) return null;
+      const listing = toListing(raw.listing);
       return {
         type: 'item_results',
         ...base,
@@ -61,6 +98,18 @@ function toEvent(name: string, raw: RawEvent): AgentInsightsEvent | null {
           searchResultId: response.result_id,
         }),
         results: response.results as AgentStreamResultItem[],
+        ...(listing && { listing }),
+      };
+    }
+    case 'follow_up_refinement': {
+      // Only chips are acted on: a follow-up with options alone (other modes' suggestions) is dropped.
+      const choices = toChoices(raw.choices);
+      if (choices.length === 0) return null;
+      return {
+        type: 'follow_up_refinement',
+        ...base,
+        question: typeof raw.question === 'string' ? raw.question : '',
+        choices,
       };
     }
     case 'server_error':
@@ -102,25 +151,27 @@ async function toRequestError(
 }
 
 /**
- * Sends a promise from a Constructor search response, as search wrote it: its `body`, unchanged,
- * to its `callback_url`, which already carries the key and the shopper's identity. Yields the
- * stream as typed events, ending after `end`.
+ * Sends a request's `body`, unchanged, to its `callback_url`, which already carries the key and the
+ * shopper's identity: a promise from a Constructor search response as search wrote it, or a request
+ * a component built. Yields the stream as typed events, ending after `end`.
+ *
+ * `onActivity` is called whenever bytes arrive, keep-alive comments included.
  *
  * @throws AgentInsightsRequestError for any status but 200, which is the only one with an
  *   overview (204: the agent produced nothing). Aborting `signal` rejects with the `fetch`
  *   AbortError.
  */
 export async function* streamAgentInsights(
-  promise: AgentInsightsPromise,
-  options: { signal?: AbortSignal } = {}
+  request: AgentInsightsRequest,
+  options: { signal?: AbortSignal; onActivity?: () => void } = {}
 ): AsyncGenerator<AgentInsightsEvent> {
-  const response = await fetch(promise.callback_url, {
-    method: promise.method || 'POST',
+  const response = await fetch(request.callback_url, {
+    method: request.method || 'POST',
     headers: {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
     },
-    body: JSON.stringify(promise.body),
+    body: JSON.stringify(request.body),
     signal: options.signal,
   });
 
@@ -129,7 +180,7 @@ export async function* streamAgentInsights(
     throw new AgentInsightsRequestError(500, 'The response has no body');
   }
 
-  for await (const frame of parseSse(response.body)) {
+  for await (const frame of parseSse(response.body, options.onActivity)) {
     let raw: unknown;
     try {
       raw = JSON.parse(frame.data);

@@ -38,5 +38,8 @@ describe('standalone bundle', () => {
     expect(typeof (page.CioAgentOverview as { init?: unknown })?.init).toBe(
       'function'
     );
+    expect(typeof (page.CioQueryRefinement as { init?: unknown })?.init).toBe(
+      'function'
+    );
   });
 });
