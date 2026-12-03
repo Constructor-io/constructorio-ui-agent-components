@@ -30,10 +30,4 @@ describe('buildThemeStyles', () => {
       expect(styles['--cio-color-background']).toMatch(/^blocked:/);
     }
   );
-
-  it('should map the sale color', () => {
-    expect(buildThemeStyles({ saleColor: '#b91c1c' })).toEqual({
-      '--cio-color-sale': '#b91c1c',
-    });
-  });
 });

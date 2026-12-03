@@ -12,8 +12,7 @@ interface IRecommendationCardProps {
 }
 
 /**
- * The pod's product card: image, name, color, the price (struck through beside the sale price when
- * discounted), and an add-to-cart button when the host handles it.
+ * The pod's product card: image, name, price, and an add-to-cart button when the host handles it.
  */
 export default function RecommendationCard({
   product,
@@ -22,14 +21,11 @@ export default function RecommendationCard({
   onClick,
   onAddToCart,
 }: IRecommendationCardProps) {
-  const { fullPrice } = product;
-  const onSale = fullPrice !== undefined;
   const resolvedHref = href ?? product.url;
 
   return (
     <a
       className="cio-agent-recommendations-card"
-      data-on-sale={onSale || undefined}
       href={resolvedHref || undefined}
       onClick={onClick}
     >
@@ -44,14 +40,8 @@ export default function RecommendationCard({
         <CioProductCard.ImageSection />
         <CioProductCard.Content>
           <CioProductCard.TitleSection />
-          {product.color && (
-            <p className="cio-agent-recommendations-card-color">
-              {product.color}
-            </p>
-          )}
           <p className="cio-agent-recommendations-card-price">
             <span>${product.price.toFixed(2)}</span>
-            {onSale && <s>${fullPrice.toFixed(2)}</s>}
           </p>
         </CioProductCard.Content>
         {onAddToCart && (

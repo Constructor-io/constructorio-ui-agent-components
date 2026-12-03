@@ -205,22 +205,6 @@ describe('CioAgentRecommendations', () => {
     expect(mockedFetch).toHaveBeenCalledTimes(2);
   });
 
-  it('should show the color, and a sale price beside the struck-through full price', async () => {
-    mockedFetch.mockResolvedValue({
-      ...pod,
-      products: [
-        { ...pod.products[0], price: 12, fullPrice: 15, color: 'Black' },
-      ],
-    });
-    render(<CioAgentRecommendations {...props} />);
-
-    expect(await screen.findByText('Black')).toBeInTheDocument();
-    const card = screen.getByRole('link');
-    expect(card).toHaveAttribute('data-on-sale', 'true');
-    expect(card).toHaveTextContent('12.00');
-    expect(card).toHaveTextContent('15.00');
-  });
-
   it('should show add to cart only with onAddToCart, without navigating or tracking a product click', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { unmount } = render(<CioAgentRecommendations {...props} />);

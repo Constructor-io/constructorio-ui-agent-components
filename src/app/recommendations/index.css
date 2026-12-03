@@ -131,13 +131,6 @@
   color: var(--cio-color-primary);
 }
 
-.cio-agent-recommendations-card-color {
-  margin: 0;
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-xs);
-  color: var(--cio-color-muted);
-}
-
 .cio-agent-recommendations-card-price {
   display: flex;
   align-items: baseline;
@@ -147,19 +140,6 @@
   font-size: var(--cio-font-size-sm);
   font-weight: var(--cio-font-weight-medium);
   color: var(--cio-color-primary);
-}
-
-/* On sale: the sale price in red, the full price struck through and muted after it. */
-.cio-agent-recommendations-card[data-on-sale]
-  .cio-agent-recommendations-card-price
-  span {
-  color: var(--cio-color-sale);
-}
-
-.cio-agent-recommendations-card-price s {
-  font-size: var(--cio-font-size-xs);
-  font-weight: var(--cio-font-weight-normal);
-  color: var(--cio-color-muted);
 }
 
 .cio-agent-recommendations-root .cio-product-card-add-to-cart-btn {

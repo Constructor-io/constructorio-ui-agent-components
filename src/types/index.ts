@@ -50,8 +50,6 @@ export interface CioAgentOverviewTheme {
   backgroundMuted?: React.CSSProperties['backgroundColor'];
   /** Accent color on hover states. Maps to `--cio-color-hover-accent`. */
   hoverAccentColor?: React.CSSProperties['color'];
-  /** Sale price text color. Maps to `--cio-color-sale`. */
-  saleColor?: React.CSSProperties['color'];
 
   /** Size of carousel navigation arrows. Maps to `--cio-arrow-size`. */
   arrowSize?: React.CSSProperties['width'];
@@ -193,10 +191,6 @@ export interface IProduct {
   variationId?: string;
   /** The id of the strategy that picked the product, when the response carries one. Sent with click tracking. */
   strategyId?: string;
-  /** The price before a discount, present only when it is above `price`. */
-  fullPrice?: number;
-  /** The item's color, when the response carries a `color` facet. */
-  color?: string;
   /** A short label shown on the card, such as the category a product was picked for. */
   label?: string;
 }
