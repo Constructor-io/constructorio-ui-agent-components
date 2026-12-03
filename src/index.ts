@@ -1,5 +1,7 @@
 import CioAgentOverview from './app';
 
+export { default as CioAgentRecommendations } from './app/recommendations';
+
 // Components
 export { default as ProductCard } from './app/components/ProductCard/ProductCard';
 export { default as ProductCarousel } from './app/components/ProductCarousel/ProductCarousel';

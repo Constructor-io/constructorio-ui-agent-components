@@ -39,10 +39,18 @@
 }
 
 @keyframes cio-thinking-dots {
-  0% { content: ''; }
-  25% { content: '.'; }
-  50% { content: '..'; }
-  75% { content: '...'; }
+  0% {
+    content: '';
+  }
+  25% {
+    content: '.';
+  }
+  50% {
+    content: '..';
+  }
+  75% {
+    content: '...';
+  }
 }
 
 .cio-agent-overview-skeleton-thinking-dots::after {

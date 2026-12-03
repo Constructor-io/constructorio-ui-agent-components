@@ -1,0 +1,42 @@
+import { Meta, Markdown } from '@storybook/addon-docs/blocks';
+
+<Meta title="Agent Recommendations/Tracking" />
+
+# Tracking
+
+The pod sends Constructor's recommendation tracking events itself, through its JS client.
+
+```jsx
+<CioAgentRecommendations
+  apiKey="YOUR_API_KEY"
+  podId="complementary_items"
+  itemId={product.id}
+/>
+```
+
+<Markdown>
+  {`
+| Event | Sent when |
+|---|---|
+| \`trackRecommendationView\` | Once per response, when at least half the pod and at least one product are in view (half of the viewport for an element taller or wider than it). \`items\` = the products in view, \`resultId\` = the response's \`result_id\`, \`seedItemIds\` = \`itemId\`. Scrolling away and back sends nothing more |
+| \`trackRecommendationClick\` | A product card is clicked, with its 1-based \`resultPositionOnPage\` in the carousel and the \`strategyId\` that picked it |
+`}
+</Markdown>
+
+Every event carries `podId`. Events carry this library's client tag (`c`) even when you pass your own `cioJsClient`. A client you pass must be created with `sendTrackingEvents: true`, or it sends nothing; the client the pod creates from `apiKey` already is.
+
+If something else on the page already tracks the pod, turn the pod's own tracking off so each view and click is recorded once:
+
+```jsx
+<CioAgentRecommendations
+  apiKey="YOUR_API_KEY"
+  podId="complementary_items"
+  itemId={product.id}
+  trackingConfigs={{ enabled: false }}
+/>
+```
+
+## A/B tests
+
+See [A/B Testing](?path=/docs/agent-recommendations-ab-testing--docs) for the test cells and the control arm.
+

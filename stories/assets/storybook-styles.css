@@ -50,25 +50,28 @@ a.link-item {
   padding: 20px;
   border: 1px solid #00000010;
   border-radius: 5px;
-  transition: background 150ms ease-out, border 150ms ease-out, transform 150ms ease-out;
+  transition:
+    background 150ms ease-out,
+    border 150ms ease-out,
+    transform 150ms ease-out;
   color: #333333;
   text-decoration: none;
 }
 
 a.link-item:hover {
-  border-color: #1EA7FD50;
+  border-color: #1ea7fd50;
   transform: translate3d(0, -3px, 0);
   box-shadow: rgba(0, 0, 0, 0.08) 0 3px 10px 0;
 }
 
 a.link-item:focus-visible {
-  border-color: #1EA7FD;
-  outline: 2px solid #1EA7FD;
+  border-color: #1ea7fd;
+  outline: 2px solid #1ea7fd;
   outline-offset: 2px;
 }
 
 a.link-item:active {
-  border-color: #1EA7FD;
+  border-color: #1ea7fd;
   transform: translate3d(0, 0, 0);
 }
 
@@ -98,8 +101,8 @@ span.badge {
   font-size: 11px;
   line-height: 12px;
   font-weight: 700;
-  background: #E7FDD8;
-  color: #66BF3C;
+  background: #e7fdd8;
+  color: #66bf3c;
   padding: 4px 12px;
   margin-right: 10px;
   vertical-align: top;
@@ -118,8 +121,8 @@ span.badge {
 }
 
 .badge.tip {
-  background: #E7FDD8;
-  color: #66BF3C;
+  background: #e7fdd8;
+  color: #66bf3c;
 }
 
 .badge.note {
@@ -151,7 +154,7 @@ span.badge {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1EA7FD, #0070f3);
+  background: linear-gradient(135deg, #1ea7fd, #0070f3);
   color: #fff;
   font-weight: 700;
   font-size: 16px;
@@ -168,7 +171,7 @@ span.badge {
   top: 40px;
   bottom: -28px;
   width: 2px;
-  background: linear-gradient(to bottom, #1EA7FD40, transparent);
+  background: linear-gradient(to bottom, #1ea7fd40, transparent);
 }
 
 .steps-list li:last-child::after {

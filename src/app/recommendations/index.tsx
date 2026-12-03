@@ -1,0 +1,137 @@
+import type { RenderPropsChildren } from '@constructor-io/constructorio-ui-components';
+
+import type { IAgentRecommendationsProps, IProduct } from '@src/types';
+import buildThemeStyles from '@src/utils/theme';
+import { translateLabel } from '@src/utils/translate';
+
+import SparkleSVG from '../components/icons/SparkleSVG';
+import ProductCarousel from '../components/ProductCarousel/ProductCarousel';
+import Skeleton from '../components/Skeleton/Skeleton';
+import useRecommendationsPod from '../hooks/useRecommendationsPod';
+
+import RecommendationCard from './RecommendationCard';
+
+import '../../styles.css';
+import './index.css';
+
+/** Renders each product as the pod's card, with its click tracking and callbacks. */
+function cardRenderer(
+  { callbacks, translations }: IAgentRecommendationsProps,
+  trackClick: (product: IProduct, index: number) => void
+): RenderPropsChildren<{ product: IProduct; index: number }> {
+  return ({ product, index }) => (
+    <RecommendationCard
+      product={product}
+      href={callbacks?.getProductUrl?.(product)}
+      translations={translations}
+      onClick={(event) => {
+        trackClick(product, index);
+        callbacks?.onProductClick?.(event, product);
+      }}
+      onAddToCart={callbacks?.onAddToCart}
+    />
+  );
+}
+
+/** The chip behind the products on screen stays in the row, selected, though the new options rarely repeat it. */
+function chipsOnScreen(options: string[], active: string | null): string[] {
+  return active && !options.includes(active) ? [active, ...options] : options;
+}
+
+/**
+ * Pre-built recommendations pod for a product page: an AI-written title, options that narrow the
+ * pod to one interest, and a carousel of products picked for the product being viewed.
+ *
+ * Renders nothing once a request settles without products, so whatever the page already had in
+ * that slot shows through instead of an empty shell.
+ *
+ * @example
+ * ```tsx
+ * <CioAgentRecommendations
+ *   apiKey="YOUR_API_KEY"
+ *   podId="complementary_items"
+ *   itemId="119801"
+ * />
+ * ```
+ */
+export default function CioAgentRecommendations(
+  props: IAgentRecommendationsProps
+) {
+  const { title, products, isLoading, refinement, containerRef, trackClick } =
+    useRecommendationsPod(props);
+  const { translations } = props;
+
+  // A control-group shopper gets no pod, only a node the view event can be tied to, so both arms of
+  // an A/B test are measured the same way. Kept out of the layout, and out of assistive technology.
+  if (props.abTest?.isControl) {
+    return (
+      <div
+        ref={containerRef}
+        className="cio-agent-recommendations-control-placeholder"
+        data-testid="cio-agent-recommendations-control-placeholder"
+        style={{
+          width: 1,
+          height: 1,
+          padding: 0,
+          border: 0,
+          margin: 0,
+          overflow: 'hidden',
+        }}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  const chips = chipsOnScreen(refinement.options, refinement.active);
+
+  const isFirstLoad = isLoading && products.length === 0;
+  if (!isFirstLoad && products.length === 0) return null;
+
+  return (
+    <div
+      ref={containerRef}
+      className="cio-agent-recommendations-root"
+      style={buildThemeStyles(props.theme)}
+    >
+      {isFirstLoad ? (
+        <Skeleton rows={1} cards={4} translations={translations} />
+      ) : (
+        <section className="cio-agent-recommendations" aria-busy={isLoading}>
+          <h2 className="cio-agent-recommendations-title">{title}</h2>
+          {chips.length > 0 && (
+            <div
+              className="cio-agent-recommendations-refinement"
+              role="group"
+              aria-label={translateLabel(
+                'CioAgentRecommendations.refinement.label',
+                translations
+              )}
+            >
+              {chips.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className="cio-agent-recommendations-option"
+                  aria-pressed={option === refinement.active}
+                  disabled={isLoading}
+                  onClick={() => {
+                    if (option !== refinement.active) refinement.refine(option);
+                  }}
+                >
+                  <SparkleSVG />
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
+          <ProductCarousel
+            products={products}
+            label={title}
+            translations={translations}
+            productCardOverride={cardRenderer(props, trackClick)}
+          />
+        </section>
+      )}
+    </div>
+  );
+}

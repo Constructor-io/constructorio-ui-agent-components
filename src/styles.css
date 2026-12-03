@@ -2,6 +2,7 @@
 @import '@constructor-io/constructorio-ui-components/styles.css';
 
 .cio-agent-overview-root,
+.cio-agent-recommendations-root,
 .cio-query-refinement-root {
   /* Typography */
   --cio-font-family: 'Inter', sans-serif;
@@ -38,8 +39,10 @@
   --cio-arrow-border-color: #e0e0e0;
   --cio-arrow-border-color-hover: #ccc;
   --cio-arrow-color: #2a2a2a;
-  --cio-arrow-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-  --cio-arrow-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  --cio-arrow-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --cio-arrow-shadow-hover:
+    0 4px 12px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
 
   /* Spacing */
   --cio-spacing-xs: 2px;

@@ -3,14 +3,10 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import prefixer from 'postcss-prefix-selector';
+
+import scopeCss from './vite.scopeCss';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const rootClass = '.cio-agent-overview-root';
-// Each component's stylesheets are scoped under its own root; the rest under Agent Overview's.
-const queryRefinementRoot = '.cio-query-refinement-root';
-const queryRefinementDir = '/src/app/query-refinement/';
 
 // Externalize CSS @import from node_modules in library builds.
 // Strips package @imports before Vite inline them, then prepends them back
@@ -56,21 +52,7 @@ export default defineConfig({
   },
   css: {
     postcss: {
-      plugins: [
-        prefixer({
-          prefix: rootClass,
-          exclude: [':root', 'html', 'body', rootClass, queryRefinementRoot],
-          transform(_, selector, prefixedSelector, filePath) {
-            if (filePath.includes('node_modules')) {
-              return selector;
-            }
-            if (filePath.replace(/\\/g, '/').includes(queryRefinementDir)) {
-              return `${queryRefinementRoot} ${selector}`;
-            }
-            return prefixedSelector;
-          },
-        }),
-      ],
+      plugins: [scopeCss()],
     },
   },
   build: {
