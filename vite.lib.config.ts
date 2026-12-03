@@ -3,11 +3,10 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import prefixer from 'postcss-prefix-selector';
+
+import scopeCss from './vite.scopeCss';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const rootClass = '.cio-agent-overview-root';
 
 // Externalize CSS @import from node_modules in library builds.
 // Strips package @imports before Vite inline them, then prepends them back
@@ -53,18 +52,7 @@ export default defineConfig({
   },
   css: {
     postcss: {
-      plugins: [
-        prefixer({
-          prefix: rootClass,
-          exclude: [':root', 'html', 'body', rootClass],
-          transform(_, selector, prefixedSelector, filePath) {
-            if (filePath.includes('node_modules')) {
-              return selector;
-            }
-            return prefixedSelector;
-          },
-        }),
-      ],
+      plugins: [scopeCss()],
     },
   },
   build: {
