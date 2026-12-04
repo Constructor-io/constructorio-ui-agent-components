@@ -90,7 +90,7 @@ Pass `parentResultId`, the `result_id` of the search response the listing came f
 
 ## 6. Handle failures
 
-A refinement that fails (any status but 200, a `server_error` mid-stream, or 30 seconds without a reply) leaves the shopper's listing as it was and shows no summary or chips. `callbacks.onError` receives `{ status, code, message }`. A refinement that matches nothing keeps the listing too: the summary says what's missing, and the chips offer what's there.
+A refinement that fails (any status but 200, a `server_error` mid-stream, or 30 seconds without a reply) leaves the shopper's listing as it was and shows no summary or chips. `callbacks.onError` receives `{ status, code, message }`. See [Callbacks](?path=/docs/query-refinement-callbacks--docs). A refinement that matches nothing keeps the listing too: the summary says what's missing, and the chips offer what's there.
 
 ## 7. Match your site
 
@@ -108,4 +108,4 @@ The JavaScript bundle sets `window.CioQueryRefinement`.
 
 Search for something, then type "under 100" in the refine box. In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters. For every prop, see [CioQueryRefinement](?path=/docs/query-refinement-components-utilities-cioqueryrefinement--docs).
 
-Tracking events aren't sent yet.
+Tracking events aren't sent yet: see [Tracking](?path=/docs/query-refinement-tracking--docs).

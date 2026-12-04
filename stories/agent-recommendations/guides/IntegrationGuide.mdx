@@ -7,35 +7,57 @@ import * as RecommendationsStories from '../reference/CioAgentRecommendations.st
 
 Agent Recommendations is a recommendations pod for a product page: an AI-written title, a carousel of products picked for the product being viewed, and options such as "Slim cardholders" that reload the pod for one interest.
 
-1. **Install**
+Steps 1–3 are all you need. Everything after is optional.
 
-   ```bash
-   npm install @constructor-io/constructorio-ui-agent-components
-   ```
+## 1. Turn it on
 
-2. **Render it** on the product page.
+Ask your Integration Engineer which pod to use, such as `complementary_items`.
 
-   ```jsx
-   import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
-   import '@constructor-io/constructorio-ui-agent-components/styles.css';
+## 2. Install
 
-   <CioAgentRecommendations
-     apiKey="YOUR_API_KEY"
-     podId="complementary_items"
-     itemId={product.id}
-   />;
-   ```
+```bash
+npm install @constructor-io/constructorio-ui-agent-components
+```
 
-   Ask your Integration Engineer which pod to use, such as `complementary_items`. For now `podId` only identifies the pod for tracking purposes. A new `podId`, `itemId` or `variationId` starts a new pod. The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
+## 3. Render it on the product page
 
-   This is the pod with the stylesheet and no customization, live against a demo key:
+```jsx
+import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
+import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-   <Canvas of={RecommendationsStories.Default} />
+<CioAgentRecommendations
+  apiKey="YOUR_API_KEY"
+  podId="complementary_items"
+  itemId={product.id}
+/>;
+```
 
-3. **Share your client.** The pod sends the shopper's identity so it can personalize. If your site already has a Constructor JS client, pass it as `cioJsClient` so the pod also sends its `userId` and segments.
+For now `podId` only identifies the pod for tracking purposes. A new `podId`, `itemId` or `variationId` starts a new pod. The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
 
-4. **Handle clicks.** See [Callbacks](?path=/docs/agent-recommendations-callbacks--docs).
+This is the pod with the stylesheet and no customization, live against a demo key:
 
-5. **Style it.** The pod renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own, and it needs React. See [Customization](?path=/docs/agent-recommendations-customization--docs).
+<Canvas of={RecommendationsStories.Default} />
 
-6. **Check the tracking.** The pod sends Constructor's behavioral events itself. See [Tracking](?path=/docs/agent-recommendations-tracking--docs). Running a test? See [A/B Testing](?path=/docs/agent-recommendations-ab-testing--docs).
+## 4. Send the shopper's identity
+
+The pod sends the shopper's identity so it can personalize. If your site already has a Constructor JS client, pass it as `cioJsClient` so the pod also sends its `userId` and segments.
+
+## 5. Handle clicks
+
+→ [Callbacks](?path=/docs/agent-recommendations-callbacks--docs)
+
+## 6. Match your site
+
+Restyle, theme or translate it. The component renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own.
+
+→ [Customization](?path=/docs/agent-recommendations-customization--docs)
+
+## 7. Not using React?
+
+The pod isn't in the JavaScript bundle yet.
+
+→ [JavaScript Bundle](?path=/docs/agent-recommendations-components-utilities-javascript-bundle--docs)
+
+## 8. Check it works
+
+The pod sends Constructor's behavioral events itself. Check them in the network tab, as [Tracking](?path=/docs/agent-recommendations-tracking--docs) describes. Running a test? See [A/B Testing](?path=/docs/agent-recommendations-ab-testing--docs). For every prop, see [CioAgentRecommendations](?path=/docs/agent-recommendations-components-utilities-cioagentrecommendations--docs).

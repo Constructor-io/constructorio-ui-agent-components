@@ -1,0 +1,9 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Query Refinement/Tracking" />
+
+# Tracking
+
+> **Pending update.** Query Refinement doesn't send Constructor behavioral events yet. This page will list them once it does.
+
+Pass `parentResultId`, the `result_id` of the search or browse response the listing came from, so refinements join their page in analytics. Until events are sent, send your own from [Callbacks](?path=/docs/query-refinement-callbacks--docs), such as `onListingChange`.
