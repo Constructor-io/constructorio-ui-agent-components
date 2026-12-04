@@ -16,7 +16,7 @@ vi.mock('@src/app/query-refinement', () => ({
 }));
 
 // Mock the underlying React component so we don't need stream infrastructure
-vi.mock('@src/app', () => ({
+vi.mock('@src/app/agent-overview', () => ({
   default: (props: Record<string, unknown>) => (
     <div
       data-testid="mock-agent-overview"

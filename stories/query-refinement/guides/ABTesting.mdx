@@ -1,0 +1,26 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Query Refinement/AB Testing" />
+
+# A/B Testing
+
+> **Pending update.** Query Refinement's control arm sends no tracking yet, so a test can't compare the arms. This page will describe it once it does. To plan a test now, talk to your Integration Engineer.
+
+Pass `abTest` on every render, with the shopper's arm and test cells:
+
+```jsx
+<CioQueryRefinement
+  apiKey="YOUR_API_KEY"
+  pageContext={pageContext}
+  abTest={{
+    isControl: shopperIsInControlArm,
+    testCells: { constructorio: window.cnstrc.testCell },
+  }}
+/>
+```
+
+- `abTest.testCells` is sent as `ef-<testName>` on every refinement. If you pass your own `cioJsClient`, set `testCells` on that client instead: the component logs a warning and ignores `abTest.testCells`.
+- `abTest.isControl: true` makes no request and shows nothing.
+- Tracking must be live in production before the test starts.
+
+See [Tracking](?path=/docs/query-refinement-tracking--docs) for its status.

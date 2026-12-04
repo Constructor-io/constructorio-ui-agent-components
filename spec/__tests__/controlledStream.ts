@@ -1,4 +1,4 @@
-import type { AgentInsightsEvent } from '@src/app/services/agentInsightsTypes';
+import type { AgentInsightsEvent } from '@src/app/shared/services/agentInsightsTypes';
 
 /** An event stream a test feeds one event at a time, then ends or fails. */
 export interface ControlledStream {

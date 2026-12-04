@@ -7,9 +7,9 @@ import * as LayoutStories from '../examples/Layout.stories';
 
 ## Styling
 
-Without the [stylesheet](?path=/docs/introduction--docs) the component renders unstyled.
+Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
 
-Every rule is scoped to `.cio-agent-overview-root`, and every element has a `cio-agent-overview-` class to style against. The overview is:
+The overview is scoped to `.cio-agent-overview-root`, and every element has a `cio-agent-overview-` class to style against:
 
 ```
 .cio-agent-overview-root
@@ -25,23 +25,20 @@ Every rule is scoped to `.cio-agent-overview-root`, and every element has a `cio
 
 Until the first message arrives, the card holds the badge and a `.cio-agent-overview-skeleton-section`; until the first products arrive, the message is followed by `.cio-agent-overview-skeleton-products`. When [nothing renders](?path=/docs/faq--docs#agent-overview-nothing-renders), the root is empty.
 
-The component fills its container's width:
+A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labelled with its category:
+
+<Canvas of={LayoutStories.MultiCategory} />
+
+The overview fills its container's width:
 
 <Canvas of={LayoutStories.SmallContainer} />
 
 ## Theming
 
-`theme` sets CSS custom properties on the root.
+`theme` sets CSS custom properties on the root. Agent Recommendations and Query Refinement take the same properties.
 
 ```jsx
-<CioAgentOverview
-  agenticPromises={…}
-  theme={{
-    fontFamily: 'Inter, sans-serif',
-    primaryColor: '#1a1a1a',
-    spacingMd: '16px',
-  }}
-/>
+<CioAgentOverview theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }} />
 ```
 
 <Markdown>
@@ -73,7 +70,6 @@ The component fills its container's width:
 
 ```jsx
 <CioAgentOverview
-  agenticPromises={…}
   translations={{ 'CioAgentOverview.badge': 'Resumen de IA' }}
 />
 ```
@@ -82,7 +78,7 @@ The component fills its container's width:
   {`
 | Key | Default |
 |---|---|
-| \`CioAgentOverview.badge\` | The promise's \`pod.display_name\` ("AI Overview") |
+| \`CioAgentOverview.badge\` | AI Overview, or the promise's \`pod.display_name\` when you pass \`agenticPromises\` |
 | \`CioAgentOverview.skeleton.thinking\` | Thinking |
 | \`CioAgentOverview.carousel.previous\` | Show previous items |
 | \`CioAgentOverview.carousel.next\` | Show next items |

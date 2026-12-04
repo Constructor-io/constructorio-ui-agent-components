@@ -1,7 +1,9 @@
 // cspell:ignore cnstrc -- Constructor's page global, window.cnstrc
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
-import type { AgentInsightsPromise } from '../app/services/agentInsightsTypes';
+import type { AgentInsightsPromise } from '../app/shared/services/agentInsightsTypes';
+
+import type { IListingPageContext } from './queryRefinement';
 
 /**
  * One entry of a Constructor search response's `agentic_promises`, passed as it came. The overview
@@ -100,7 +102,7 @@ export interface IAgentOverviewCallbacks {
    * Called when the overview fails: any other status but 200, or a `server_error` while it streams.
    * Nothing is shown to the shopper.
    */
-  onError?: (error: IAgentOverviewError) => void;
+  onError?: (error: IAgentError) => void;
 }
 
 /**
@@ -138,29 +140,94 @@ export interface IAgentOverviewSection {
   products: IProduct[];
 }
 
-/** Why an overview request failed. */
-export interface IAgentOverviewError {
-  /** The HTTP status, or 0 when the request never got a response. */
+/** Why an agent request failed. */
+export interface IAgentError {
+  /** The HTTP status, or 0 when there was no response (a network failure or a timeout). */
   status: number;
-  /** The API's error code, such as `rate_limit_exceeded`, when it sent one. */
+  /** The API's error code, such as `rate_limit_exceeded`, or `timeout`. */
   code?: string;
   message: string;
 }
 
 /**
- * Where an overview request is: `idle` without an AI Overview promise, `loading` until the stream
- * opens, `streaming` while it arrives, then `done`, `no-overview` (the agent turned it down) or
- * `error`.
+ * Where an agent request is: `idle` before one is sent, `loading` until the stream opens,
+ * `streaming` while it arrives, then `done` or `error`.
  */
-export type AgentOverviewStatus =
-  'idle' | 'loading' | 'streaming' | 'done' | 'no-overview' | 'error';
+export type AgentStatus = 'idle' | 'loading' | 'streaming' | 'done' | 'error';
 
-/** Props for the CioAgentOverview component and useAgentOverview hook. */
-export interface IAgentOverviewProps {
+/**
+ * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent turned the
+ * search down.
+ */
+export type AgentOverviewStatus = AgentStatus | 'no-overview';
+
+/**
+ * How a component reaches Constructor, the same for every component: the Constructor client your
+ * site uses, or your index key, plus the A/B test setup and tracking options.
+ */
+export interface IAgentClientProps {
+  /** Constructor.io API key. Required if `cioJsClient` is not provided. */
+  apiKey?: string;
   /**
-   * `response.agentic_promises` from the Constructor search response for the page's search, as it
-   * came. The overview sends the promise for `search_ai_overview`; without one, nothing renders and
-   * no request is made. A new search response starts a new overview.
+   * Pre-configured Constructor.io JS client instance. Takes precedence over `apiKey`. Its index
+   * key, shopper identity, segments and test cells are sent with every request.
+   */
+  cioJsClient?: ConstructorIOClient;
+  /** A/B test setup: the shopper's test cells and arm. */
+  abTest?: IAgentAbTest;
+  /** Behavioral tracking options. */
+  trackingConfigs?: IAgentTrackingConfigs;
+}
+
+/** A/B test setup for a component, as in the Product Insights Agent UI library. */
+export interface IAgentAbTest {
+  /**
+   * Test cells to attach to the component's requests and tracking events, as
+   * `{ [testName]: cellName }`. Each entry is sent as an `ef-<testName>` parameter. Constructor's
+   * docs have the page set `window.cnstrc.testCell` to a bare cell name, so label it with your test
+   * name: `{ constructorio: window.cnstrc.testCell }`.
+   *
+   * Ignored when you supply your own `cioJsClient`: that client owns its own options, so set
+   * `testCells` there instead, as a `ConstructorIOClient` constructor option. Passing both logs a
+   * warning.
+   */
+  testCells?: Record<string, string>;
+  /**
+   * Mark this shopper as the control group. The component makes no request. Agent Recommendations
+   * renders an invisible, tracking-only placeholder, so both arms of the test record a view event;
+   * Agent Overview and Query Refinement show nothing until they send tracking events.
+   *
+   * Required: stating the arm per shopper is the one thing only you can know, and leaving it out
+   * would silently put every shopper in the test arm with no control group at all.
+   */
+  isControl: boolean;
+}
+
+/** Behavioral tracking options for a component. */
+export interface IAgentTrackingConfigs {
+  /**
+   * Send the component's tracking events. Turn it off when something else on the page already
+   * tracks it, so each view and click is recorded once. Only Agent Recommendations sends tracking
+   * events so far. @default true
+   */
+  enabled?: boolean;
+}
+
+/** Props for the CioAgentOverview component. */
+export interface IAgentOverviewProps extends IAgentClientProps {
+  /**
+   * The search on screen: its `search_term` and active filters, as Query Refinement takes it. With
+   * `apiKey` or `cioJsClient`, the overview is requested for this search; a new search term or
+   * filter starts a new one. A listing without a search term gets no overview.
+   */
+  pageContext?: IListingPageContext | null;
+  /** The `result_id` of the search response the page came from. Analytics only. */
+  parentResultId?: string;
+  /**
+   * Instead of `pageContext`: `response.agentic_promises` from the Constructor search response for
+   * the page's search, as it came. The overview sends the promise for `search_ai_overview`; without
+   * one, nothing renders and no request is made. A new search response starts a new overview. When
+   * passed, even as `null` while search is loading, it is used in place of `pageContext`.
    */
   agenticPromises?: IAgenticPromise[] | null;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
@@ -169,23 +236,6 @@ export interface IAgentOverviewProps {
   callbacks?: IAgentOverviewCallbacks;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
-}
-
-/** What useAgentOverview returns. */
-export interface UseAgentOverviewReturn {
-  status: AgentOverviewStatus;
-  /** The overview's text. Several messages are joined with a blank line. */
-  message: string;
-  /** The product sets so far, in the order they arrived. */
-  sections: IAgentOverviewSection[];
-  /** The overview's id, once the stream has opened. */
-  resultId: string | null;
-  /** The conversation thread the overview opened, when it opened one. */
-  threadId: string | null;
-  /** Set when `status` is `error`. */
-  error: IAgentOverviewError | null;
-  /** The label search gave the overview (`pod.display_name`, e.g. "AI Overview"), when it sent a promise. */
-  displayName: string | null;
 }
 
 /** A product item within a recommendation section. */
@@ -215,11 +265,7 @@ export interface IAgentRecommendationsCallbacks {
 }
 
 /** Props for the CioAgentRecommendations component. */
-export interface IAgentRecommendationsProps {
-  /** Constructor.io API key. Required if `cioJsClient` is not provided. */
-  apiKey?: string;
-  /** Pre-configured Constructor.io JS client instance. Takes precedence over `apiKey`. */
-  cioJsClient?: ConstructorIOClient;
+export interface IAgentRecommendationsProps extends IAgentClientProps {
   /**
    * The recommendations pod to show, such as `complementary_items`. Pods are configured per index
    * key by Constructor. Sent as `podId` on every tracking event.
@@ -239,42 +285,6 @@ export interface IAgentRecommendationsProps {
   callbacks?: IAgentRecommendationsCallbacks;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
-  /** Behavioral tracking options. */
-  trackingConfigs?: IAgentRecommendationsTrackingConfigs;
-  /** A/B test setup: the shopper's test cells and arm. */
-  abTest?: IAgentRecommendationsAbTest;
-}
-
-/** A/B test setup for CioAgentRecommendations, as in the Product Insights Agent UI library. */
-export interface IAgentRecommendationsAbTest {
-  /**
-   * Test cells to attach to the pod's requests and tracking events, as `{ [testName]: cellName }`.
-   * Each entry is sent as an `ef-<testName>` parameter. Constructor's docs have the page set
-   * `window.cnstrc.testCell` to a bare cell name, so label it with your test name:
-   * `{ constructorio: window.cnstrc.testCell }`.
-   *
-   * Ignored when you supply your own `cioJsClient`: that client owns its own options, so set
-   * `testCells` there instead, as a `ConstructorIOClient` constructor option. Passing both logs a
-   * warning.
-   */
-  testCells?: Record<string, string>;
-  /**
-   * Mark this shopper as the control group. The pod makes no request and renders an invisible,
-   * tracking-only placeholder instead, so both arms of the test record a view event.
-   *
-   * Required: stating the arm per shopper is the one thing only you can know, and leaving it out
-   * would silently put every shopper in the test arm with no control group at all.
-   */
-  isControl: boolean;
-}
-
-/** Behavioral tracking options for CioAgentRecommendations. */
-export interface IAgentRecommendationsTrackingConfigs {
-  /**
-   * Send the pod's tracking events. Turn it off when something else on the page already tracks the
-   * pod, so each view and click is recorded once. @default true
-   */
-  enabled?: boolean;
 }
 
 export * from './queryRefinement';

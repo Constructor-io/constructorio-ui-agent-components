@@ -1,4 +1,10 @@
-import type { CioAgentOverviewTheme, IProduct, Translations } from './index';
+import type {
+  AgentStatus,
+  CioAgentOverviewTheme,
+  IAgentClientProps,
+  IAgentError,
+  Translations,
+} from './index';
 
 /**
  * One filter, as `page_context.filters` and the API's listing carry it. A filter with no
@@ -38,24 +44,8 @@ export interface IListingChange {
   removed: IFilterExpression[];
 }
 
-/** Why a refinement failed. */
-export interface IQueryRefinementError {
-  /** The HTTP status, or 0 when there was no response (a network failure or a timeout). */
-  status: number;
-  /** The API's error code, such as `rate_limit_exceeded`, or `timeout`. */
-  code?: string;
-  message: string;
-}
-
-/**
- * Where the current turn is: `idle` before the first one, `loading` until the stream opens,
- * `streaming` while it arrives, then `done` or `error`.
- */
-export type QueryRefinementStatus =
-  'idle' | 'loading' | 'streaming' | 'done' | 'error';
-
-/** Theme overrides: the same CSS custom properties as Agent Overview. */
-export type CioQueryRefinementTheme = CioAgentOverviewTheme;
+/** Where the current refinement turn is. */
+export type QueryRefinementStatus = AgentStatus;
 
 /** Callbacks for a refinement's outcome. */
 export interface IQueryRefinementCallbacks {
@@ -72,7 +62,7 @@ export interface IQueryRefinementCallbacks {
    * Called when a refinement fails: any status but 200, a `server_error` while it streams, or no
    * event for 30 seconds. The summary and chips are hidden; the listing stays as it was.
    */
-  onError?: (error: IQueryRefinementError) => void;
+  onError?: (error: IAgentError) => void;
   /**
    * The label of an active filter. By default its values, joined with commas, or `min–max` for a
    * range. Filter values are the catalog's, so map them to display names here.
@@ -80,21 +70,8 @@ export interface IQueryRefinementCallbacks {
   formatFilter?: (filter: IFilterExpression) => string;
 }
 
-/** Props for the CioQueryRefinement component and useQueryRefinement hook. */
-export interface IQueryRefinementProps {
-  /**
-   * The Constructor client your site searches with. Its index key, shopper identity, segments and
-   * test cells are sent with every refinement. Takes precedence over `apiKey`.
-   */
-  cioJsClient?: unknown;
-  /** Your index key, when you don't pass `cioJsClient`. Send `clientId` and `sessionId` with it. */
-  apiKey?: string;
-  /** The shopper's client id (`i`), when you don't pass `cioJsClient`. */
-  clientId?: string;
-  /** The shopper's session id (`s`), when you don't pass `cioJsClient`. */
-  sessionId?: number;
-  /** The logged-in shopper's id (`ui`), when you don't pass `cioJsClient`. */
-  userId?: string;
+/** Props for the CioQueryRefinement component. */
+export interface IQueryRefinementProps extends IAgentClientProps {
   /**
    * The listing on screen. Pass the `pageContext` that `callbacks.onListingChange` reports back here
    * after your search runs. Any other new value (the page opening, a filter changed by hand, a new
@@ -107,28 +84,7 @@ export interface IQueryRefinementProps {
   /** Callback functions for a refinement's outcome. */
   callbacks?: IQueryRefinementCallbacks;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioQueryRefinementTheme;
+  theme?: CioAgentOverviewTheme;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
-}
-
-/** What useQueryRefinement returns. */
-export interface UseQueryRefinementReturn {
-  status: QueryRefinementStatus;
-  /** The agent's summary of the results. Several messages are joined with a blank line. */
-  message: string;
-  /** The listing the last refinement produced, with the filters it changed. */
-  listing: (IListingChange & { pageContext: IListingPageContext }) | null;
-  /** The next refinements to offer, when the agent sent at least two. */
-  chips: { question: string; choices: IRefinementChoice[] } | null;
-  /** The first page of refined products, for sites that render them directly. */
-  results: IProduct[];
-  /** The conversation thread, once a turn has opened one. */
-  threadId: string | null;
-  /** Set when `status` is `error`. */
-  error: IQueryRefinementError | null;
-  /** Sends the shopper's words as the next refinement. Blank text is ignored. */
-  refine: (text: string) => void;
-  /** Applies a chip: replaces the filter with the same name, or adds it, with no shopper input. */
-  selectChip: (choice: IRefinementChoice) => void;
 }

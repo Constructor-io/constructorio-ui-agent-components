@@ -6,9 +6,9 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 ## Styling
 
-Without the [stylesheet](?path=/docs/introduction--docs) the component renders unstyled.
+Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
 
-Every rule is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against:
+The component is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against:
 
 ```
 .cio-query-refinement-root
@@ -25,42 +25,22 @@ Every rule is scoped to `.cio-query-refinement-root`, and every element has a `c
       .cio-query-refinement-chip              each chip
 ```
 
-Until the summary arrives, the answer holds the badge and a `.cio-query-refinement-skeleton`. When a refinement fails, there's no answer, only the refine box.
+Until the summary arrives, the answer holds the badge and a `.cio-query-refinement-skeleton`. When a refinement fails, there's no answer, only the refine box. The component fills its container's width.
 
 ## Theming
 
-`theme` takes the same properties as [Agent Overview's](?path=/docs/agent-overview-customization--docs#theming) and sets the same CSS custom properties on the root.
+`theme` takes the same properties as Agent Overview's, listed in [its Customization guide](?path=/docs/agent-overview-customization--docs#theming).
 
 ```jsx
-<CioQueryRefinement
-  pageContext={…}
-  theme={{ fontFamily: 'Inter, sans-serif', hoverAccentColor: '#0055ff' }}
-/>
+<CioQueryRefinement theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }} />
 ```
 
 Query Refinement uses `primaryColor` (text and focus rings), `mutedColor` (the badge and placeholder), `subtleColor` (hovered borders), `borderColor`, `background`, `backgroundMuted` (added filters and the skeleton), `hoverAccentColor` (the added filters' border), the font sizes and weights, and the spacing scale.
-
-## Filter labels
-
-Filters carry your catalog's values, such as `facet_color: ["white"]`. By default each active filter shows its values, joined with commas, or `min–max` for a range. Map them to display names with `callbacks.formatFilter`:
-
-```jsx
-<CioQueryRefinement
-  pageContext={…}
-  callbacks={{
-    formatFilter: (filter) =>
-      filter.name === 'price' ? `Price ${filter.value?.[0]}` : filter.value?.join(', '),
-  }}
-/>
-```
-
-Chip labels come from the agent, already display names in your store's language.
 
 ## Translations
 
 ```jsx
 <CioQueryRefinement
-  pageContext={…}
   translations={{ 'CioQueryRefinement.badge': 'Refinado con IA' }}
 />
 ```
@@ -81,4 +61,4 @@ Chip labels come from the agent, already display names in your store's language.
 `}
 </Markdown>
 
-An empty string hides the placeholder or the badge. The rest are button text or read only by screen readers, so an empty string falls back to the default. `chips.label` names the chips when the agent sends no question. Content from the API, such as the summary and chip labels, isn't translated.
+An empty string hides the placeholder or the badge. The rest are button text or read only by screen readers, so an empty string falls back to the default. `chips.label` names the chips when the agent sends no question. Content from the API, such as the summary and chip labels, isn't translated: chip labels already come as display names in your store's language. To give filters display names, use [`callbacks.formatFilter`](?path=/docs/query-refinement-callbacks--docs).

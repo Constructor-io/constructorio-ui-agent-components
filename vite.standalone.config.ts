@@ -16,10 +16,12 @@ export default defineConfig({
       '@src': path.resolve(dirname, 'src'),
     },
   },
-  // This bundle includes React and runs straight in the browser, where there's no `process`.
-  // Library mode leaves React's `process.env.NODE_ENV` checks in, so replace them here.
+  // This bundle includes React and the Constructor JS client and runs straight in the browser,
+  // where there's no `process`. Library mode leaves React's `process.env.NODE_ENV` checks in, and
+  // the JS client checks `process.env.BUNDLED`, so replace them here.
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
+    'process.env': '{}',
   },
   build: {
     lib: {

@@ -5,103 +5,59 @@ import * as CioQueryRefinementStories from '../reference/CioQueryRefinement.stor
 
 # Integration Guide
 
-`CioQueryRefinement` lets shoppers narrow your product listing page (PLP) in their own words ("under $200", "only in black") or by tapping a chip. The agent rewrites the listing's filters, and the component shows a one-line summary, the active filters with the new ones marked, and chips for the next refinement. Your page keeps rendering the products: it runs its own search or browse call with the refined listing.
+Query Refinement is a refine box for a product listing page (PLP): shoppers narrow the listing in their own words ("under $200", "only in black") or by tapping a chip. The agent rewrites the listing's filters, and the component shows a one-line summary, the active filters with the new ones marked, and chips for the next refinement. Your page keeps rendering the products.
 
-Steps 1–4 are all you need. Everything after is optional.
+1. **Install**
 
-## 1. Turn it on
+   ```bash
+   npm install @constructor-io/constructorio-ui-agent-components
+   ```
 
-Ask your Integration Engineer to turn Query Refinement on for your index key. Until it's on, every refinement fails with a 400 saying "Mode 'query_refinement' is not configured for this index key".
+2. **Render it** above your products.
 
-## 2. Install
+   ```jsx
+   import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
+   import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-```bash
-npm install @constructor-io/constructorio-ui-agent-components
-```
+   <CioQueryRefinement
+     apiKey="YOUR_API_KEY"
+     pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
+     callbacks={{ onListingChange: (next) => runSearch(next) }}
+   />;
+   ```
 
-## 3. Render it above your products
+   Ask your Integration Engineer to turn Query Refinement on for your index key. Until it's on, every refinement fails with a 400 saying "Mode 'query_refinement' is not configured for this index key". `pageContext` is the listing on screen: its search term or category, and its active filters, as in your search or browse request. For a category page, send `browse_filter: { name: 'group_id', value: '<group id>' }` in place of, or beside, `search_term`. A refinement that fails leaves the listing as it was and shows no summary or chips. Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready.
 
-Place it between your search header and the first row of products. Pass the listing on screen as `pageContext`: its search term or category, and its active filters. You can copy the `filters` object of your search or browse request as is.
+   This is the component with the stylesheet and no customization, answered by a scripted demo agent:
 
-```jsx
-import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
-import '@constructor-io/constructorio-ui-agent-components/styles.css';
+   <Canvas of={CioQueryRefinementStories.Default} />
 
-// runSearch(pageContext) runs your search for a listing: see step 4.
-export default function SearchPage({ cioJsClient, searchTerm, filters, runSearch }) {
-  const pageContext = { page_type: 'plp', search_term: searchTerm, filters };
+3. **Share your client.** The component sends the shopper's identity so the agent sees the same shopper as your search. If your site already has a Constructor JS client, pass it as `cioJsClient` so the component also sends its `userId`, segments and test cells. Pass `parentResultId`, the `result_id` of the search or browse response the listing came from, to join refinements to their page in analytics.
 
-  return (
-    <>
-      <h1>Results for “{searchTerm}”</h1>
-      <CioQueryRefinement
-        cioJsClient={cioJsClient}
-        pageContext={pageContext}
-        callbacks={{ onListingChange: (next) => runSearch(next) }}
-      />
-      {/* your products */}
-    </>
-  );
-}
-```
+4. **Run your search with the refined listing.** `callbacks.onListingChange(pageContext, { added, removed })` fires when the shopper's words or a chip change the listing. Run your normal search or browse call with its filters, so sorting, pagination and your facet panel work as today, and pass the new listing back as `pageContext`. The component recognizes it and doesn't send it again, whichever form you pass its filters in.
 
-<Canvas of={CioQueryRefinementStories.Default} />
+   The reported `filters` is usually a list of expressions, `{ name, value }` or `{ name, range }`. To send them as the JavaScript client's `filters` object:
 
-For a category page, send `browse_filter: { name: 'group_id', value: '<group id>' }` in place of, or beside, `search_term`.
+   ```js
+   function runSearch(pageContext) {
+     return cioJsClient.search.getSearchResults(pageContext.search_term, {
+       filters: toSearchFilters(pageContext.filters),
+     });
+   }
 
-## 4. Run your search with the refined listing
+   function toSearchFilters(filters) {
+     if (!Array.isArray(filters)) return filters;
+     return Object.fromEntries(
+       filters.map((f) => [
+         f.name,
+         f.range ? [`${f.range[0]}-${f.range[1]}`] : f.value,
+       ])
+     );
+   }
+   ```
 
-`callbacks.onListingChange(pageContext, { added, removed })` fires when the shopper's words or a chip change the listing. Run your normal search or browse call with its filters, so sorting, pagination and your facet panel work as today, and pass the new listing back as `pageContext`. The component recognizes it and doesn't send it again, whichever form you pass its filters in.
+   Any other change to `pageContext` starts a refinement with no shopper input, which shows the summary and chips for that listing and never calls `onListingChange`: the page opening, a filter changed in your facet panel, a new search. A new search term or category starts a new conversation thread; otherwise the agent reads "cheaper" against the shopper's earlier refinements. The search term and category are never changed by a refinement. See [Callbacks](?path=/docs/query-refinement-callbacks--docs).
 
-The reported `filters` is usually a list of expressions, `{ name, value }` or `{ name, range }`. To send them as the JavaScript client's `filters` object:
+5. **Style it.** The component renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own. Without React, use the [JavaScript Bundle](?path=/docs/query-refinement-components-utilities-javascript-bundle--docs). See [Customization](?path=/docs/query-refinement-customization--docs).
 
-```js
-function runSearch(pageContext) {
-  return cioJsClient.search.getSearchResults(pageContext.search_term, {
-    filters: toSearchFilters(pageContext.filters),
-  });
-}
-
-function toSearchFilters(filters) {
-  if (!Array.isArray(filters)) return filters;
-  return Object.fromEntries(
-    filters.map((f) => [f.name, f.range ? [`${f.range[0]}-${f.range[1]}`] : f.value])
-  );
-}
-```
-
-Any other change to `pageContext` starts a refinement with no shopper input, which shows the summary and chips for that listing and never calls `onListingChange`: the page opening, a filter changed in your facet panel, a new search. A new search term or category starts a new conversation thread; otherwise the agent reads "cheaper" against the shopper's earlier refinements. The search term and category are never changed by a refinement.
-
-Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready.
-
-## 5. Send the shopper's identity
-
-`cioJsClient` is the Constructor client your site searches with. Its key, client id, session id, user id, segments and test cells go with every refinement, so the agent sees the same shopper as your search. Without a client, pass `apiKey`, `clientId` and `sessionId` (and `userId` for a logged-in shopper). With no key, nothing is sent.
-
-Pass `parentResultId`, the `result_id` of the search response the listing came from, to join refinements to their page in analytics.
-
-## 6. Handle failures
-
-A refinement that fails (any status but 200, a `server_error` mid-stream, or 30 seconds without a reply) leaves the shopper's listing as it was and shows no summary or chips. `callbacks.onError` receives `{ status, code, message }`. A refinement that matches nothing keeps the listing too: the summary says what's missing, and the chips offer what's there.
-
-## 7. Match your site
-
-Restyle, theme or translate it, and give filters display names with `callbacks.formatFilter`.
-
-→ [Customization](?path=/docs/query-refinement-customization--docs)
-
-## 8. Render your own markup
-
-`useQueryRefinement` takes the same props and returns the state and two actions, `refine(text)` and `selectChip(choice)`.
-
-→ [useQueryRefinement](?path=/docs/query-refinement-components-utilities-usequeryrefinement--docs)
-
-**Not using React?** The JavaScript bundle sets `window.CioQueryRefinement`.
-
-→ [JavaScript Bundle](?path=/docs/query-refinement-components-utilities-javascript-bundle--docs)
-
-## 9. Check it works
-
-Search for something, then type "under 100" in the refine box. In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters. For every prop, see [CioQueryRefinement](?path=/docs/query-refinement-components-utilities-cioqueryrefinement--docs).
-
-Tracking events aren't sent yet.
+6. **Check the tracking.** Query Refinement doesn't send Constructor's behavioral events yet. See [Tracking](?path=/docs/query-refinement-tracking--docs). Running a test? See [A/B Testing](?path=/docs/query-refinement-ab-testing--docs).

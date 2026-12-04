@@ -1,4 +1,4 @@
-import type { AgentInsightsEvent } from '@src/app/services/agentInsightsTypes';
+import type { AgentInsightsEvent } from '@src/app/shared/services/agentInsightsTypes';
 import type {
   IFilterExpression,
   IListingPageContext,

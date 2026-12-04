@@ -2,12 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import CioAgentOverview from '@src/index';
 
-import { argTypes, type DemoArgs, demoArgs } from '../fixtures';
-import useDemoSearch from '../useDemoSearch';
+import { argTypes, DEMO_API_KEY, type DemoArgs, demoArgs } from '../fixtures';
 
 function Demo({ search, ...props }: DemoArgs) {
-  const agenticPromises = useDemoSearch(search);
-  return <CioAgentOverview {...props} agenticPromises={agenticPromises} />;
+  return (
+    <CioAgentOverview
+      apiKey={DEMO_API_KEY}
+      {...props}
+      pageContext={{ page_type: 'plp', search_term: search }}
+    />
+  );
 }
 
 const meta: Meta<DemoArgs> = {
@@ -20,7 +24,7 @@ const meta: Meta<DemoArgs> = {
     docs: {
       description: {
         component:
-          "Streams the AI Overview that your Constructor search response promised: a short summary, then the products picked for the search. Pass the response's `agentic_promises`. The default export. See the [Integration Guide](?path=/docs/agent-overview-integration-guide--docs).",
+          "Streams an AI Overview for the search on screen: a short summary, then the products picked for the search. Pass your Constructor client (or `apiKey`) and the search as `pageContext`, or your search response's `agentic_promises`. The default export. See the [Integration Guide](?path=/docs/agent-overview-integration-guide--docs).",
       },
     },
   },

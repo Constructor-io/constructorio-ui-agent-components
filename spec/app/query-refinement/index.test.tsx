@@ -12,18 +12,24 @@ import {
   refinedTurn,
   sneakers,
 } from '@spec/__tests__/queryRefinementEvents';
+import * as factories from '@spec/factory';
 
 import CioQueryRefinement from '@src/app/query-refinement';
-import { AgentInsightsRequestError } from '@src/app/services/agentInsightsClient';
-import { streamQueryRefinement } from '@src/app/services/queryRefinementClient';
+import { streamQueryRefinement } from '@src/app/query-refinement/queryRefinementClient';
+import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
 import type { IQueryRefinementProps } from '@src/types';
 
-vi.mock('@src/app/services/queryRefinementClient', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  streamQueryRefinement: vi.fn(),
-}));
+vi.mock(
+  '@src/app/query-refinement/queryRefinementClient',
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    streamQueryRefinement: vi.fn(),
+  })
+);
 
 const mockedStream = vi.mocked(streamQueryRefinement);
+
+const client = factories.hostClient();
 
 function bodyOf(n: number): { shopper_input?: string } {
   return mockedStream.mock.calls[n][0].body as {
@@ -35,9 +41,7 @@ function renderRefinement(props: Partial<IQueryRefinementProps> = {}) {
   const onListingChange = vi.fn();
   const view = render(
     <CioQueryRefinement
-      apiKey="k"
-      clientId="c1"
-      sessionId={3}
+      cioJsClient={client}
       pageContext={sneakers}
       callbacks={{ onListingChange }}
       {...props}
@@ -52,6 +56,12 @@ const status = (container: HTMLElement) =>
 describe('CioQueryRefinement', () => {
   afterEach(() => {
     mockedStream.mockReset();
+  });
+
+  it('should render nothing and send nothing for the control arm of an A/B test', () => {
+    const { container } = renderRefinement({ abTest: { isControl: true } });
+    expect(container).toBeEmptyDOMElement();
+    expect(mockedStream).not.toHaveBeenCalled();
   });
 
   it('should render the guide example: summary, active filters with the new ones marked, and chips', async () => {

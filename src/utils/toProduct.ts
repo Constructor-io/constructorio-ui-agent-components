@@ -1,4 +1,4 @@
-import type { AgentStreamResultItem } from '../app/services/agentStreamTypes';
+import type { AgentStreamResultItem } from '../app/shared/services/agentStreamTypes';
 import type { IProduct } from '../types';
 
 /** Maps one agent result to a product card, or `null` when it has no name or image to show. */

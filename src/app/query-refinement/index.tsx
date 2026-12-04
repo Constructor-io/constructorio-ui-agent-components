@@ -1,44 +1,18 @@
-import { type CSSProperties, type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 
-import type {
-  IFilterExpression,
-  IQueryRefinementProps,
-  QueryRefinementStatus,
-  Translations,
-} from '../../types';
-import buildThemeStyles from '../../utils/theme';
-import translate, { translateLabel } from '../../utils/translate';
-import useQueryRefinement from '../hooks/useQueryRefinement';
-import { filterKey, toFilterList } from '../services/queryRefinementClient';
+import type { IFilterExpression, IQueryRefinementProps } from '@src/types';
+import buildThemeStyles from '@src/utils/theme';
+import translate, { translateLabel } from '@src/utils/translate';
+
+import StatusMessage, {
+  visuallyHidden,
+} from '../shared/components/StatusMessage/StatusMessage';
+
+import { filterKey, toFilterList } from './queryRefinementClient';
+import useQueryRefinement from './useQueryRefinement';
 
 import '../../styles.css';
 import './index.css';
-
-/** Inline, so text for assistive technology stays hidden without the optional stylesheet. */
-const visuallyHidden: CSSProperties = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  margin: '-1px',
-  padding: 0,
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
-
-function describeStatus(
-  status: QueryRefinementStatus,
-  translations?: Translations
-): string {
-  if (status === 'loading' || status === 'streaming') {
-    return translateLabel('CioQueryRefinement.status.loading', translations);
-  }
-  if (status === 'done') {
-    return translateLabel('CioQueryRefinement.status.done', translations);
-  }
-  return '';
-}
 
 function defaultFilterLabel(filter: IFilterExpression): string {
   if (filter.range) return `${filter.range[0]}–${filter.range[1]}`;
@@ -54,7 +28,7 @@ function defaultFilterLabel(filter: IFilterExpression): string {
  * @example
  * ```tsx
  * <CioQueryRefinement
- *   cioJsClient={cioJsClient}
+ *   apiKey="YOUR_API_KEY"
  *   pageContext={pageContext}
  *   callbacks={{ onListingChange: (next) => setPageContext(next) }}
  * />
@@ -90,18 +64,20 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
     refine(text);
   };
 
+  // The control arm of an A/B test sees the page without Query Refinement.
+  if (props.abTest?.isControl) return null;
+
   return (
     <div
       className="cio-query-refinement-root"
       style={buildThemeStyles(props.theme)}
     >
-      <div
-        role="status"
+      <StatusMessage
+        component="CioQueryRefinement"
+        status={status}
         className="cio-query-refinement-visually-hidden"
-        style={visuallyHidden}
-      >
-        {describeStatus(status, translations)}
-      </div>
+        translations={translations}
+      />
       <form
         role="search"
         className="cio-query-refinement-form"

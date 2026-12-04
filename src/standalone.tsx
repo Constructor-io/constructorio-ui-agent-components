@@ -1,9 +1,9 @@
+import CioAgentOverviewComponent from './app/agent-overview';
 import CioQueryRefinementComponent from './app/query-refinement';
 import createStandalone, {
   type Standalone,
   type StandaloneInitOptions,
 } from './app/standalone/createStandalone';
-import CioAgentOverviewComponent from './app';
 import type { IAgentOverviewProps, IQueryRefinementProps } from './types';
 
 import './styles.css';
@@ -29,9 +29,10 @@ export type CioQueryRefinementInitOptions =
  * ```js
  * CioAgentOverview.init({
  *   selector: '#agent',
- *   agenticPromises: searchResponse.response.agentic_promises
+ *   apiKey: 'YOUR_API_KEY',
+ *   pageContext: { page_type: 'plp', search_term: searchTerm }
  * });
- * CioAgentOverview.update('#agent', { agenticPromises: nextSearchResponse.response.agentic_promises });
+ * CioAgentOverview.update('#agent', { pageContext: { page_type: 'plp', search_term: nextSearchTerm } });
  * CioAgentOverview.destroy('#agent');
  * ```
  * @public

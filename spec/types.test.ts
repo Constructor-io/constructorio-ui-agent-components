@@ -36,7 +36,7 @@ describe('published type declarations', () => {
     expect(offending.map((file) => path.relative(TYPES, file))).toEqual([]);
   });
 
-  it("should give a site the hook's real types", () => {
+  it("should give a site the components' real types", () => {
     const dir = path.join(ROOT, 'node_modules/.cache/types-test');
     mkdirSync(dir, { recursive: true });
     const consumer = path.join(dir, 'consumer.ts');
@@ -46,10 +46,12 @@ describe('published type declarations', () => {
       .join('/');
     writeFileSync(
       consumer,
-      `import { useAgentOverview, useQueryRefinement } from '${entry}';\n` +
-        // status is a string union, so assigning it to a number must fail to compile.
-        `export const status: number = useAgentOverview({}).status;\n` +
-        `export const refinement: number = useQueryRefinement({ pageContext: null }).status;\n`
+      `import type { AgentOverviewStatus, QueryRefinementStatus } from '${entry}';\n` +
+        // Each status is a string union, so assigning one to a number must fail to compile.
+        `declare const overview: AgentOverviewStatus;\n` +
+        `declare const refinement: QueryRefinementStatus;\n` +
+        `export const a: number = overview;\n` +
+        `export const b: number = refinement;\n`
     );
 
     const program = ts.createProgram([consumer], {

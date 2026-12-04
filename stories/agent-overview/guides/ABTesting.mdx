@@ -1,0 +1,26 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Agent Overview/AB Testing" />
+
+# A/B Testing
+
+> **Pending update.** Agent Overview's control arm sends no tracking yet, so a test can't compare the arms. This page will describe it once it does. To plan a test now, talk to your Integration Engineer.
+
+Pass `abTest` on every render, with the shopper's arm and test cells:
+
+```jsx
+<CioAgentOverview
+  apiKey="YOUR_API_KEY"
+  pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
+  abTest={{
+    isControl: shopperIsInControlArm,
+    testCells: { constructorio: window.cnstrc.testCell },
+  }}
+/>
+```
+
+- `abTest.testCells` is sent as `ef-<testName>` on the overview's request. If you pass your own `cioJsClient`, set `testCells` on that client instead: the overview logs a warning and ignores `abTest.testCells`.
+- `abTest.isControl: true` makes no request and shows nothing.
+- Tracking must be live in production before the test starts.
+
+See [Tracking](?path=/docs/agent-overview-tracking--docs) for its status.

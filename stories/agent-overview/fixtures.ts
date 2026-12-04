@@ -48,14 +48,21 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
   search: {
     control: 'text',
     description:
-      'Not a prop: the search this demo runs on the demo index to get `agenticPromises`, as your search page does.',
+      'Not a prop: the search on screen. The demo passes it as `pageContext.search_term` with the demo key.',
     table: { category: 'Demo' },
   },
+  pageContext: {
+    control: false,
+    table: { type: { summary: 'IListingPageContext | null' } },
+    description:
+      "The search on screen: `{ page_type: 'plp', search_term, filters }`. Set by this demo from `search`.",
+  },
+  cioJsClient: { control: false },
   agenticPromises: {
     control: false,
     table: { type: { summary: 'IAgenticPromise[] | null' } },
     description:
-      '`response.agentic_promises` from your Constructor search response. See the [Integration Guide](?path=/docs/agent-overview-integration-guide--docs).',
+      'Instead of a key and `pageContext`: `response.agentic_promises` from your Constructor search response. See the [Integration Guide](?path=/docs/agent-overview-integration-guide--docs).',
   },
   theme: {
     description:
@@ -64,6 +71,13 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
   callbacks: {
     control: false,
     description: 'See [Callbacks](?path=/docs/agent-overview-callbacks--docs).',
+  },
+  abTest: {
+    description:
+      'See [A/B Testing](?path=/docs/agent-overview-ab-testing--docs).',
+  },
+  trackingConfigs: {
+    description: 'See [Tracking](?path=/docs/agent-overview-tracking--docs).',
   },
   translations: {
     table: { type: { summary: 'Translations' } },
