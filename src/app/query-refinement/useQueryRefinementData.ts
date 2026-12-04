@@ -3,10 +3,10 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
 import type {
+  IAgentError,
   IListingChange,
   IListingPageContext,
   IProduct,
-  IQueryRefinementError,
   IQueryRefinementProps,
   IRefinementChoice,
   QueryRefinementStatus,
@@ -14,8 +14,14 @@ import type {
 import toProduct from '@src/utils/toProduct';
 
 import { resolveIdentity } from '../shared/services/agentIdentity';
-import { AgentInsightsRequestError } from '../shared/services/agentInsightsClient';
 import type { AgentInsightsEvent } from '../shared/services/agentInsightsTypes';
+import {
+  idleTimer,
+  isAbort,
+  notify,
+  TIMEOUT_ERROR,
+  toAgentError,
+} from '../shared/services/agentRequest';
 
 import {
   applyChoice,
@@ -26,8 +32,7 @@ import {
   streamQueryRefinement,
 } from './queryRefinementClient';
 
-/** A turn that sends no event for this long has failed, as a timeout. */
-export const IDLE_TIMEOUT_MS = 30_000;
+const COMPONENT = 'CioQueryRefinement';
 
 /** One refinement request. */
 interface Turn {
@@ -70,7 +75,7 @@ export interface UseQueryRefinementReturn {
   /** The conversation thread, once a turn has opened one. */
   threadId: string | null;
   /** Set when `status` is `error`. */
-  error: IQueryRefinementError | null;
+  error: IAgentError | null;
   /** Sends the shopper's words as the next refinement. Blank text is ignored. */
   refine: (text: string) => void;
   /** Applies a chip: replaces the filter with the same name, or adds it, with no shopper input. */
@@ -111,7 +116,7 @@ type Action =
         | { kind: 'kept' }
         | { kind: 'empty' };
     }
-  | { type: 'fail'; turnId: number; error: IQueryRefinementError };
+  | { type: 'fail'; turnId: number; error: IAgentError };
 
 const clearedTurnOutput = {
   message: '',
@@ -299,36 +304,6 @@ function reducer(state: State, action: Action): State {
   };
 }
 
-function toError(err: unknown): IQueryRefinementError {
-  if (err instanceof AgentInsightsRequestError) {
-    return {
-      status: err.status,
-      ...(err.code && { code: err.code }),
-      message: err.message,
-    };
-  }
-  return {
-    status: 0,
-    message: err instanceof Error ? err.message : String(err),
-  };
-}
-
-function isAbort(err: unknown): boolean {
-  return err instanceof Error && err.name === 'AbortError';
-}
-
-/**
- * Calls one of the site's callbacks. An exception in the site's code is logged, so it can't be
- * taken for a failed refinement.
- */
-function notify(callback: () => void): void {
-  try {
-    callback();
-  } catch (err) {
-    console.error('CioQueryRefinement: a callback threw', err);
-  }
-}
-
 /**
  * Runs Query Refinement on a product listing page. Pass the listing on screen as `pageContext`: the
  * hook sends it when the page opens and whenever it changes, sends the shopper's words through
@@ -366,15 +341,7 @@ export default function useQueryRefinementData(
     const callbacks = () => latest.current.props.callbacks;
 
     const controller = new AbortController();
-    let timedOut = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const restartTimer = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, IDLE_TIMEOUT_MS);
-    };
+    const timer = idleTimer(controller);
 
     const request = buildRequest({
       identity: sentIdentity,
@@ -384,24 +351,24 @@ export default function useQueryRefinementData(
       parentResultId: latest.current.props.parentResultId,
     });
 
-    const fail = (error: IQueryRefinementError) => {
+    const fail = (error: IAgentError) => {
       dispatch({ type: 'fail', turnId, error });
-      notify(() => callbacks()?.onError?.(error));
+      notify(COMPONENT, () => callbacks()?.onError?.(error));
     };
 
     async function run() {
       let refined: IListingPageContext | null = null;
       let productCount = 0;
-      let serverError: IQueryRefinementError | null = null;
+      let serverError: IAgentError | null = null;
 
-      restartTimer();
+      timer.restart();
       for await (const event of streamQueryRefinement(
         request,
         controller.signal,
-        restartTimer
+        timer.restart
       )) {
         if (controller.signal.aborted) return;
-        restartTimer();
+        timer.restart();
         dispatch({ type: 'event', turnId, event });
         if (event.type === 'item_results' && !refined) {
           refined = event.listing?.pageContext ?? null;
@@ -412,7 +379,9 @@ export default function useQueryRefinementData(
           break;
         }
       }
-      clearTimeout(timer);
+      timer.clear();
+      // A timeout can end the stream without an error: it still failed.
+      if (timer.timedOut()) throw new Error(TIMEOUT_ERROR.message);
       if (controller.signal.aborted) return;
 
       // A failure mid-stream drops the whole turn, results included: the shopper keeps their listing.
@@ -436,7 +405,7 @@ export default function useQueryRefinementData(
           outcome: { kind: 'changed', pageContext: next },
         });
         const change = diffListings(base, next);
-        notify(() => callbacks()?.onListingChange?.(next, change));
+        notify(COMPONENT, () => callbacks()?.onListingChange?.(next, change));
       } else {
         dispatch({
           type: 'finish',
@@ -447,21 +416,17 @@ export default function useQueryRefinementData(
     }
 
     run().catch((err: unknown) => {
-      clearTimeout(timer);
-      if (timedOut) {
-        fail({
-          status: 0,
-          code: 'timeout',
-          message: `No response from the agent in ${IDLE_TIMEOUT_MS / 1000} seconds`,
-        });
+      timer.clear();
+      if (timer.timedOut()) {
+        fail(TIMEOUT_ERROR);
         return;
       }
       if (controller.signal.aborted || isAbort(err)) return;
-      fail(toError(err));
+      fail(toAgentError(err));
     });
 
     return () => {
-      clearTimeout(timer);
+      timer.clear();
       controller.abort();
     };
   }, [turn]);

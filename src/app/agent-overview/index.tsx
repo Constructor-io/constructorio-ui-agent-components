@@ -1,14 +1,14 @@
 import type {
-  AgentOverviewStatus,
   IAgentOverviewProps,
   IAgentOverviewSection,
   IProduct,
-  Translations,
-} from '../../types';
-import buildThemeStyles from '../../utils/theme';
-import translate, { translateLabel } from '../../utils/translate';
+} from '@src/types';
+import buildThemeStyles from '@src/utils/theme';
+import translate, { translateLabel } from '@src/utils/translate';
+
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
 import Skeleton from '../shared/components/Skeleton/Skeleton';
+import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
 import useAgentOverview from './useAgentOverview';
 
@@ -16,20 +16,15 @@ import '../../styles.css';
 import './index.css';
 
 /**
- * What the status message announces. It sits outside the busy card, since aria-busy silences
- * announcements from its own region.
+ * The row heading of a single-category overview. Sets the API sent as one product are categories
+ * of a multi-category overview, each labelled on its card. A first set sent with several products
+ * is a single-category overview, headed by its title.
  */
-function describeStatus(
-  status: AgentOverviewStatus,
-  translations?: Translations
-): string {
-  if (status === 'loading' || status === 'streaming') {
-    return translateLabel('CioAgentOverview.status.loading', translations);
-  }
-  if (status === 'done') {
-    return translateLabel('CioAgentOverview.status.done', translations);
-  }
-  return '';
+function headingOf(sections: IAgentOverviewSection[]): string {
+  const [first] = sections;
+  return first && !first.products.some((product) => product.label)
+    ? first.title
+    : '';
 }
 
 /**
@@ -41,7 +36,7 @@ function describeStatus(
  * @example
  * ```tsx
  * <CioAgentOverview
- *   cioJsClient={cioJsClient}
+ *   apiKey="YOUR_API_KEY"
  *   pageContext={{ page_type: 'plp', search_term: query, filters }}
  * />
  * ```
@@ -65,23 +60,21 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
     translations?.['CioAgentOverview.badge'] ??
     displayName ??
     translate('CioAgentOverview.badge');
-  // Sets the API sent as one product are categories of a multi-category overview, each labelled
-  // on its card. A first set sent with several products is a single-category overview, headed by
-  // its title.
-  const heading =
-    sections[0] && !sections[0].products.some((product) => product.label)
-      ? sections[0].title
-      : '';
-  const statusMessage = describeStatus(status, translations);
+  const heading = headingOf(sections);
+  // The control arm of an A/B test sees the page without Agent Overview.
+  if (props.abTest?.isControl) return null;
 
   return (
     <div
       className="cio-agent-overview-root"
       style={buildThemeStyles(props.theme)}
     >
-      <div role="status" className="cio-agent-overview-visually-hidden">
-        {statusMessage}
-      </div>
+      <StatusMessage
+        component="CioAgentOverview"
+        status={status}
+        className="cio-agent-overview-visually-hidden"
+        translations={translations}
+      />
       {isOpen && (
         <div
           className="cio-agent-overview-section cio-agent-overview-card"

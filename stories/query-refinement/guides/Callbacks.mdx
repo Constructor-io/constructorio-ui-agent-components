@@ -6,7 +6,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 ```jsx
 <CioQueryRefinement
-  cioJsClient={cioJsClient}
+  apiKey="YOUR_API_KEY"
   pageContext={pageContext}
   callbacks={{
     onListingChange: (next, { added, removed }) => runSearch(next),
@@ -19,14 +19,10 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 <Markdown>
   {`
-| Callback | Signature | Fires when |
-|---|---|---|
-| \`onListingChange\` | \`(pageContext, { added, removed })\` | A refinement changed the listing. Run your search or browse call with \`pageContext\` and pass it back as the \`pageContext\` prop. A changed filter value is in both \`added\` and \`removed\`. Not called when nothing matched or the refinement failed: the shopper keeps the listing they had |
-| \`onError\` | \`(error)\` | A refinement fails: any status but 200, a \`server_error\` while it streams, or no event for 30 seconds. With \`{ status, code, message }\`; \`status\` is 0 when there was no response. The summary and chips are hidden and the listing stays as it was |
-| \`formatFilter\` | \`(filter) => string\` | Each active filter renders its label. Default: its values joined with commas, or \`min–max\` for a range. Filter values are the catalog's, so map them to display names here |
+| Callback | Called |
+|---|---|
+| \`onListingChange(pageContext, { added, removed })\` | When a refinement changed the listing. Run your search or browse call with \`pageContext\` and pass it back as the \`pageContext\` prop. A changed filter value is in both \`added\` and \`removed\`. Not called when nothing matched or the refinement failed: the shopper keeps the listing they had |
+| \`onError(error)\` | When a refinement fails: any status but 200, a \`server_error\` while it streams, or no event for 30 seconds. With \`{ status, code, message }\`; \`status\` is 0 when there was no response. The summary and chips are hidden and the listing stays as it was |
+| \`formatFilter(filter)\` | For each active filter's label. Default: its values joined with commas, or \`min–max\` for a range. Filter values are the catalog's, such as \`facet_color: ["white"]\`, so map them to display names here |
 `}
 </Markdown>
-
-## Tracking
-
-See [Tracking](?path=/docs/query-refinement-tracking--docs).

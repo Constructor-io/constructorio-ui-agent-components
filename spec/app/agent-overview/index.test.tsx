@@ -60,6 +60,20 @@ describe('CioAgentOverview', () => {
     mockedStream.mockReset();
   });
 
+  it('should render nothing and send nothing for the control arm of an A/B test', () => {
+    const { container } = renderOverview({ abTest: { isControl: true } });
+    expect(container).toBeEmptyDOMElement();
+    expect(mockedStream).not.toHaveBeenCalled();
+  });
+
+  it('should keep its status message hidden without the stylesheet', () => {
+    mockedStream.mockReturnValue(controlledStream().stream);
+    renderOverview();
+    const status = screen.getByRole('status');
+    expect(status.style.position).toBe('absolute');
+    expect(status.style.overflow).toBe('hidden');
+  });
+
   it('should show the skeleton while loading', () => {
     mockedStream.mockReturnValue(controlledStream().stream);
     const { container } = renderOverview();

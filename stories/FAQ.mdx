@@ -30,17 +30,25 @@ That's expected for many searches:
 
 If no search ever shows one, check that you pass a key and `pageContext.search_term` (or, with promises, the response's `agentic_promises`, not the whole response), and see the next question.
 
+## Agent Overview: checking it works
+
+Search a descriptive query, such as "gift for my dad who loves grilling". In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results. A keyword search such as a brand answers 422 and renders nothing.
+
 ## Agent Overview: requests return errors
 
 AI Overview must be turned on for your index. A 400 from `agent_insights/search`, or no `agentic_promises` even for descriptive searches when you use promises, means it isn't. Contact your Constructor Integration Engineer.
 
 ## Agent Overview: A/B testing
 
-Not supported yet. An A/B test compares views and clicks, and Agent Overview doesn't [send behavioral events](?path=/docs/agent-overview-callbacks--docs#tracking) yet.
+Not ready yet. An A/B test compares views and clicks, and Agent Overview doesn't [send behavioral events](?path=/docs/agent-overview-tracking--docs) yet. See [A/B Testing](?path=/docs/agent-overview-ab-testing--docs).
 
 ## Agent Overview: it keeps reloading
 
 A new search term or filter in `pageContext` starts a new request; a new but equal object doesn't. With promises, a new `callback_url` or `body` starts one. Each search response has its own `callback_url`, so pass the response for the search on screen, not one fetched again on every render.
+
+## Query Refinement: checking it works
+
+Search for something, then type "under 100" in the refine box. In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters.
 
 ## Query Refinement: every refinement fails with a 400
 

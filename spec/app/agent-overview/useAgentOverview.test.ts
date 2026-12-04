@@ -71,7 +71,8 @@ describe('useAgentOverview', () => {
     expect(result.current.status).toBe('loading');
     expect(mockedStream).toHaveBeenCalledWith(
       factories.aiOverviewPromise(),
-      expect.any(AbortSignal)
+      expect.any(AbortSignal),
+      expect.any(Function)
     );
 
     act(() => controlled.push(start));
@@ -212,6 +213,86 @@ describe('useAgentOverview', () => {
     expect(result.current.error).toEqual(error);
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(error);
+  });
+
+  describe('when the agent goes quiet', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** A stream that yields `events`, then waits until aborted and rejects, as fetch does. */
+    const stalled =
+      (...events: Parameters<typeof streamOf>) =>
+      (_request: unknown, signal?: AbortSignal) =>
+        (async function* () {
+          yield* streamOf(...events);
+          await new Promise((_, reject) =>
+            signal?.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError'))
+            )
+          );
+        })();
+
+    it('should time out after 30 seconds without an event', async () => {
+      vi.useFakeTimers();
+      mockedStream.mockImplementation(stalled());
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useAgentOverview(build({ callbacks: { onError } }))
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+
+      expect(result.current.status).toBe('error');
+      expect(mockedStream.mock.calls[0][1]!.aborted).toBe(true);
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 0, code: 'timeout' })
+      );
+    });
+
+    it('should keep the products already shown when it times out', async () => {
+      vi.useFakeTimers();
+      mockedStream.mockImplementation(
+        stalled(start, itemResults('A', 's1', ['a']))
+      );
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useAgentOverview(build({ callbacks: { onError } }))
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+
+      expect(result.current.status).toBe('done');
+      expect(result.current.sections).toHaveLength(1);
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it('should not time out while keep-alive comments arrive', async () => {
+      vi.useFakeTimers();
+      let activity: (() => void) | undefined;
+      mockedStream.mockImplementation((request, signal, onActivity) => {
+        activity = onActivity;
+        return stalled()(request, signal);
+      });
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useAgentOverview(build({ callbacks: { onError } }))
+      );
+
+      for (let i = 0; i < 3; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(20_000);
+        });
+        act(() => activity?.());
+      }
+
+      expect(result.current.status).toBe('loading');
+      expect(onError).not.toHaveBeenCalled();
+    });
   });
 
   it('should be error with status 0 for a network failure', async () => {
@@ -547,7 +628,8 @@ describe('useAgentOverview', () => {
       rerender(direct({ agenticPromises: [factories.aiOverviewPromise()] }));
       expect(mockedStream).toHaveBeenCalledWith(
         factories.aiOverviewPromise(),
-        expect.any(AbortSignal)
+        expect.any(AbortSignal),
+        expect.any(Function)
       );
     });
   });

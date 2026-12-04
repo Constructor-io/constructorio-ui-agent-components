@@ -102,7 +102,7 @@ export interface IAgentOverviewCallbacks {
    * Called when the overview fails: any other status but 200, or a `server_error` while it streams.
    * Nothing is shown to the shopper.
    */
-  onError?: (error: IAgentOverviewError) => void;
+  onError?: (error: IAgentError) => void;
 }
 
 /**
@@ -140,22 +140,26 @@ export interface IAgentOverviewSection {
   products: IProduct[];
 }
 
-/** Why an overview request failed. */
-export interface IAgentOverviewError {
-  /** The HTTP status, or 0 when the request never got a response. */
+/** Why an agent request failed. */
+export interface IAgentError {
+  /** The HTTP status, or 0 when there was no response (a network failure or a timeout). */
   status: number;
-  /** The API's error code, such as `rate_limit_exceeded`, when it sent one. */
+  /** The API's error code, such as `rate_limit_exceeded`, or `timeout`. */
   code?: string;
   message: string;
 }
 
 /**
- * Where an overview request is: `idle` without an AI Overview promise, `loading` until the stream
- * opens, `streaming` while it arrives, then `done`, `no-overview` (the agent turned it down) or
- * `error`.
+ * Where an agent request is: `idle` before one is sent, `loading` until the stream opens,
+ * `streaming` while it arrives, then `done` or `error`.
  */
-export type AgentOverviewStatus =
-  'idle' | 'loading' | 'streaming' | 'done' | 'no-overview' | 'error';
+export type AgentStatus = 'idle' | 'loading' | 'streaming' | 'done' | 'error';
+
+/**
+ * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent turned the
+ * search down.
+ */
+export type AgentOverviewStatus = AgentStatus | 'no-overview';
 
 /**
  * How a component reaches Constructor, the same for every component: the Constructor client your

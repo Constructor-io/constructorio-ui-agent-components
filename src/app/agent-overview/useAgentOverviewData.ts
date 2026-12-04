@@ -4,7 +4,7 @@ import type ConstructorIOClient from '@constructor-io/constructorio-client-javas
 
 import type {
   AgentOverviewStatus,
-  IAgentOverviewError,
+  IAgentError,
   IAgentOverviewProps,
   IAgentOverviewSection,
   IProduct,
@@ -17,6 +17,13 @@ import type {
   AgentInsightsEvent,
   AgentInsightsRequest,
 } from '../shared/services/agentInsightsTypes';
+import {
+  idleTimer,
+  isAbort,
+  notify,
+  TIMEOUT_ERROR,
+  toAgentError,
+} from '../shared/services/agentRequest';
 
 import {
   buildOverviewRequest,
@@ -36,10 +43,12 @@ export interface UseAgentOverviewReturn {
   /** The conversation thread the overview opened, when it opened one. */
   threadId: string | null;
   /** Set when `status` is `error`. */
-  error: IAgentOverviewError | null;
+  error: IAgentError | null;
   /** The label search gave the overview (`pod.display_name`, e.g. "AI Overview"), when it sent a promise. */
   displayName: string | null;
 }
+
+const COMPONENT = 'CioAgentOverview';
 
 /** useLayoutEffect in the browser; on the server, where it warns, useEffect (which doesn't run). */
 const useIsomorphicLayoutEffect =
@@ -111,20 +120,6 @@ function requestKey(sent: AgentInsightsRequest | null): string {
   return sent ? `${sent.callback_url}\n${JSON.stringify(sent.body)}` : '';
 }
 
-function toError(err: unknown): IAgentOverviewError {
-  if (err instanceof AgentInsightsRequestError) {
-    return {
-      status: err.status,
-      ...(err.code && { code: err.code }),
-      message: err.message,
-    };
-  }
-  return {
-    status: 0,
-    message: err instanceof Error ? err.message : String(err),
-  };
-}
-
 /** A product set from one `item_results` event, or null when none of its products can be shown. */
 function toSection(
   event: Extract<AgentInsightsEvent, { type: 'item_results' }>
@@ -145,22 +140,6 @@ function toSection(
     ...(event.searchResultId && { searchResultId: event.searchResultId }),
     products: labelled,
   };
-}
-
-function isAbort(err: unknown): boolean {
-  return err instanceof Error && err.name === 'AbortError';
-}
-
-/**
- * Calls one of the site's callbacks. An exception in the site's code is logged, so it can't be
- * taken for a failed request.
- */
-function notify(callback: () => void): void {
-  try {
-    callback();
-  } catch (err) {
-    console.error('CioAgentOverview: a callback threw', err);
-  }
 }
 
 /**
@@ -207,8 +186,11 @@ export default function useAgentOverviewData(
     const sent: AgentInsightsRequest = request.sent;
 
     const controller = new AbortController();
+    const timer = idleTimer(controller);
+    // Set when a new search or unmount replaces the request; a timeout aborts it but keeps it current.
+    let replaced = false;
     const isCurrent = () =>
-      !controller.signal.aborted && committedKeyRef.current === request.key;
+      !replaced && committedKeyRef.current === request.key;
     // An update already queued when a new search resets the state is dropped, not applied to it.
     const update = (patch: Partial<UseAgentOverviewReturn>) => {
       if (!isCurrent()) return;
@@ -222,10 +204,16 @@ export default function useAgentOverviewData(
 
     async function run() {
       const messages: string[] = [];
-      let serverError: IAgentOverviewError | null = null;
+      let serverError: IAgentError | null = null;
 
-      for await (const event of streamAgentOverview(sent, controller.signal)) {
+      timer.restart();
+      for await (const event of streamAgentOverview(
+        sent,
+        controller.signal,
+        timer.restart
+      )) {
         if (!isCurrent()) return;
+        timer.restart();
         if (event.type === 'start') {
           update({
             status: 'streaming',
@@ -247,22 +235,26 @@ export default function useAgentOverviewData(
           break;
         }
       }
+      timer.clear();
+      // A timeout can end the stream without an error: it still failed.
+      if (timer.timedOut()) throw new Error(TIMEOUT_ERROR.message);
 
       if (!isCurrent()) return;
       // The agent failing mid-stream hides the overview, products and all, as the guide says.
       if (serverError) {
         update({ status: 'error', error: serverError });
-        notify(() => callbacksRef.current?.onError?.(serverError));
+        notify(COMPONENT, () => callbacksRef.current?.onError?.(serverError));
       } else if (sections.length > 0) {
         update({ status: 'done' });
       } else {
         update({ status: 'no-overview' });
-        notify(() => callbacksRef.current?.onNoOverview?.());
+        notify(COMPONENT, () => callbacksRef.current?.onNoOverview?.());
       }
     }
 
     run().catch((err: unknown) => {
-      if (!isCurrent() || isAbort(err)) return;
+      timer.clear();
+      if (!isCurrent() || (isAbort(err) && !timer.timedOut())) return;
       // The connection dropped after products were shown: keep them. Unlike a server_error, the
       // agent didn't say the overview failed.
       if (sections.length > 0) {
@@ -274,15 +266,19 @@ export default function useAgentOverviewData(
         NO_OVERVIEW_STATUSES.has(err.status)
       ) {
         update({ status: 'no-overview' });
-        notify(() => callbacksRef.current?.onNoOverview?.());
+        notify(COMPONENT, () => callbacksRef.current?.onNoOverview?.());
         return;
       }
-      const error = toError(err);
+      const error = timer.timedOut() ? TIMEOUT_ERROR : toAgentError(err);
       update({ status: 'error', error });
-      notify(() => callbacksRef.current?.onError?.(error));
+      notify(COMPONENT, () => callbacksRef.current?.onError?.(error));
     });
 
-    return () => controller.abort();
+    return () => {
+      replaced = true;
+      timer.clear();
+      controller.abort();
+    };
   }, [request]);
 
   const { key: _stateKey, ...overview } = state;

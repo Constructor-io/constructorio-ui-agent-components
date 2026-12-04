@@ -3,7 +3,8 @@ import type {
   IListingChange,
   IListingPageContext,
   IRefinementChoice,
-} from '../../types';
+} from '@src/types';
+
 import {
   type AgentIdentity,
   identityParams,

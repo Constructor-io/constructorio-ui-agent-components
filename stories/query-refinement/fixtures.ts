@@ -163,12 +163,7 @@ export function installDemoAgent(): void {
 }
 
 export const argTypes: Partial<ArgTypes<DemoArgs>> = {
-  cioJsClient: {
-    control: false,
-    table: { type: { summary: 'ConstructorIOClient' } },
-    description:
-      'The Constructor client your site searches with. See the [Integration Guide](?path=/docs/query-refinement-integration-guide--docs).',
-  },
+  cioJsClient: { control: false },
   theme: {
     description:
       'CSS custom property overrides. See [Customization](?path=/docs/query-refinement-customization--docs#theming).',
@@ -176,7 +171,7 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
   callbacks: {
     control: false,
     description:
-      '`onListingChange`, `onError` and `formatFilter`. See the [Integration Guide](?path=/docs/query-refinement-integration-guide--docs).',
+      'See [Callbacks](?path=/docs/query-refinement-callbacks--docs).',
   },
   abTest: {
     description:

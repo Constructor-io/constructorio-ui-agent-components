@@ -4,8 +4,20 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # Tracking
 
-> **Pending update.** Agent Overview doesn't send Constructor behavioral events yet. This page will list them once it does.
+> **Pending update.** Agent Overview doesn't send Constructor's behavioral events yet. This page will list them once it does.
 
-It already takes `trackingConfigs`, as Agent Recommendations does, so nothing changes in your code when events arrive. `trackingConfigs={{ enabled: false }}` will turn them off when something else on the page already tracks the overview.
+The overview already takes `trackingConfigs`, as Agent Recommendations does, so nothing changes in your code when events arrive. Until then, send your own events from [Callbacks](?path=/docs/agent-overview-callbacks--docs), such as `onProductClick`.
 
-Until then, send your own events from [Callbacks](?path=/docs/agent-overview-callbacks--docs), such as `onProductClick`.
+If something else on the page will already track the overview, turn the overview's own tracking off so each view and click is recorded once:
+
+```jsx
+<CioAgentOverview
+  apiKey="YOUR_API_KEY"
+  pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
+  trackingConfigs={{ enabled: false }}
+/>
+```
+
+## A/B tests
+
+See [A/B Testing](?path=/docs/agent-overview-ab-testing--docs) for the test cells and the control arm.

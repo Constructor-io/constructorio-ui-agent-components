@@ -61,7 +61,8 @@ export function buildOverviewRequest(args: {
 /** Streams an AI Overview: a promise search sent, as it is, or a request the component built. */
 export function streamAgentOverview(
   request: AgentInsightsRequest,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onActivity?: () => void
 ): AsyncGenerator<AgentInsightsEvent> {
-  return streamAgentInsights(request, { signal });
+  return streamAgentInsights(request, { signal, onActivity });
 }
