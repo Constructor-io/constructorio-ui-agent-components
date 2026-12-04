@@ -1,4 +1,8 @@
-import type { CioAgentOverviewTheme, Translations } from './index';
+import type {
+  CioAgentOverviewTheme,
+  IAgentIdentityProps,
+  Translations,
+} from './index';
 
 /**
  * One filter, as `page_context.filters` and the API's listing carry it. A filter with no
@@ -81,20 +85,7 @@ export interface IQueryRefinementCallbacks {
 }
 
 /** Props for the CioQueryRefinement component. */
-export interface IQueryRefinementProps {
-  /**
-   * The Constructor client your site searches with. Its index key, shopper identity, segments and
-   * test cells are sent with every refinement. Takes precedence over `apiKey`.
-   */
-  cioJsClient?: unknown;
-  /** Your index key, when you don't pass `cioJsClient`. Send `clientId` and `sessionId` with it. */
-  apiKey?: string;
-  /** The shopper's client id (`i`), when you don't pass `cioJsClient`. */
-  clientId?: string;
-  /** The shopper's session id (`s`), when you don't pass `cioJsClient`. */
-  sessionId?: number;
-  /** The logged-in shopper's id (`ui`), when you don't pass `cioJsClient`. */
-  userId?: string;
+export interface IQueryRefinementProps extends IAgentIdentityProps {
   /**
    * The listing on screen. Pass the `pageContext` that `callbacks.onListingChange` reports back here
    * after your search runs. Any other new value (the page opening, a filter changed by hand, a new

@@ -35,7 +35,8 @@ The component fills its container's width:
 
 ```jsx
 <CioAgentOverview
-  agenticPromises={…}
+  cioJsClient={cioJsClient}
+  pageContext={pageContext}
   theme={{
     fontFamily: 'Inter, sans-serif',
     primaryColor: '#1a1a1a',
@@ -73,7 +74,8 @@ The component fills its container's width:
 
 ```jsx
 <CioAgentOverview
-  agenticPromises={…}
+  cioJsClient={cioJsClient}
+  pageContext={pageContext}
   translations={{ 'CioAgentOverview.badge': 'Resumen de IA' }}
 />
 ```
@@ -82,7 +84,7 @@ The component fills its container's width:
   {`
 | Key | Default |
 |---|---|
-| \`CioAgentOverview.badge\` | The promise's \`pod.display_name\` ("AI Overview") |
+| \`CioAgentOverview.badge\` | AI Overview, or the promise's \`pod.display_name\` when you pass \`agenticPromises\` |
 | \`CioAgentOverview.skeleton.thinking\` | Thinking |
 | \`CioAgentOverview.carousel.previous\` | Show previous items |
 | \`CioAgentOverview.carousel.next\` | Show next items |

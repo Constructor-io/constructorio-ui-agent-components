@@ -6,7 +6,8 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 ```jsx
 <CioAgentOverview
-  agenticPromises={searchResponse.response.agentic_promises}
+  cioJsClient={cioJsClient}
+  pageContext={pageContext}
   callbacks={{
     onProductClick: (event, product, section) =>
       myAnalytics.track('product_click', {
@@ -26,7 +27,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 |---|---|---|
 | \`onProductClick\` | \`(event, product, section)\` | A product card is clicked, with the product set it came from. The card is a link: call \`event.preventDefault()\` to navigate yourself |
 | \`getProductUrl\` | \`(product) => string\` | Each product card renders its link. Default \`product.url\` |
-| \`onNoOverview\` | \`()\` | Search promised an overview and the agent turned it down, or the stream ended with no products to show. Not for a search without a promise, which makes no request |
+| \`onNoOverview\` | \`()\` | The agent turned the search down (a keyword search such as a brand), or the stream ended with no products to show. Not for a search that makes no request: no key, no search term, or no promise when you pass \`agenticPromises\` |
 | \`onError\` | \`(error)\` | The overview fails, with \`{ status, code, message }\`. \`status\` is 0 when there was no response |
 `}
 </Markdown>

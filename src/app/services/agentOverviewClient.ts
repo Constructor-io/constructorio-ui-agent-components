@@ -1,7 +1,11 @@
-import type { IAgenticPromise } from '@src/types';
+import type { IAgenticPromise, IListingPageContext } from '@src/types';
 
+import { type AgentIdentity, identityParams, modeUrl } from './agentIdentity';
 import { streamAgentInsights } from './agentInsightsClient';
-import type { AgentInsightsEvent } from './agentInsightsTypes';
+import type {
+  AgentInsightsEvent,
+  AgentInsightsRequest,
+} from './agentInsightsTypes';
 
 /** The pod id of the AI Overview's promise in a search response. */
 export const AI_OVERVIEW_POD_ID = 'search_ai_overview';
@@ -28,10 +32,32 @@ export function findAiOverviewPromise(
   return (found as IAgenticPromise | undefined) ?? null;
 }
 
-/** Streams the AI Overview that search promised, sending the promise as it is. */
+/**
+ * The overview request for a search, as search writes it into its promise: the search term as
+ * `shopper_input`, and the listing as `page_context`. Null without a search term, which a browse
+ * page has.
+ */
+export function buildOverviewRequest(args: {
+  identity: AgentIdentity;
+  pageContext: IListingPageContext;
+  parentResultId?: string;
+}): AgentInsightsRequest | null {
+  const { identity, pageContext, parentResultId } = args;
+  const searchTerm = pageContext.search_term?.trim();
+  if (!searchTerm) return null;
+  const params = identityParams(identity, 'agent-overview');
+  if (parentResultId) params.set('parent_result_id', parentResultId);
+  return {
+    callback_url: modeUrl(identity, 'search', params),
+    method: 'POST',
+    body: { shopper_input: searchTerm, page_context: pageContext },
+  };
+}
+
+/** Streams an AI Overview: a promise search sent, as it is, or a request the component built. */
 export function streamAgentOverview(
-  promise: IAgenticPromise,
+  request: AgentInsightsRequest,
   signal?: AbortSignal
 ): AsyncGenerator<AgentInsightsEvent> {
-  return streamAgentInsights(promise, { signal });
+  return streamAgentInsights(request, { signal });
 }

@@ -11,6 +11,7 @@ import type {
 } from '@src/types';
 import toProduct from '@src/utils/toProduct';
 
+import { resolveIdentity } from '../services/agentIdentity';
 import { AgentInsightsRequestError } from '../services/agentInsightsClient';
 import type { AgentInsightsEvent } from '../services/agentInsightsTypes';
 import {
@@ -18,7 +19,6 @@ import {
   buildRequest,
   diffListings,
   listingKey,
-  resolveIdentity,
   sameScope,
   streamQueryRefinement,
 } from '../services/queryRefinementClient';

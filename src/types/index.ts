@@ -3,6 +3,8 @@ import type ConstructorIOClient from '@constructor-io/constructorio-client-javas
 
 import type { AgentInsightsPromise } from '../app/services/agentInsightsTypes';
 
+import type { IListingPageContext } from './queryRefinement';
+
 /**
  * One entry of a Constructor search response's `agentic_promises`, passed as it came. The overview
  * uses the one whose `pod.id` is `search_ai_overview`.
@@ -155,12 +157,41 @@ export interface IAgentOverviewError {
 export type AgentOverviewStatus =
   'idle' | 'loading' | 'streaming' | 'done' | 'no-overview' | 'error';
 
-/** Props for the CioAgentOverview component. */
-export interface IAgentOverviewProps {
+/**
+ * Who is asking: the key and the shopper identity. Pass the Constructor client your site searches
+ * with, or the key and identity yourself.
+ */
+export interface IAgentIdentityProps {
   /**
-   * `response.agentic_promises` from the Constructor search response for the page's search, as it
-   * came. The overview sends the promise for `search_ai_overview`; without one, nothing renders and
-   * no request is made. A new search response starts a new overview.
+   * The Constructor client your site searches with. Its index key, shopper identity, segments and
+   * test cells are sent with every request. Takes precedence over `apiKey`.
+   */
+  cioJsClient?: unknown;
+  /** Your index key, when you don't pass `cioJsClient`. Send `clientId` and `sessionId` with it. */
+  apiKey?: string;
+  /** The shopper's client id (`i`), when you don't pass `cioJsClient`. */
+  clientId?: string;
+  /** The shopper's session id (`s`), when you don't pass `cioJsClient`. */
+  sessionId?: number;
+  /** The logged-in shopper's id (`ui`), when you don't pass `cioJsClient`. */
+  userId?: string;
+}
+
+/** Props for the CioAgentOverview component. */
+export interface IAgentOverviewProps extends IAgentIdentityProps {
+  /**
+   * The search on screen: its `search_term` and active filters, as Query Refinement takes it. With
+   * `cioJsClient` or `apiKey`, the overview is requested for this search; a new search term or
+   * filter starts a new one. A listing without a search term gets no overview.
+   */
+  pageContext?: IListingPageContext | null;
+  /** The `result_id` of the search response the page came from. Analytics only. */
+  parentResultId?: string;
+  /**
+   * Instead of `pageContext`: `response.agentic_promises` from the Constructor search response for
+   * the page's search, as it came. The overview sends the promise for `search_ai_overview`; without
+   * one, nothing renders and no request is made. A new search response starts a new overview. When
+   * passed, even as `null` while search is loading, it is used in place of `pageContext`.
    */
   agenticPromises?: IAgenticPromise[] | null;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */

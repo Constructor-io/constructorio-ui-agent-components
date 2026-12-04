@@ -1,9 +1,9 @@
+import { resolveIdentity } from '@src/app/services/agentIdentity';
 import {
   applyChoice,
   buildRequest,
   diffListings,
   listingKey,
-  resolveIdentity,
   sameScope,
   toFilterList,
 } from '@src/app/services/queryRefinementClient';

@@ -11,11 +11,14 @@ import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components/
 
 CioAgentOverview.init({
   selector: '#agent-overview',
-  agenticPromises: searchResponse.response.agentic_promises,
+  apiKey: 'YOUR_API_KEY',
+  clientId: shopper.clientId,
+  sessionId: shopper.sessionId,
+  pageContext: { page_type: 'plp', search_term: searchTerm, filters },
 });
 // After the next search:
 CioAgentOverview.update('#agent-overview', {
-  agenticPromises: nextSearchResponse.response.agentic_promises,
+  pageContext: { page_type: 'plp', search_term: nextSearchTerm, filters },
 });
 CioAgentOverview.destroy('#agent-overview');
 ```

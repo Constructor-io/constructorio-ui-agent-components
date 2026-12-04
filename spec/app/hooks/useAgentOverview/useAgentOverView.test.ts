@@ -450,4 +450,93 @@ describe('useAgentOverview', () => {
     rerender(build({ callbacks: { onError: vi.fn() } }));
     expect(mockedStream).toHaveBeenCalledTimes(1);
   });
+
+  describe('with a key and pageContext instead of agenticPromises', () => {
+    const direct = (
+      overrides: Partial<IAgentOverviewProps> = {}
+    ): IAgentOverviewProps => ({
+      apiKey: 'k',
+      clientId: 'c1',
+      sessionId: 1,
+      pageContext: {
+        page_type: 'plp',
+        search_term: 'gift for dad',
+        filters: { color: ['Black'] },
+      },
+      ...overrides,
+    });
+
+    it('should request the overview for the search on screen', async () => {
+      mockedStream.mockReturnValue(
+        streamOf(start, itemResults('A', 's1', ['a']), end)
+      );
+      const { result } = renderHook(() => useAgentOverview(direct()));
+
+      await waitFor(() => expect(result.current.status).toBe('done'));
+      const [sent] = mockedStream.mock.calls[0];
+      const url = new URL(sent.callback_url);
+      expect(url.pathname).toBe('/v1/agent_insights/search');
+      expect(url.searchParams.get('key')).toBe('k');
+      expect(sent.body).toEqual({
+        shopper_input: 'gift for dad',
+        page_context: direct().pageContext,
+      });
+      expect(result.current.displayName).toBeNull();
+    });
+
+    it('should not refetch for an equal pageContext, but should for a new filter', () => {
+      mockedStream.mockImplementation(() => controlledStream().stream);
+      const { rerender } = renderHook((props) => useAgentOverview(props), {
+        initialProps: direct(),
+      });
+      rerender(direct());
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+
+      rerender(
+        direct({
+          pageContext: {
+            page_type: 'plp',
+            search_term: 'gift for dad',
+            filters: { color: ['Red'] },
+          },
+        })
+      );
+      expect(mockedStream).toHaveBeenCalledTimes(2);
+      expect(mockedStream.mock.calls[0][1]!.aborted).toBe(true);
+    });
+
+    it.each([
+      ['no key', direct({ apiKey: undefined })],
+      [
+        'a listing without a search term',
+        direct({
+          pageContext: {
+            page_type: 'plp',
+            browse_filter: { name: 'group_id', value: 'shoes' },
+          },
+        }),
+      ],
+      ['no pageContext', direct({ pageContext: null })],
+    ])('should stay idle and make no request with %s', (_, props) => {
+      const { result } = renderHook(() => useAgentOverview(props));
+      expect(result.current.status).toBe('idle');
+      expect(mockedStream).not.toHaveBeenCalled();
+    });
+
+    it("should use agenticPromises when passed, even while the site's search loads", () => {
+      mockedStream.mockImplementation(() => controlledStream().stream);
+      const { result, rerender } = renderHook(
+        (props) => useAgentOverview(props),
+        { initialProps: direct({ agenticPromises: null }) }
+      );
+      expect(result.current.status).toBe('idle');
+      expect(mockedStream).not.toHaveBeenCalled();
+
+      rerender(direct({ agenticPromises: [factories.aiOverviewPromise()] }));
+      expect(mockedStream).toHaveBeenCalledWith(
+        factories.aiOverviewPromise(),
+        expect.any(AbortSignal)
+      );
+    });
+  });
 });

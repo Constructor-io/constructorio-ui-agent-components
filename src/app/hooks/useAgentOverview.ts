@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type {
   AgentOverviewStatus,
-  IAgenticPromise,
   IAgentOverviewError,
   IAgentOverviewProps,
   IAgentOverviewSection,
@@ -10,9 +9,14 @@ import type {
 } from '@src/types';
 import toProduct from '@src/utils/toProduct';
 
+import { resolveIdentity } from '../services/agentIdentity';
 import { AgentInsightsRequestError } from '../services/agentInsightsClient';
-import type { AgentInsightsEvent } from '../services/agentInsightsTypes';
+import type {
+  AgentInsightsEvent,
+  AgentInsightsRequest,
+} from '../services/agentInsightsTypes';
 import {
+  buildOverviewRequest,
   findAiOverviewPromise,
   streamAgentOverview,
 } from '../services/agentOverviewClient';
@@ -42,32 +46,62 @@ const useIsomorphicLayoutEffect =
 type OverviewState = UseAgentOverviewReturn & { key: string };
 
 /**
- * The statuses with which the agent turns down a promised overview: 204 when it produced nothing,
- * 422 (`client_error`) when it finds the query unsuitable, e.g. a keyword search some indexes still
- * send a promise for.
+ * The statuses with which the agent turns down an overview: 204 when it produced nothing, 422
+ * (`client_error`) when its classifier finds the query better served by plain search, such as a
+ * brand.
  */
 const NO_OVERVIEW_STATUSES = new Set([204, 422]);
 
-function initialState(promise: IAgenticPromise | null): UseAgentOverviewReturn {
+/** What the overview sends, and the label search gave it when it came from a promise. */
+interface OverviewRequest {
+  sent: AgentInsightsRequest | null;
+  displayName: string | null;
+}
+
+/**
+ * The request for the props: the promise in `agenticPromises` when the site passes them, even as
+ * null while its search loads, so search keeps deciding which searches get an overview. Otherwise
+ * one built from the key and `pageContext`.
+ */
+function toRequest(props: IAgentOverviewProps): OverviewRequest {
+  if (props.agenticPromises !== undefined) {
+    // The JavaScript bundle has no types, so anything may arrive here.
+    const promise = findAiOverviewPromise(props.agenticPromises);
+    return {
+      sent: promise,
+      displayName: promise?.pod.display_name ?? null,
+    };
+  }
+  const identity = resolveIdentity(props);
+  const sent =
+    identity && props.pageContext
+      ? buildOverviewRequest({
+          identity,
+          pageContext: props.pageContext,
+          parentResultId: props.parentResultId,
+        })
+      : null;
+  return { sent, displayName: null };
+}
+
+function initialState(request: OverviewRequest): UseAgentOverviewReturn {
   return {
-    status: promise ? 'loading' : 'idle',
+    status: request.sent ? 'loading' : 'idle',
     message: '',
     sections: [],
     resultId: null,
     threadId: null,
     error: null,
-    displayName: promise?.pod.display_name ?? null,
+    displayName: request.displayName,
   };
 }
 
 /**
- * What a promise sends. A page re-rendering with new but equal promise objects keeps its overview;
- * a new search, or a filter on the same one, changes the URL or the body.
+ * What a request sends. A page re-rendering with new but equal props keeps its overview; a new
+ * search, or a filter on the same one, changes the URL or the body.
  */
-function requestKey(promise: IAgenticPromise | null): string {
-  return promise
-    ? `${promise.callback_url}\n${JSON.stringify(promise.body)}`
-    : '';
+function requestKey(sent: AgentInsightsRequest | null): string {
+  return sent ? `${sent.callback_url}\n${JSON.stringify(sent.body)}` : '';
 }
 
 function toError(err: unknown): IAgentOverviewError {
@@ -123,37 +157,29 @@ function notify(callback: () => void): void {
 }
 
 /**
- * Streams the AI Overview that a Constructor search response promised: it sends the
- * `search_ai_overview` promise from `agenticPromises` to its callback URL, then gives the overview
- * message and each product set as they arrive. A new search response aborts the previous request.
- *
- * @example
- * ```tsx
- * const { status, message, sections } = useAgentOverview({
- *   agenticPromises: searchResponse.response.agentic_promises,
- * });
- * ```
+ * Streams the AI Overview for the search on screen: for `pageContext` with the key and shopper
+ * identity, or the `search_ai_overview` promise in `agenticPromises`. Gives the overview message and
+ * each product set as they arrive. A new search aborts the previous request.
  */
 export default function useAgentOverview(
   props: IAgentOverviewProps
 ): UseAgentOverviewReturn {
   const { callbacks } = props;
-  // The JavaScript bundle has no types, so anything may arrive here.
-  const promise = findAiOverviewPromise(props.agenticPromises);
-  const key = requestKey(promise);
+  const next = toRequest(props);
+  const key = requestKey(next.sent);
 
   const [state, setState] = useState<OverviewState>(() => ({
-    ...initialState(promise),
+    ...initialState(next),
     key,
   }));
 
   // A new request starts from a clean state in the same render, so no frame shows the previous
-  // search's overview (React's "adjusting state when a prop changes"). The request keeps the
-  // promise it started with, so an equal promise on a re-render doesn't restart it.
-  const [request, setRequest] = useState({ key, promise });
+  // search's overview (React's "adjusting state when a prop changes"). The request keeps what it
+  // started with, so equal props on a re-render don't restart it.
+  const [request, setRequest] = useState({ key, sent: next.sent });
   if (request.key !== key) {
-    setRequest({ key, promise });
-    setState({ ...initialState(promise), key });
+    setRequest({ key, sent: next.sent });
+    setState({ ...initialState(next), key });
   }
 
   // The request on screen. Set as the new search commits, before the old request is aborted in the
@@ -169,8 +195,8 @@ export default function useAgentOverview(
   });
 
   useEffect(() => {
-    if (!request.promise) return undefined;
-    const sent: IAgenticPromise = request.promise;
+    if (!request.sent) return undefined;
+    const sent: AgentInsightsRequest = request.sent;
 
     const controller = new AbortController();
     const isCurrent = () =>
