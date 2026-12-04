@@ -72,6 +72,13 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
     control: false,
     description: 'See [Callbacks](?path=/docs/agent-overview-callbacks--docs).',
   },
+  abTest: {
+    description:
+      'See [A/B Testing](?path=/docs/agent-overview-ab-testing--docs).',
+  },
+  trackingConfigs: {
+    description: 'See [Tracking](?path=/docs/agent-overview-tracking--docs).',
+  },
   translations: {
     table: { type: { summary: 'Translations' } },
     description:

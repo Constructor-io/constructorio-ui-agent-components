@@ -1,7 +1,21 @@
 import version from '@src/version';
 
+/** The components that send requests and events, each with its own client tag (`c`). */
+const COMPONENT_TAGS = {
+  'agent-overview': `cio-ui-agent-components-agent-overview-${version}`,
+  'query-refinement': `cio-ui-agent-components-query-refinement-${version}`,
+  'agent-recommendations': `cio-ui-agent-recommendations-${version}`,
+} as const;
+
+export type AgentComponent = keyof typeof COMPONENT_TAGS;
+
+/** The client tag (`c`) on a component's requests, tracking events and its own Constructor client. */
+export function componentTag(component: AgentComponent): string {
+  return COMPONENT_TAGS[component];
+}
+
 /** The client tag (`c`) on this library's tracking events. */
-export const LIBRARY_TAG = `cio-ui-agent-recommendations-${version}`;
+export const LIBRARY_TAG = componentTag('agent-recommendations');
 
 type Options = Record<PropertyKey, unknown>;
 type Method = (...args: unknown[]) => unknown;

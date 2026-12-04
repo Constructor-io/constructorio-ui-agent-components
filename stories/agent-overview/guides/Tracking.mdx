@@ -6,4 +6,6 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **Pending update.** Agent Overview doesn't send Constructor behavioral events yet. This page will list them once it does.
 
+It already takes `trackingConfigs`, as Agent Recommendations does, so nothing changes in your code when events arrive. `trackingConfigs={{ enabled: false }}` will turn them off when something else on the page already tracks the overview.
+
 Until then, send your own events from [Callbacks](?path=/docs/agent-overview-callbacks--docs), such as `onProductClick`.

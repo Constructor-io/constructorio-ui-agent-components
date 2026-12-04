@@ -19,8 +19,6 @@ export const demoPageContext: IListingPageContext = {
 /** The demo's identity. The requests never leave the page: `installDemoAgent` answers them. */
 export const demoIdentity = {
   apiKey: 'key_demo',
-  clientId: 'storybook-demo',
-  sessionId: 1,
 };
 
 /** The stories' args: the component's props, without the ones the demo page owns. */
@@ -179,6 +177,13 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
     control: false,
     description:
       '`onListingChange`, `onError` and `formatFilter`. See the [Integration Guide](?path=/docs/query-refinement-integration-guide--docs).',
+  },
+  abTest: {
+    description:
+      'See [A/B Testing](?path=/docs/query-refinement-ab-testing--docs).',
+  },
+  trackingConfigs: {
+    description: 'See [Tracking](?path=/docs/query-refinement-tracking--docs).',
   },
   translations: {
     table: { type: { summary: 'Translations' } },

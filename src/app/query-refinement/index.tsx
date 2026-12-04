@@ -8,8 +8,9 @@ import type {
 } from '../../types';
 import buildThemeStyles from '../../utils/theme';
 import translate, { translateLabel } from '../../utils/translate';
-import useQueryRefinement from '../hooks/useQueryRefinement';
-import { filterKey, toFilterList } from '../services/queryRefinementClient';
+
+import { filterKey, toFilterList } from './queryRefinementClient';
+import useQueryRefinement from './useQueryRefinement';
 
 import '../../styles.css';
 import './index.css';
@@ -89,6 +90,9 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
     event.preventDefault();
     refine(text);
   };
+
+  // The control arm of an A/B test sees the page without Query Refinement.
+  if (props.abTest?.isControl) return null;
 
   return (
     <div

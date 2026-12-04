@@ -1,6 +1,6 @@
 import type {
   CioAgentOverviewTheme,
-  IAgentIdentityProps,
+  IAgentClientProps,
   Translations,
 } from './index';
 
@@ -85,7 +85,7 @@ export interface IQueryRefinementCallbacks {
 }
 
 /** Props for the CioQueryRefinement component. */
-export interface IQueryRefinementProps extends IAgentIdentityProps {
+export interface IQueryRefinementProps extends IAgentClientProps {
   /**
    * The listing on screen. Pass the `pageContext` that `callbacks.onListingChange` reports back here
    * after your search runs. Any other new value (the page opening, a filter changed by hand, a new

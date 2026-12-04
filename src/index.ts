@@ -1,7 +1,7 @@
-import CioAgentOverview from './app';
+import CioAgentOverview from './app/agent-overview';
 
+export { default as CioAgentRecommendations } from './app/agent-recommendations';
 export { default as CioQueryRefinement } from './app/query-refinement';
-export { default as CioAgentRecommendations } from './app/recommendations';
 
 // Types
 export * from './types';

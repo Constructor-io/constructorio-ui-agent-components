@@ -4,7 +4,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 # JavaScript Bundle
 
-`CioAgentOverview` for pages without React. It includes React and the styles.
+`CioAgentOverview` for pages without React. It includes React, the Constructor JS client and the styles.
 
 ```js
 import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components/constructorio-ui-agent-components-standalone';
@@ -12,8 +12,6 @@ import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components/
 CioAgentOverview.init({
   selector: '#agent-overview',
   apiKey: 'YOUR_API_KEY',
-  clientId: shopper.clientId,
-  sessionId: shopper.sessionId,
   pageContext: { page_type: 'plp', search_term: searchTerm, filters },
 });
 // After the next search:

@@ -1,6 +1,21 @@
+import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 import { Factory } from 'fishery';
 
 import type { IAgenticPromise, IAgentOverviewProps } from '../../src/types';
+
+/**
+ * The site's own Constructor client, as the components read it: only its options. A new object
+ * each call, as a site that builds its client on render would pass.
+ */
+export function hostClient(
+  options: Record<string, unknown> = {
+    apiKey: 'k',
+    clientId: 'c1',
+    sessionId: 3,
+  }
+): ConstructorIOClient {
+  return { options } as unknown as ConstructorIOClient;
+}
 
 /** An AI Overview promise as a Constructor search response carries it. */
 export function aiOverviewPromise(

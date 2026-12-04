@@ -25,7 +25,7 @@ import * as LayoutStories from '../examples/Layout.stories';
    />;
    ```
 
-   Ask your Integration Engineer to turn AI Overview on for your index key. `cioJsClient` is the Constructor client your site searches with: its key, client id, session id, user id, segments and test cells go with the request. Without a client, pass `apiKey`, `clientId` and `sessionId` (and `userId` for a logged-in shopper). Pass `parentResultId`, the `result_id` of the search response, to join the overview to its search in analytics.
+   Ask your Integration Engineer to turn AI Overview on for your index key. The overview sends the shopper's identity with the request. With only `apiKey` it creates its own Constructor JS client, which reads the shopper's ids in the browser. If your site already has a Constructor JS client, pass it as `cioJsClient` so the overview also sends its `userId`, segments and test cells. Pass `parentResultId`, the `result_id` of the search response, to join the overview to its search in analytics.
 
    Render your results as soon as search returns: the overview never holds them up. A new search term or filter aborts the overview still streaming, so an old overview never lands on new results. A page without a search term, such as a category page, gets no overview.
 

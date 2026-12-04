@@ -52,4 +52,4 @@ A `pageContext` with a new search term, category or filter value starts a refine
 
 ## Query Refinement: nothing is sent
 
-Without a key nothing is sent: pass `cioJsClient`, or `apiKey` with `clientId` and `sessionId`. A `null` `pageContext` sends nothing either.
+Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either, and neither does the control arm of an A/B test (`abTest.isControl`).

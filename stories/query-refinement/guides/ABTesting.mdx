@@ -4,8 +4,23 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # A/B Testing
 
-> **Pending update.** Query Refinement has no control arm yet. This page will describe it once it's available. To plan a test now, talk to your Integration Engineer.
+> **Pending update.** Query Refinement's control arm sends no tracking yet, so a test can't compare the arms. This page will describe it once it does. To plan a test now, talk to your Integration Engineer.
 
-What works today: when you pass `cioJsClient`, its test cells are sent as `ef-<testName>` on every refinement, so the agent sees the same cells as your search.
+Pass `abTest` as Agent Recommendations takes it:
+
+```jsx
+<CioQueryRefinement
+  apiKey="YOUR_API_KEY"
+  pageContext={pageContext}
+  callbacks={{ onListingChange: (next) => setPageContext(next) }}
+  abTest={{
+    isControl: shopperIsInControlArm,
+    testCells: { constructorio: window.cnstrc.testCell },
+  }}
+/>
+```
+
+- `abTest.testCells` is sent as `ef-<testName>` on every refinement. If you pass your own `cioJsClient`, set `testCells` on that client instead: its cells are sent, so the agent sees the same cells as your search, and the component logs a warning and ignores `abTest.testCells`.
+- `abTest.isControl: true` renders nothing and sends nothing.
 
 A test needs [tracking](?path=/docs/query-refinement-tracking--docs) live in production before it starts.

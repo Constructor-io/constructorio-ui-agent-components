@@ -1,9 +1,9 @@
+import CioAgentOverviewComponent from './app/agent-overview';
 import CioQueryRefinementComponent from './app/query-refinement';
 import createStandalone, {
   type Standalone,
   type StandaloneInitOptions,
 } from './app/standalone/createStandalone';
-import CioAgentOverviewComponent from './app';
 import type { IAgentOverviewProps, IQueryRefinementProps } from './types';
 
 import './styles.css';

@@ -8,8 +8,6 @@ function Demo({ search, ...props }: DemoArgs) {
   return (
     <CioAgentOverview
       apiKey={DEMO_API_KEY}
-      clientId="storybook-demo"
-      sessionId={1}
       {...props}
       pageContext={{ page_type: 'plp', search_term: search }}
     />

@@ -9,12 +9,7 @@ import CioQueryRefinement from '@src/app/query-refinement';
 describe('CioQueryRefinement: server', () => {
   it('renders the root and the refine box', () => {
     const view = renderToString(
-      <CioQueryRefinement
-        apiKey="k"
-        clientId="c1"
-        sessionId={1}
-        pageContext={sneakers}
-      />
+      <CioQueryRefinement apiKey="k" pageContext={sneakers} />
     );
     expect(view).toContain('cio-query-refinement-root');
     expect(view).toContain('cio-query-refinement-input');

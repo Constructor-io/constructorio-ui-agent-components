@@ -6,4 +6,6 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **Pending update.** Query Refinement doesn't send Constructor behavioral events yet. This page will list them once it does.
 
+It already takes `trackingConfigs`, as Agent Recommendations does, so nothing changes in your code when events arrive. `trackingConfigs={{ enabled: false }}` will turn them off when something else on the page already tracks refinements.
+
 Pass `parentResultId`, the `result_id` of the search or browse response the listing came from, so refinements join their page in analytics. Until events are sent, send your own from [Callbacks](?path=/docs/query-refinement-callbacks--docs), such as `onListingChange`.

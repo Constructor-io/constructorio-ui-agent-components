@@ -27,7 +27,7 @@ Agent Overview:
 import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components';
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-<CioAgentOverview apiKey='YOUR_API_KEY' clientId={clientId} sessionId={sessionId} pageContext={{ page_type: 'plp', search_term: searchTerm, filters }} />;
+<CioAgentOverview apiKey='YOUR_API_KEY' pageContext={{ page_type: 'plp', search_term: searchTerm, filters }} />;
 ```
 
 Agent Recommendations:
