@@ -1,4 +1,4 @@
-import type { CioAgentOverviewTheme, IProduct, Translations } from './index';
+import type { CioAgentOverviewTheme, Translations } from './index';
 
 /**
  * One filter, as `page_context.filters` and the API's listing carry it. A filter with no
@@ -80,7 +80,7 @@ export interface IQueryRefinementCallbacks {
   formatFilter?: (filter: IFilterExpression) => string;
 }
 
-/** Props for the CioQueryRefinement component and useQueryRefinement hook. */
+/** Props for the CioQueryRefinement component. */
 export interface IQueryRefinementProps {
   /**
    * The Constructor client your site searches with. Its index key, shopper identity, segments and
@@ -110,25 +110,4 @@ export interface IQueryRefinementProps {
   theme?: CioQueryRefinementTheme;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
-}
-
-/** What useQueryRefinement returns. */
-export interface UseQueryRefinementReturn {
-  status: QueryRefinementStatus;
-  /** The agent's summary of the results. Several messages are joined with a blank line. */
-  message: string;
-  /** The listing the last refinement produced, with the filters it changed. */
-  listing: (IListingChange & { pageContext: IListingPageContext }) | null;
-  /** The next refinements to offer, when the agent sent at least two. */
-  chips: { question: string; choices: IRefinementChoice[] } | null;
-  /** The first page of refined products, for sites that render them directly. */
-  results: IProduct[];
-  /** The conversation thread, once a turn has opened one. */
-  threadId: string | null;
-  /** Set when `status` is `error`. */
-  error: IQueryRefinementError | null;
-  /** Sends the shopper's words as the next refinement. Blank text is ignored. */
-  refine: (text: string) => void;
-  /** Applies a chip: replaces the filter with the same name, or adds it, with no shopper input. */
-  selectChip: (choice: IRefinementChoice) => void;
 }

@@ -68,14 +68,10 @@ Some searches render nothing. Use `callbacks.onNoOverview` to collapse space you
 
 ## 5. Match your site
 
-Restyle, theme or translate it.
+Restyle, theme or translate it. The component renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own.
 
 → [Customization](?path=/docs/agent-overview-customization--docs)
 
-## 6. Render your own markup
-
-→ [Custom UI](?path=/docs/agent-overview-custom-ui--docs)
-
-## 7. Check it works
+## 6. Check it works
 
 Search a descriptive query. In the network tab, filter on `agent_insights`: a `POST` to the promise's `callback_url` answers 200 with an event stream, and the overview appears above your results. A keyword search such as a brand makes no such request. For problems, see the [FAQ](?path=/docs/faq--docs). For every prop, see [CioAgentOverview](?path=/docs/agent-overview-components-utilities-cioagentoverview--docs).

@@ -10,9 +10,10 @@ import {
 } from '@spec/__tests__/controlledStream';
 import * as factories from '@spec/factory';
 
+import type { UseAgentOverviewReturn } from '@src/app/hooks/useAgentOverview';
 import useAgentOverview from '@src/app/hooks/useAgentOverview';
 import { streamAgentOverview } from '@src/app/services/agentOverviewClient';
-import type { IAgenticPromise, UseAgentOverviewReturn } from '@src/types';
+import type { IAgenticPromise } from '@src/types';
 
 vi.mock('@src/app/services/agentOverviewClient', async (importOriginal) => ({
   ...(await importOriginal<object>()),

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
 import type {
+  IListingChange,
   IListingPageContext,
   IProduct,
   IQueryRefinementError,
   IQueryRefinementProps,
   IRefinementChoice,
-  UseQueryRefinementReturn,
+  QueryRefinementStatus,
 } from '@src/types';
 import toProduct from '@src/utils/toProduct';
 
@@ -50,6 +51,27 @@ interface Turn {
    * is given could otherwise trade listings with the API forever.
    */
   fromSite: boolean;
+}
+
+/** What useQueryRefinement returns. */
+export interface UseQueryRefinementReturn {
+  status: QueryRefinementStatus;
+  /** The agent's summary of the results. Several messages are joined with a blank line. */
+  message: string;
+  /** The listing the last refinement produced, with the filters it changed. */
+  listing: (IListingChange & { pageContext: IListingPageContext }) | null;
+  /** The next refinements to offer, when the agent sent at least two. */
+  chips: { question: string; choices: IRefinementChoice[] } | null;
+  /** The first page of refined products, for sites that render them directly. */
+  results: IProduct[];
+  /** The conversation thread, once a turn has opened one. */
+  threadId: string | null;
+  /** Set when `status` is `error`. */
+  error: IQueryRefinementError | null;
+  /** Sends the shopper's words as the next refinement. Blank text is ignored. */
+  refine: (text: string) => void;
+  /** Applies a chip: replaces the filter with the same name, or adds it, with no shopper input. */
+  selectChip: (choice: IRefinementChoice) => void;
 }
 
 /** Reported listings remembered until the site passes them back; older ones are forgotten. */

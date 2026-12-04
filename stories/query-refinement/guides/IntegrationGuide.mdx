@@ -28,7 +28,12 @@ import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-compo
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
 // runSearch(pageContext) runs your search for a listing: see step 4.
-export default function SearchPage({ cioJsClient, searchTerm, filters, runSearch }) {
+export default function SearchPage({
+  cioJsClient,
+  searchTerm,
+  filters,
+  runSearch,
+}) {
   const pageContext = { page_type: 'plp', search_term: searchTerm, filters };
 
   return (
@@ -65,7 +70,10 @@ function runSearch(pageContext) {
 function toSearchFilters(filters) {
   if (!Array.isArray(filters)) return filters;
   return Object.fromEntries(
-    filters.map((f) => [f.name, f.range ? [`${f.range[0]}-${f.range[1]}`] : f.value])
+    filters.map((f) => [
+      f.name,
+      f.range ? [`${f.range[0]}-${f.range[1]}`] : f.value,
+    ])
   );
 }
 ```
@@ -86,17 +94,13 @@ A refinement that fails (any status but 200, a `server_error` mid-stream, or 30 
 
 ## 7. Match your site
 
-Restyle, theme or translate it, and give filters display names with `callbacks.formatFilter`.
+Restyle, theme or translate it, and give filters display names with `callbacks.formatFilter`. The component renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own.
 
 → [Customization](?path=/docs/query-refinement-customization--docs)
 
-## 8. Render your own markup
+## 8. Not using React?
 
-`useQueryRefinement` takes the same props and returns the state and two actions, `refine(text)` and `selectChip(choice)`.
-
-→ [useQueryRefinement](?path=/docs/query-refinement-components-utilities-usequeryrefinement--docs)
-
-**Not using React?** The JavaScript bundle sets `window.CioQueryRefinement`.
+The JavaScript bundle sets `window.CioQueryRefinement`.
 
 → [JavaScript Bundle](?path=/docs/query-refinement-components-utilities-javascript-bundle--docs)
 

@@ -155,7 +155,7 @@ export interface IAgentOverviewError {
 export type AgentOverviewStatus =
   'idle' | 'loading' | 'streaming' | 'done' | 'no-overview' | 'error';
 
-/** Props for the CioAgentOverview component and useAgentOverview hook. */
+/** Props for the CioAgentOverview component. */
 export interface IAgentOverviewProps {
   /**
    * `response.agentic_promises` from the Constructor search response for the page's search, as it
@@ -169,23 +169,6 @@ export interface IAgentOverviewProps {
   callbacks?: IAgentOverviewCallbacks;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
-}
-
-/** What useAgentOverview returns. */
-export interface UseAgentOverviewReturn {
-  status: AgentOverviewStatus;
-  /** The overview's text. Several messages are joined with a blank line. */
-  message: string;
-  /** The product sets so far, in the order they arrived. */
-  sections: IAgentOverviewSection[];
-  /** The overview's id, once the stream has opened. */
-  resultId: string | null;
-  /** The conversation thread the overview opened, when it opened one. */
-  threadId: string | null;
-  /** Set when `status` is `error`. */
-  error: IAgentOverviewError | null;
-  /** The label search gave the overview (`pod.display_name`, e.g. "AI Overview"), when it sent a promise. */
-  displayName: string | null;
 }
 
 /** A product item within a recommendation section. */

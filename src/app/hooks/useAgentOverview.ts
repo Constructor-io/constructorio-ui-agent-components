@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type {
+  AgentOverviewStatus,
   IAgenticPromise,
   IAgentOverviewError,
   IAgentOverviewProps,
   IAgentOverviewSection,
   IProduct,
-  UseAgentOverviewReturn,
 } from '@src/types';
 import toProduct from '@src/utils/toProduct';
 
@@ -16,6 +16,23 @@ import {
   findAiOverviewPromise,
   streamAgentOverview,
 } from '../services/agentOverviewClient';
+
+/** What the overview hook returns. */
+export interface UseAgentOverviewReturn {
+  status: AgentOverviewStatus;
+  /** The overview's text. Several messages are joined with a blank line. */
+  message: string;
+  /** The product sets so far, in the order they arrived. */
+  sections: IAgentOverviewSection[];
+  /** The overview's id, once the stream has opened. */
+  resultId: string | null;
+  /** The conversation thread the overview opened, when it opened one. */
+  threadId: string | null;
+  /** Set when `status` is `error`. */
+  error: IAgentOverviewError | null;
+  /** The label search gave the overview (`pod.display_name`, e.g. "AI Overview"), when it sent a promise. */
+  displayName: string | null;
+}
 
 /** useLayoutEffect in the browser; on the server, where it warns, useEffect (which doesn't run). */
 const useIsomorphicLayoutEffect =
