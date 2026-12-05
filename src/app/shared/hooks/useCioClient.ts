@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import * as React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
@@ -18,6 +19,23 @@ const noSubscription = () => () => {};
 const isBrowser = () => true;
 const isServer = () => false;
 
+// Read off the namespace: React 16 and 17 have no useSyncExternalStore, and a named import of it
+// fails to resolve in some bundlers.
+const { useSyncExternalStore } = React as Partial<typeof React>;
+
+/**
+ * Whether this render runs in the browser, false while hydrating a server-rendered page. React 16
+ * and 17 have no useSyncExternalStore, so there it is false on the first render and true from the
+ * next, after mounting.
+ */
+const useInBrowser: () => boolean = useSyncExternalStore
+  ? () => useSyncExternalStore(noSubscription, isBrowser, isServer)
+  : function useMounted() {
+      const [mounted, setMounted] = useState(false);
+      useEffect(() => setMounted(true), []);
+      return mounted;
+    };
+
 /**
  * The component's Constructor client: the site's `cioJsClient`, or one created for `apiKey` and
  * tagged as the component's. One client serves the requests and the tracking, so both carry the
@@ -36,7 +54,7 @@ export default function useCioClient(
   const testCells = props.abTest?.testCells;
   const serializedTestCells = JSON.stringify(testCells ?? null);
 
-  const inBrowser = useSyncExternalStore(noSubscription, isBrowser, isServer);
+  const inBrowser = useInBrowser();
 
   const client = useMemo(() => {
     if (cioJsClient) return cioJsClient;

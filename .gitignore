@@ -146,3 +146,9 @@ vite.config.ts.timestamp-*
 *storybook.log
 storybook-static
 .DS_Store
+
+# React compat fixture
+test/react-compat/fixture/node_modules
+test/react-compat/fixture/dist
+test/react-compat/fixture/package-lock.json
+constructorio-ui-agent-components.tgz
