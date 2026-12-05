@@ -28,7 +28,7 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
 
    Ask your Integration Engineer to turn Query Refinement on for your index key. Until it's on, every refinement fails with a 400 saying "Mode 'query_refinement' is not configured for this index key". `pageContext` is the listing on screen: its search term or category, and its active filters, as in your search or browse request. For a category page, send `browse_filter: { name: 'group_id', value: '<group id>' }` in place of, or beside, `search_term`. A refinement that fails leaves the listing as it was and shows no summary or chips. Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready.
 
-   This is the component with the stylesheet and no customization, answered by a scripted demo agent:
+   This is the component with the stylesheet and no customization, on the demo index:
 
    <Canvas of={CioQueryRefinementStories.Default} />
 

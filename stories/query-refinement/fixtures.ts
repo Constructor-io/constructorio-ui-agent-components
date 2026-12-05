@@ -6,160 +6,79 @@ import type {
   IQueryRefinementProps,
 } from '@src/types';
 
-/**
- * The listing the demo page opens on: a search for "sneakers" filtered to men, as in the
- * Integration Guide.
- */
+export const DEMO_API_KEY = 'key_x6UnCVRZaJgIHFQD';
+
+/** The listing the demo page opens on: a search for "shirts" on the demo index. */
 export const demoPageContext: IListingPageContext = {
   page_type: 'plp',
-  search_term: 'sneakers',
-  filters: { facet_gender: ['men'] },
+  search_term: 'shirts',
 };
 
-/** The demo's identity. The requests never leave the page: `installDemoAgent` answers them. */
+/** The demo's identity: the demo index, which has Query Refinement turned on. */
 export const demoIdentity = {
-  apiKey: 'key_demo',
+  apiKey: DEMO_API_KEY,
 };
 
 /** The stories' args: the component's props, without the ones the demo page owns. */
 export type DemoArgs = Omit<IQueryRefinementProps, 'pageContext'>;
 
-const QR_PATH = '/v1/agent_insights/query_refinement';
-const STEP_MS = 250;
-
-type Body = { shopper_input?: string; page_context: IListingPageContext };
-
-function filtersOf(pageContext: IListingPageContext): IFilterExpression[] {
-  const { filters } = pageContext;
-  if (!filters) return [];
-  if (Array.isArray(filters)) return filters;
-  return Object.entries(filters).map(([name, value]) => ({
-    name,
-    value: Array.isArray(value) ? value : [value],
-  }));
+/** A product on the demo page. */
+export interface DemoProduct {
+  id: string;
+  name: string;
+  imageUrl: string;
 }
 
-function product(name: string) {
-  return {
-    value: name,
-    data: {
-      id: name,
-      url: '#',
-      image_url: 'https://example.com/sneaker.jpg',
-      price: 90,
-    },
-  };
+/** The listing's filters as the search API's `filters` object, as in the Integration Guide. */
+function toSearchFilters(
+  filters: IListingPageContext['filters']
+): Record<string, string | string[]> {
+  if (!filters) return {};
+  if (!Array.isArray(filters)) return filters;
+  return Object.fromEntries(
+    filters.map((f: IFilterExpression) => [
+      f.name,
+      f.range ? [`${f.range[0]}-${f.range[1]}`] : (f.value ?? []),
+    ])
+  );
 }
 
-const chips = (question: string, name: string, values: string[]) => ({
-  question,
-  options: values,
-  choices: values.map((value) => ({
-    label: value,
-    filter: { name, value: [value] },
-  })),
-});
-
-/**
- * A scripted Query Refinement agent for the demo index, which has no Query Refinement domain. Typed
- * words add white and under 1000; chips offer the next facet not yet filtered, color then brand.
- */
-function demoTurn(body: Body): Array<[string, Record<string, unknown>]> {
-  const base = { result_id: 'demo-result', thread_id: 'demo-thread' };
-  let filters = filtersOf(body.page_context);
-  let text = 'Sneakers for men, from 120 styles.';
-  if (body.shopper_input) {
-    filters = [
-      ...filters.filter((f) => f.name !== 'facet_color' && f.name !== 'price'),
-      { name: 'facet_color', value: ['white'] },
-      { name: 'price', value: ['0-1000'] },
-    ];
-    text = 'White sneakers for men under 1000, from Nike, Adidas and more.';
-  }
-  const has = (name: string) => filters.some((f) => f.name === name);
-  if (has('brand')) {
-    text = `${filters.find((f) => f.name === 'brand')?.value?.[0]} sneakers that match your filters.`;
-  }
-  const listing = { ...body.page_context, filters };
-  const next = !has('facet_color')
-    ? chips('Any color in mind?', 'facet_color', ['White', 'Black', 'Grey'])
-    : !has('brand')
-      ? chips('Any brand in mind?', 'brand', ['Nike', 'Adidas', 'New Balance'])
-      : null;
-
-  return [
-    ['start', { ...base, mode: 'query_refinement' }],
-    ['message', { ...base, text }],
-    [
-      'item_results',
-      {
-        ...base,
-        response: {
-          result_id: 'demo-search',
-          results: [product('Court Low'), product('Runner')],
-        },
-        listing: { page_context: listing, added: [], removed: [] },
-      },
-    ],
-    ...(next
-      ? [
-          ['follow_up_refinement', { ...base, ...next }] as [
-            string,
-            Record<string, unknown>,
-          ],
-        ]
-      : []),
-    ['end', base],
-  ];
-}
-
-function streamOf(
-  frames: Array<[string, Record<string, unknown>]>,
-  signal?: AbortSignal | null
-): ReadableStream<Uint8Array> {
-  const encoder = new TextEncoder();
-  return new ReadableStream({
-    async start(controller) {
-      for (const [event, data] of frames) {
-        await new Promise((resolve) => setTimeout(resolve, STEP_MS));
-        if (signal?.aborted) return;
-        controller.enqueue(
-          encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
-        );
-      }
-      controller.close();
-    },
+/** Runs the listing's search on the demo index, as a site's listing page would. */
+export async function searchListing(
+  pageContext: IListingPageContext,
+  signal?: AbortSignal
+): Promise<DemoProduct[]> {
+  const params = new URLSearchParams({
+    key: DEMO_API_KEY,
+    c: 'cio-ui-agent-components-storybook',
+    i: 'storybook-demo',
+    s: '1',
+    num_results_per_page: '8',
   });
-}
-
-let installed = false;
-
-/**
- * Answers the page's Query Refinement requests with `demoTurn`, streamed a step at a time; every
- * other request goes to the network as usual.
- */
-export function installDemoAgent(): void {
-  if (installed || typeof window === 'undefined') return;
-  installed = true;
-  const realFetch = window.fetch.bind(window);
-  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-    const url =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.href
-          : input.url;
-    if (!url.includes(QR_PATH)) return realFetch(input, init);
-    const body = JSON.parse(
-      typeof init?.body === 'string' ? init.body : '{}'
-    ) as Body;
-    return Promise.resolve(
-      new Response(streamOf(demoTurn(body), init?.signal), {
-        status: 200,
-        headers: { 'Content-Type': 'text/event-stream' },
-      })
-    );
+  Object.entries(toSearchFilters(pageContext.filters)).forEach(
+    ([name, value]) => {
+      (Array.isArray(value) ? value : [value]).forEach((v) =>
+        params.append(`filters[${name}]`, v)
+      );
+    }
+  );
+  const response = await fetch(
+    `https://ac.cnstrc.com/search/${encodeURIComponent(pageContext.search_term ?? '')}?${params}`,
+    { signal }
+  );
+  const json = (await response.json()) as {
+    response?: {
+      results?: Array<{
+        value: string;
+        data: { id: string; image_url?: string };
+      }>;
+    };
   };
+  return (json.response?.results ?? []).map((r) => ({
+    id: r.data.id,
+    name: r.value,
+    imageUrl: r.data.image_url ?? '',
+  }));
 }
 
 export const argTypes: Partial<ArgTypes<DemoArgs>> = {

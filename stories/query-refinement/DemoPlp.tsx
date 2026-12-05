@@ -1,9 +1,15 @@
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 
 import { CioQueryRefinement } from '@src/index';
 import type { IListingPageContext } from '@src/types';
 
-import { type DemoArgs, demoIdentity, demoPageContext } from './fixtures';
+import {
+  type DemoArgs,
+  demoIdentity,
+  demoPageContext,
+  type DemoProduct,
+  searchListing,
+} from './fixtures';
 
 function activeFilters(pageContext: IListingPageContext): string {
   const { filters } = pageContext;
@@ -36,15 +42,40 @@ const styles: Record<string, CSSProperties> = {
     borderRadius: 12,
     background: '#f5f5f5',
   },
+  product: { display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 },
+  image: {
+    width: '100%',
+    aspectRatio: '3 / 4',
+    objectFit: 'cover',
+    borderRadius: 12,
+    background: '#f5f5f5',
+  },
 };
 
 /**
  * The demo's product listing page. It owns the listing, as your page does: it passes it to the
- * component and takes back the one `onListingChange` reports. A real page would run its search here.
+ * component, takes back the one `onListingChange` reports, and runs its search on the demo index.
  */
 export default function DemoPlp(props: DemoArgs) {
   const [pageContext, setPageContext] =
     useState<IListingPageContext>(demoPageContext);
+  const [found, setFound] = useState<{
+    listing: IListingPageContext;
+    products: DemoProduct[];
+  } | null>(null);
+  const products = found?.listing === pageContext ? found.products : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void searchListing(pageContext, controller.signal)
+      .catch(() => [])
+      .then((list) => {
+        if (!controller.signal.aborted) {
+          setFound({ listing: pageContext, products: list });
+        }
+      });
+    return () => controller.abort();
+  }, [pageContext]);
 
   return (
     <div style={styles.page}>
@@ -64,11 +95,24 @@ export default function DemoPlp(props: DemoArgs) {
       <p className="demo-plp-filters" style={styles.filters}>
         Your search runs with: {activeFilters(pageContext)}
       </p>
-      <div style={styles.grid} aria-hidden="true">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} style={styles.card} />
-        ))}
-      </div>
+      {products ? (
+        <ul
+          style={{ ...styles.grid, listStyle: 'none', margin: 0, padding: 0 }}
+        >
+          {products.map((p) => (
+            <li key={p.id} style={styles.product}>
+              <img src={p.imageUrl} alt="" style={styles.image} />
+              {p.name}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div style={styles.grid} aria-hidden="true">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} style={styles.card} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
