@@ -29,13 +29,37 @@ Until the summary arrives, the answer holds the badge and a `.cio-query-refineme
 
 ## Theming
 
-`theme` takes the same properties as Agent Overview's, listed in [its Customization guide](./?path=/docs/agent-overview-customization--docs#theming).
+`theme` sets CSS custom properties on the root. It takes the same properties as Agent Overview's.
 
 ```jsx
 <CioQueryRefinement theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }} />
 ```
 
-Query Refinement uses `primaryColor` (text and focus rings), `mutedColor` (the badge and placeholder), `subtleColor` (hovered borders), `borderColor`, `background`, `backgroundMuted` (added filters and the skeleton), `hoverAccentColor` (the added filters' border), the font sizes and weights, and the spacing scale.
+<Markdown>
+  {`
+| Property | Variable | Used for |
+|---|---|---|
+| \`fontFamily\` | \`--cio-font-family\` | All text |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The badge |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | The Refine button, filters and chips |
+| \`fontSizeBase\` | \`--cio-font-size-base\` | The refine box, summary and question |
+| \`lineHeight\` | \`--cio-line-height\` | All text |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The Refine button and chips |
+| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The question and added filters |
+| \`primaryColor\` | \`--cio-color-primary\` | Text, and the focus rings |
+| \`mutedColor\` | \`--cio-color-muted\` | The badge and the placeholder |
+| \`subtleColor\` | \`--cio-color-subtle\` | The border of a hovered button or chip |
+| \`borderColor\` | \`--cio-color-border\` | The refine box's, button's, filters' and chips' border |
+| \`background\` | \`--cio-color-background\` | The component, the refine box, button and chips |
+| \`backgroundMuted\` | \`--cio-color-background-muted\` | Added filters and the loading placeholder |
+| \`hoverAccentColor\` | \`--cio-color-hover-accent\` | The added filters' border |
+| \`spacingSm\` … \`spacingLg\` | \`--cio-spacing-sm\` … \`--cio-spacing-lg\` | Sm, Md, Lg |
+`}
+</Markdown>
+
+Query Refinement doesn't use the other properties: `fontSizeLg`, `fontWeightNormal`, `fontWeightBold`, `secondaryColor`, `productNameColor`, `spacingXs`, `spacingXl`, `spacing2xl` and the `arrow…` properties.
+
+`<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
 ## Translations
 

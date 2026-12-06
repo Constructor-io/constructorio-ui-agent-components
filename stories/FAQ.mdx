@@ -52,7 +52,7 @@ Search for something, then type "under 100" in the refine box. In the network ta
 
 ## Query Refinement: every refinement fails with a 400
 
-"Mode 'query_refinement' is not configured for this index key" means Query Refinement isn't on for your key. Contact your Constructor Integration Engineer. Other 400s name the field in `errors[0].source`: a `page_type` other than `plp`, a page with neither `search_term` nor `browse_filter`, a `browse_filter` whose `name` isn't `group_id`, or more than 30 filters.
+"Mode 'query_refinement' is not configured for this index key" means Query Refinement isn't on for your key. Contact your Constructor Integration Engineer. Other 400s name the field in `errors[0].source`: a `page_type` other than `plp`, a page with neither `search_term` nor `browse_filter`, a `browse_filter` whose `name` isn't `group_id`, more than 30 filters or 50 values in one filter, or a search term, filter name or value over 256 characters.
 
 ## Query Refinement: it sends a request on every render
 
@@ -60,4 +60,4 @@ A `pageContext` with a new search term, category or filter value starts a refine
 
 ## Query Refinement: nothing is sent
 
-Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either, and neither does the control arm of an A/B test (`abTest.isControl`).
+Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either: the refine box shows, but the shopper's words aren't sent until there's a listing. The control arm of an A/B test (`abTest.isControl`) sends nothing and shows nothing.
