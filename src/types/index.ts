@@ -82,11 +82,8 @@ export interface CioAgentTheme {
   spacing2xl?: React.CSSProperties['gap'];
 }
 
-/** @deprecated Use `CioAgentTheme`, the same type. */
+/** The same type as `CioAgentTheme`, under the name Agent Recommendations' `theme` prop uses. */
 export type CioAgentOverviewTheme = CioAgentTheme;
-
-/** @deprecated Use `CioAgentTheme`, the same type. */
-export type CioQueryRefinementTheme = CioAgentTheme;
 
 /** Callback functions for handling user interactions within the Agent Overview component. */
 export interface IAgentOverviewCallbacks {
