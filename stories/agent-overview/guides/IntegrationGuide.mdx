@@ -17,10 +17,10 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
 
    Not using React? Use the [JavaScript Bundle](./?path=/docs/agent-overview-components-utilities-javascript-bundle--docs) instead: it takes the same options.
 
-2. **Connect it to your index** in one of two ways:
+2. **Connect it to your index.**
 
-   - **Your site already creates a Constructor JS client** for search: pass it as `cioJsClient`. The overview's requests then carry the same shopper, session, `userId`, segments and test cells as your search, so the two join up in analytics. This is the best choice when you have one.
-   - **It doesn't:** pass your index key as `apiKey`, and the overview creates its own client for it, reading the shopper's ids from the browser.
+   - **Recommended: pass `cioJsClient`**, the same Constructor JS client instance your site's search uses. The overview's requests then carry the same shopper, session, `userId`, segments and test cells as your search, so the two join up in analytics.
+   - **Fallback: pass your index key as `apiKey`**, and the overview creates its own client, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`. Use it only when your site has no Constructor JS client.
 
    ```jsx
    // Your site's client, the one your search uses:
@@ -34,11 +34,11 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
 
    <CioAgentOverview cioJsClient={cioJsClient} pageContext={pageContext} />;
 
-   // Or, without one:
+   // Fallback, without one:
    <CioAgentOverview apiKey="YOUR_API_KEY" pageContext={pageContext} />;
    ```
 
-   Pass one or the other. If you pass both, `cioJsClient` is used. The examples below use `apiKey`.
+   Pass one or the other. If you pass both, `cioJsClient` is used.
 
 3. **Render it** above your search results, with the search on screen as `pageContext`.
 
@@ -47,15 +47,15 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
    import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
    <CioAgentOverview
-     apiKey="YOUR_API_KEY"
+     cioJsClient={cioJsClient}
      pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
      parentResultId={searchResponse.result_id}
    />;
    ```
 
-   - `pageContext` is the search term and active filters, as in your search request. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
+   - `pageContext` is the search term and active filters of your search request: the same filters, including any your search applied itself. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
    - A new search term or filter starts a new overview and stops the one still streaming.
-   - `parentResultId` is the `result_id` of your search response. It's optional, and joins the overview to its search in analytics.
+   - Pass `parentResultId`, the `result_id` of your search response: it joins the overview to its search in analytics. Without it, the overview's request carries no link to the search.
    - Render your results as soon as search returns: the overview never holds them up. When the request fails or finds no products, the overview renders nothing, so the page looks as it did without it.
 
    This is the overview with the stylesheet and no customization, live against a demo key:

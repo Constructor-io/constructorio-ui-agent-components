@@ -19,8 +19,8 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
 
 2. **Connect it to your index** in one of two ways:
 
-   - **Your site already creates a Constructor JS client** for search: pass it as `cioJsClient`. The component's requests then carry the same shopper, session, `userId`, segments and test cells as your search, so the agent sees the same shopper and the two join up in analytics. This is the best choice when you have one.
-   - **It doesn't:** pass your index key as `apiKey`, and the component creates its own client for it, reading the shopper's ids from the browser.
+   - **Your site already creates a Constructor JS client** for search: pass it as `cioJsClient`. The component's requests then carry the same shopper, session, `userId`, segments and test cells as your search, so the agent sees the same shopper and the two join up in analytics. This is the recommended way.
+   - **It doesn't:** pass your index key as `apiKey`, and the component creates its own client for it, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`.
 
    ```jsx
    // Your site's client, the one your search uses:
@@ -55,7 +55,7 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
    ```
 
    - `pageContext` is the listing on screen: its search term or category, and its active filters, as in your search or browse request. For a category page, send `browse_filter: { name: 'group_id', value: '<group id>' }` in place of, or beside, `search_term`.
-   - `parentResultId` is the `result_id` of the search or browse response the listing came from. It's optional, and joins refinements to their page in analytics.
+   - `parentResultId` is the `result_id` of the search or browse response the listing came from. Pass it: it joins refinements to their page in analytics.
    - Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready. A refinement that fails leaves the listing as it was and shows no summary or chips.
 
    This is the component with the stylesheet and no customization, on the demo index:

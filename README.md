@@ -59,7 +59,7 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 />;
 ```
 
-Every component also takes `cioJsClient`, your site's Constructor JS client, so it sends the same shopper identity as your search. Each component's Integration Guide covers the rest, such as how Query Refinement's `onListingChange` drives your search. Agent Overview and Query Refinement also come as a JavaScript bundle for pages without React. All of it is in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
+Where your site has a Constructor JS client, pass it as `cioJsClient` instead of `apiKey`: the component then sends the same shopper identity, segments and test cells as your search. `apiKey` is the fallback. Each component's Integration Guide covers the rest, such as how Query Refinement's `onListingChange` drives your search. Agent Overview and Query Refinement also come as a JavaScript bundle for pages without React. All of it is in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
 
 ## Local Development
 

@@ -19,8 +19,8 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
 
 2. **Connect it to your index** in one of two ways:
 
-   - **Your site already creates a Constructor JS client**: pass it as `cioJsClient`. The pod's requests and events then carry the same shopper, session, `userId`, segments and test cells as the rest of your site, so they join up in analytics. This is the best choice when you have one. Create it with `sendTrackingEvents: true`, or the pod's events aren't sent.
-   - **It doesn't:** pass your index key as `apiKey`, and the pod creates its own client for it, reading the shopper's ids from the browser.
+   - **Your site already creates a Constructor JS client**: pass it as `cioJsClient`. The pod's requests and events then carry the same shopper, session, `userId`, segments and test cells as the rest of your site, so they join up in analytics. This is the recommended way. Create it with `sendTrackingEvents: true`, or the pod's events aren't sent.
+   - **It doesn't:** pass your index key as `apiKey`, and the pod creates its own client for it, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`.
 
    ```jsx
    // Your site's client:

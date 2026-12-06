@@ -166,11 +166,15 @@ export type AgentOverviewStatus = AgentStatus | 'no-overview';
  * site uses, or your index key, plus the A/B test setup and tracking options.
  */
 export interface IAgentClientProps {
-  /** Constructor.io API key. Required if `cioJsClient` is not provided. */
+  /**
+   * Constructor.io API key: the fallback when your site has no Constructor JS client. The component
+   * then sends no user ID or segments, and test cells only from `abTest.testCells`.
+   */
   apiKey?: string;
   /**
-   * Pre-configured Constructor.io JS client instance. Takes precedence over `apiKey`. Its index
-   * key, shopper identity, segments and test cells are sent with every request.
+   * Recommended: the Constructor.io JS client instance your site's search uses. Takes precedence
+   * over `apiKey`. Its index key, shopper identity, segments and test cells are sent with every
+   * request.
    */
   cioJsClient?: ConstructorIOClient;
   /** A/B test setup: the shopper's test cells and arm. */
@@ -221,7 +225,10 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    * filter starts a new one. A listing without a search term gets no overview.
    */
   pageContext?: IListingPageContext | null;
-  /** The `result_id` of the search response the page came from. Analytics only. */
+  /**
+   * Recommended: the `result_id` of the search response, which joins the overview to its search in
+   * analytics.
+   */
   parentResultId?: string;
   /**
    * Instead of `pageContext`: `response.agentic_promises` from the Constructor search response for
