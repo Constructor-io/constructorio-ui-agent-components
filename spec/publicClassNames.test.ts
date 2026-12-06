@@ -5,7 +5,11 @@ import path from 'node:path';
 const ROOT = path.resolve(__dirname, '..');
 const OWN_CLASS =
   /cio-(?:agent-overview|agent-recommendations|query-refinement)-[a-z0-9-]*[a-z0-9]/g;
-const COMPONENTS = ['agent-overview', 'query-refinement'];
+const COMPONENTS = [
+  'agent-overview',
+  'agent-recommendations',
+  'query-refinement',
+];
 
 function tsxFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
