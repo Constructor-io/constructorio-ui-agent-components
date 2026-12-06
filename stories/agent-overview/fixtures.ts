@@ -62,26 +62,27 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
     control: false,
     table: { type: { summary: 'IAgenticPromise[] | null' } },
     description:
-      'Instead of a key and `pageContext`: `response.agentic_promises` from your Constructor search response. See the [Integration Guide](?path=/docs/agent-overview-integration-guide--docs).',
+      'Instead of a key and `pageContext`: `response.agentic_promises` from your Constructor search response. See the [Integration Guide](./?path=/docs/agent-overview-integration-guide--docs).',
   },
   theme: {
     description:
-      'CSS custom property overrides. See [Customization](?path=/docs/agent-overview-customization--docs#theming).',
+      'CSS custom property overrides. See [Customization](./?path=/docs/agent-overview-customization--docs#theming).',
   },
   callbacks: {
     control: false,
-    description: 'See [Callbacks](?path=/docs/agent-overview-callbacks--docs).',
+    description:
+      'See [Callbacks](./?path=/docs/agent-overview-callbacks--docs).',
   },
   abTest: {
     description:
-      'See [A/B Testing](?path=/docs/agent-overview-ab-testing--docs).',
+      'See [A/B Testing](./?path=/docs/agent-overview-ab-testing--docs).',
   },
   trackingConfigs: {
-    description: 'See [Tracking](?path=/docs/agent-overview-tracking--docs).',
+    description: 'See [Tracking](./?path=/docs/agent-overview-tracking--docs).',
   },
   translations: {
     table: { type: { summary: 'Translations' } },
     description:
-      'UI string overrides. See [Customization](?path=/docs/agent-overview-customization--docs#translations).',
+      'UI string overrides. See [Customization](./?path=/docs/agent-overview-customization--docs#translations).',
   },
 };

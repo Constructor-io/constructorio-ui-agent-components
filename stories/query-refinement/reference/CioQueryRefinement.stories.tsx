@@ -16,7 +16,7 @@ const meta: Meta<DemoArgs> = {
     docs: {
       description: {
         component:
-          'Lets shoppers narrow your product listing page in their own words or with a chip. Pass the listing on screen as `pageContext`, run your search with the one `callbacks.onListingChange` reports, and pass that back. This demo runs on the demo index, so try any words, then a chip. See the [Integration Guide](?path=/docs/query-refinement-integration-guide--docs).',
+          'Lets shoppers narrow your product listing page in their own words or with a chip. Pass the listing on screen as `pageContext`, run your search with the one `callbacks.onListingChange` reports, and pass that back. This demo runs on the demo index, so try any words, then a chip. See the [Integration Guide](./?path=/docs/query-refinement-integration-guide--docs).',
       },
     },
   },

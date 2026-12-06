@@ -15,23 +15,23 @@ export const argTypes: Partial<ArgTypes<IAgentRecommendationsProps>> = {
   cioJsClient: { control: false },
   theme: {
     description:
-      'CSS custom property overrides. See [Customization](?path=/docs/agent-recommendations-customization--docs#theming).',
+      'CSS custom property overrides. See [Customization](./?path=/docs/agent-recommendations-customization--docs#theming).',
   },
   callbacks: {
     control: false,
     description:
-      'See [Callbacks](?path=/docs/agent-recommendations-callbacks--docs).',
+      'See [Callbacks](./?path=/docs/agent-recommendations-callbacks--docs).',
   },
   abTest: {
     description:
-      'See [Tracking](?path=/docs/agent-recommendations-ab-testing--docs).',
+      'See [Tracking](./?path=/docs/agent-recommendations-ab-testing--docs).',
   },
   trackingConfigs: {
     description:
-      'See [Tracking](?path=/docs/agent-recommendations-tracking--docs).',
+      'See [Tracking](./?path=/docs/agent-recommendations-tracking--docs).',
   },
   translations: {
     description:
-      'UI string overrides. See [Customization](?path=/docs/agent-recommendations-customization--docs#translations).',
+      'UI string overrides. See [Customization](./?path=/docs/agent-recommendations-customization--docs#translations).',
   },
 };

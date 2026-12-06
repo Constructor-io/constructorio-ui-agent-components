@@ -85,23 +85,24 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
   cioJsClient: { control: false },
   theme: {
     description:
-      'CSS custom property overrides. See [Customization](?path=/docs/query-refinement-customization--docs#theming).',
+      'CSS custom property overrides. See [Customization](./?path=/docs/query-refinement-customization--docs#theming).',
   },
   callbacks: {
     control: false,
     description:
-      'See [Callbacks](?path=/docs/query-refinement-callbacks--docs).',
+      'See [Callbacks](./?path=/docs/query-refinement-callbacks--docs).',
   },
   abTest: {
     description:
-      'See [A/B Testing](?path=/docs/query-refinement-ab-testing--docs).',
+      'See [A/B Testing](./?path=/docs/query-refinement-ab-testing--docs).',
   },
   trackingConfigs: {
-    description: 'See [Tracking](?path=/docs/query-refinement-tracking--docs).',
+    description:
+      'See [Tracking](./?path=/docs/query-refinement-tracking--docs).',
   },
   translations: {
     table: { type: { summary: 'Translations' } },
     description:
-      'UI string overrides. See [Customization](?path=/docs/query-refinement-customization--docs#translations).',
+      'UI string overrides. See [Customization](./?path=/docs/query-refinement-customization--docs#translations).',
   },
 };

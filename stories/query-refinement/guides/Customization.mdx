@@ -29,7 +29,7 @@ Until the summary arrives, the answer holds the badge and a `.cio-query-refineme
 
 ## Theming
 
-`theme` takes the same properties as Agent Overview's, listed in [its Customization guide](?path=/docs/agent-overview-customization--docs#theming).
+`theme` takes the same properties as Agent Overview's, listed in [its Customization guide](./?path=/docs/agent-overview-customization--docs#theming).
 
 ```jsx
 <CioQueryRefinement theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }} />
@@ -61,4 +61,4 @@ Query Refinement uses `primaryColor` (text and focus rings), `mutedColor` (the b
 `}
 </Markdown>
 
-An empty string hides the placeholder or the badge. The rest are button text or read only by screen readers, so an empty string falls back to the default. `chips.label` names the chips when the agent sends no question. Content from the API, such as the summary and chip labels, isn't translated: chip labels already come as display names in your store's language. To give filters display names, use [`callbacks.formatFilter`](?path=/docs/query-refinement-callbacks--docs).
+An empty string hides the placeholder or the badge. The rest are button text or read only by screen readers, so an empty string falls back to the default. `chips.label` names the chips when the agent sends no question. Content from the API, such as the summary and chip labels, isn't translated: chip labels already come as display names in your store's language. To give filters display names, use [`callbacks.formatFilter`](./?path=/docs/query-refinement-callbacks--docs).
