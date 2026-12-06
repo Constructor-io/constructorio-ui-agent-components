@@ -5,7 +5,7 @@ import * as OverviewStories from '../reference/CioAgentOverview.stories';
 
 # Integration Guide
 
-Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. Searches the agent finds better served by plain results, such as a brand, render nothing.
+Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. Every search you pass gets one.
 
 **Before you start**, ask your Integration Engineer to turn AI Overview on for your index key.
 
@@ -53,10 +53,10 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
    />;
    ```
 
-   - `pageContext` is the search term and active filters, as in your search request. A page without a search term, such as a category page, gets no overview.
+   - `pageContext` is the search term and active filters, as in your search request. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
    - A new search term or filter starts a new overview and stops the one still streaming.
    - `parentResultId` is the `result_id` of your search response. It's optional, and joins the overview to its search in analytics.
-   - Render your results as soon as search returns: the overview never holds them up. When the agent turns the search down or the request fails, the overview renders nothing, so the page looks as it did without it.
+   - Render your results as soon as search returns: the overview never holds them up. When the request fails or finds no products, the overview renders nothing, so the page looks as it did without it.
 
    This is the overview with the stylesheet and no customization, live against a demo key:
 

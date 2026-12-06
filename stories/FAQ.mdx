@@ -22,17 +22,17 @@ Both builds use modern JavaScript, such as optional chaining. If your bundler's 
 
 ## Agent Overview: nothing renders
 
-That's expected for many searches:
+One of these happened:
 
-- **The agent turns it down.** Simple keyword searches, such as a brand or a product name, answer 422, and a search with nothing to show answers 204 or ends with no products. The component calls `callbacks.onNoOverview`.
-- **No request.** Without a key, or on a page without a search term.
+- **No products.** The agent found nothing to show for the search. The component calls `callbacks.onNoOverview`.
+- **No request.** Without a key, on a page without a search term, or with a `null` `pageContext`.
 - **It fails.** Any other status, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
 
 If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see the next question.
 
 ## Agent Overview: checking it works
 
-Search a descriptive query, such as "gift for my dad who loves grilling". In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results. A keyword search such as a brand answers 422 and renders nothing.
+Search a descriptive query, such as "gift for my dad who loves grilling". In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results.
 
 ## Agent Overview: requests return errors
 
