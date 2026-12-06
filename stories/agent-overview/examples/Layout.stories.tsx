@@ -3,12 +3,21 @@ import { expect, waitFor } from 'storybook/test';
 
 import CioAgentOverview from '@src/index';
 
-import { type DemoArgs, demoArgs, singleCategorySearch } from '../fixtures';
-import useDemoSearch from '../useDemoSearch';
+import {
+  DEMO_API_KEY,
+  type DemoArgs,
+  demoArgs,
+  singleCategorySearch,
+} from '../fixtures';
 
 function Demo({ search, ...props }: DemoArgs) {
-  const agenticPromises = useDemoSearch(search);
-  return <CioAgentOverview {...props} agenticPromises={agenticPromises} />;
+  return (
+    <CioAgentOverview
+      apiKey={DEMO_API_KEY}
+      {...props}
+      pageContext={{ page_type: 'plp', search_term: search }}
+    />
+  );
 }
 
 const meta: Meta<DemoArgs> = {

@@ -62,8 +62,6 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
 
    <Canvas of={OverviewStories.Default} />
 
-   **If your search response has `agentic_promises`**, pass those instead of `pageContext`: `agenticPromises={searchResponse.response.agentic_promises}`, and `null` while your search loads. Search then decides which searches get an overview, so plain keyword searches make no request at all.
-
 4. **Handle clicks.** See [Callbacks](./?path=/docs/agent-overview-callbacks--docs), including `onNoOverview` for searches that get no overview.
 
 5. **Style it.** The overview renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own. See [Customization](./?path=/docs/agent-overview-customization--docs).

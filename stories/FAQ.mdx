@@ -25,10 +25,10 @@ Both builds use modern JavaScript, such as optional chaining. If your bundler's 
 That's expected for many searches:
 
 - **The agent turns it down.** Simple keyword searches, such as a brand or a product name, answer 422, and a search with nothing to show answers 204 or ends with no products. The component calls `callbacks.onNoOverview`.
-- **No request.** Without a key, a page without a search term, or, when you pass `agenticPromises`, a search response without an AI Overview promise.
+- **No request.** Without a key, or on a page without a search term.
 - **It fails.** Any other status, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
 
-If no search ever shows one, check that you pass a key and `pageContext.search_term` (or, with promises, the response's `agentic_promises`, not the whole response), and see the next question.
+If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see the next question.
 
 ## Agent Overview: checking it works
 
@@ -36,7 +36,7 @@ Search a descriptive query, such as "gift for my dad who loves grilling". In the
 
 ## Agent Overview: requests return errors
 
-AI Overview must be turned on for your index. A 400 from `agent_insights/search`, or no `agentic_promises` even for descriptive searches when you use promises, means it isn't. Contact your Constructor Integration Engineer.
+AI Overview must be turned on for your index. A 400 from `agent_insights/search` means it isn't. Contact your Constructor Integration Engineer.
 
 ## Agent Overview: A/B testing
 
