@@ -7,6 +7,7 @@ import { translateLabel } from '@src/utils/translate';
 import SparkleSVG from '../shared/components/icons/SparkleSVG';
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
 import Skeleton from '../shared/components/Skeleton/Skeleton';
+import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
 import RecommendationCard from './RecommendationCard';
 import useAgentRecommendations from './useAgentRecommendations';
@@ -93,6 +94,12 @@ export default function CioAgentRecommendations(
       className="cio-agent-recommendations-root"
       style={buildThemeStyles(props.theme)}
     >
+      <StatusMessage
+        component="CioAgentRecommendations"
+        status={isLoading ? 'loading' : 'done'}
+        className="cio-agent-recommendations-status"
+        translations={translations}
+      />
       {isFirstLoad ? (
         <Skeleton rows={1} cards={4} translations={translations} />
       ) : (
@@ -113,9 +120,12 @@ export default function CioAgentRecommendations(
                   type="button"
                   className="cio-agent-recommendations-option"
                   aria-pressed={option === refinement.active}
-                  disabled={isLoading}
+                  // Not `disabled`: that would drop keyboard focus from the chip just pressed.
+                  aria-disabled={isLoading || undefined}
                   onClick={() => {
-                    if (option !== refinement.active) refinement.refine(option);
+                    if (!isLoading && option !== refinement.active) {
+                      refinement.refine(option);
+                    }
                   }}
                 >
                   <SparkleSVG />

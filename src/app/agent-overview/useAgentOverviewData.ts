@@ -113,11 +113,21 @@ function initialState(request: OverviewRequest): UseAgentOverviewReturn {
 }
 
 /**
- * What a request sends. A page re-rendering with new but equal props keeps its overview; a new
- * search, or a filter on the same one, changes the URL or the body.
+ * What a request asks for. A page re-rendering with new but equal props keeps its overview; a new
+ * search, or a filter on the same one, changes the URL or the body. `parent_result_id` is left out:
+ * it's analytics only, and usually arrives after the overview has started.
  */
 function requestKey(sent: AgentInsightsRequest | null): string {
-  return sent ? `${sent.callback_url}\n${JSON.stringify(sent.body)}` : '';
+  if (!sent) return '';
+  let url = sent.callback_url;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.delete('parent_result_id');
+    url = parsed.toString();
+  } catch {
+    // Not an absolute URL: keep it as sent.
+  }
+  return `${url}\n${JSON.stringify(sent.body)}`;
 }
 
 /** A product set from one `item_results` event, or null when none of its products can be shown. */

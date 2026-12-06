@@ -7,9 +7,9 @@ import * as LayoutStories from '../examples/Layout.stories';
 
 ## Styling
 
-Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
+The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against: `cio-agent-overview-` for its own, `cio-agent-` for the carousel, product links and loading skeleton it shares with Agent Recommendations. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts Agent Overview and Agent Recommendations share: the carousel, its default product card (Agent Recommendations shows its own card) and the loading skeleton. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
 
 ```
 .cio-agent-overview-root
@@ -23,9 +23,9 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
         .cio-product-card                               the card
 ```
 
-Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-section`; until the first products arrive, the message is followed by `.cio-agent-skeleton-products`. When [nothing renders](./?path=/docs/faq--docs#agent-overview-nothing-renders), the root shows nothing.
+Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-section`; until the first products arrive, the message is followed by `.cio-agent-skeleton-products`. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
-A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labelled with its category:
+A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labeled with its category:
 
 <Canvas of={LayoutStories.MultiCategory} />
 
@@ -35,7 +35,7 @@ The overview fills its container's width:
 
 ## Theming
 
-`theme` sets CSS custom properties on the root. Agent Recommendations and Query Refinement take the same properties.
+`theme` sets CSS custom properties on the root. Every component takes the same `CioAgentTheme` properties; the table shows what each one styles here.
 
 ```jsx
 <CioAgentOverview theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }} />
@@ -64,7 +64,7 @@ The overview fills its container's width:
 `}
 </Markdown>
 
-`CioAgentTheme` also has `secondaryColor`, `mutedColor`, `productNameColor`, `hoverAccentColor` and the `arrow…` properties. AI Overview doesn't use them. Apart from the weights above, product cards and carousel arrows take their styles from Constructor's UI components, so product names and prices keep their own font, size and colour.
+`CioAgentTheme` also has `secondaryColor`, `mutedColor`, `productNameColor`, `hoverAccentColor` and the `arrow…` properties. Agent Overview doesn't use them. Apart from the weights above, product cards and carousel arrows take their styles from Constructor's UI components, so product names and prices keep their own font, size and color.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
@@ -81,13 +81,13 @@ The overview fills its container's width:
 | Key | Default |
 |---|---|
 | \`CioAgentOverview.badge\` | AI Overview |
+| \`CioAgentOverview.status.loading\` | Loading AI Overview |
+| \`CioAgentOverview.status.done\` | AI Overview loaded |
 | \`CioAgent.skeleton.thinking\` | Thinking |
 | \`CioAgent.carousel.previous\` | Show previous items |
 | \`CioAgent.carousel.next\` | Show next items |
 | \`CioAgent.carousel.label\` | Products |
-| \`CioAgentOverview.status.loading\` | Loading AI Overview |
-| \`CioAgentOverview.status.done\` | AI Overview loaded |
 `}
 </Markdown>
 
-An empty string hides a visible string. The last five are read only by screen readers, so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.
+The `CioAgent.` keys are the strings of the shared carousel and loading skeleton. An empty string hides a visible string: the badge or the "Thinking" line. The others are read only by screen readers, so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.

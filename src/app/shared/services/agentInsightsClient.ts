@@ -2,7 +2,8 @@ import type {
   IFilterExpression,
   IListingPageContext,
   IRefinementChoice,
-} from '../../../types';
+} from '@src/types';
+import isRecord from '@src/utils/isRecord';
 
 import type {
   AgentInsightsEvent,
@@ -38,7 +39,7 @@ export class AgentInsightsRequestError extends Error {
 type RawEvent = Record<string, unknown>;
 
 function isObject(value: unknown): value is RawEvent {
-  return typeof value === 'object' && value !== null;
+  return isRecord(value);
 }
 
 function filterList(value: unknown): IFilterExpression[] {
@@ -157,9 +158,8 @@ async function toRequestError(
  *
  * `onActivity` is called whenever bytes arrive, keep-alive comments included.
  *
- * @throws AgentInsightsRequestError for any status but 200, which is the only one with an
- *   overview (204: the agent produced nothing). Aborting `signal` rejects with the `fetch`
- *   AbortError.
+ * @throws AgentInsightsRequestError for any status but 200, the only one with a stream (204: the
+ *   agent produced nothing). Aborting `signal` rejects with the `fetch` AbortError.
  */
 export async function* streamAgentInsights(
   request: AgentInsightsRequest,

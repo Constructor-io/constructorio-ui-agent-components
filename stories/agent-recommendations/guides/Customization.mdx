@@ -6,9 +6,9 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 ## Styling
 
-Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
+The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The pod is scoped to `.cio-agent-recommendations-root`. The carousel and loading skeleton are shared with Agent Overview and have `cio-agent-` classes. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The pod is scoped to `.cio-agent-recommendations-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts Agent Overview and Agent Recommendations share: the carousel, its default product card (Agent Recommendations shows its own card) and the loading skeleton. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
 
 ```
 .cio-agent-recommendations-root
@@ -25,13 +25,40 @@ Until the first products arrive, the root holds a `.cio-agent-skeleton-section`.
 
 ## Theming
 
-`theme` takes the same properties as Agent Overview's, listed in [its Customization guide](?path=/docs/agent-overview-customization--docs#theming).
+`theme` sets CSS custom properties on the root. Every component takes the same `CioAgentTheme` properties; the table shows what each one styles here.
 
 ```jsx
 <CioAgentRecommendations
   theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }}
 />
 ```
+
+<Markdown>
+  {`
+| Property | Variable | Used for |
+|---|---|---|
+| \`fontFamily\` | \`--cio-font-family\` | The title, options, product names, prices and the "Thinking" line |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The add-to-cart button |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | Options, product names, prices and the "Thinking" line |
+| \`fontSizeBase\` | \`--cio-font-size-base\` | Text without a size of its own |
+| \`fontSizeLg\` | \`--cio-font-size-lg\` | The title |
+| \`lineHeight\` | \`--cio-line-height\` | The title, options and the "Thinking" line |
+| \`fontWeightNormal\` | \`--cio-font-weight-normal\` | Options, product names and the "Thinking" line |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The selected option, prices and the add-to-cart button |
+| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The title |
+| \`primaryColor\` | \`--cio-color-primary\` | Text, a hovered or selected option's border, the focus rings and the add-to-cart button |
+| \`mutedColor\` | \`--cio-color-muted\` | The options' icons |
+| \`subtleColor\` | \`--cio-color-subtle\` | The "Thinking" line |
+| \`borderColor\` | \`--cio-color-border\` | The options' border, and the loading placeholder's |
+| \`background\` | \`--cio-color-background\` | The pod, options and product cards |
+| \`backgroundMuted\` | \`--cio-color-background-muted\` | Behind product images, and the loading placeholder |
+| \`spacingXs\` … \`spacingXl\` | \`--cio-spacing-xs\` … \`--cio-spacing-xl\` | Xs, Sm, Md, Lg, Xl |
+`}
+</Markdown>
+
+Agent Recommendations doesn't use the other properties: `fontWeightBold`, `secondaryColor`, `productNameColor`, `hoverAccentColor`, `spacing2xl` and the `arrow…` properties.
+
+`<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
 ## Translations
 
@@ -50,10 +77,12 @@ Until the first products arrive, the root holds a `.cio-agent-skeleton-section`.
 | \`CioAgentRecommendations.fallbackTitle\` | You may also like |
 | \`CioAgentRecommendations.refinement.label\` | Refine recommendations |
 | \`CioAgentRecommendations.addToCart\` | Add to bag |
+| \`CioAgentRecommendations.status.loading\` | Loading recommendations |
+| \`CioAgentRecommendations.status.done\` | Recommendations loaded |
 | \`CioAgent.skeleton.thinking\` | Thinking |
 | \`CioAgent.carousel.previous\` | Show previous items |
 | \`CioAgent.carousel.next\` | Show next items |
 `}
 </Markdown>
 
-`fallbackTitle` is shown when the agent returns no title, or a degraded response. `refinement.label` and the two carousel keys are read only by screen readers, so an empty string falls back to the default. Content from the API, such as titles, options and product names, isn't translated.
+The `CioAgent.` keys are the strings of the shared carousel and loading skeleton. `fallbackTitle` is shown when the agent returns no title, or a degraded response. `refinement.label`, the two `status` keys and the two carousel keys are read only by screen readers, so an empty string falls back to the default. Content from the API, such as titles, options and product names, isn't translated.

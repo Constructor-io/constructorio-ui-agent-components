@@ -9,12 +9,15 @@ import { Meta } from '@storybook/addon-docs/blocks';
 Pass `abTest` on every render, with the shopper's arm and test cells:
 
 ```jsx
+// The cell your page sets, as Constructor's docs describe:
+const testCell = window.cnstrc?.testCell;
+
 <CioAgentOverview
   apiKey="YOUR_API_KEY"
   pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
   abTest={{
     isControl: shopperIsInControlArm,
-    testCells: { constructorio: window.cnstrc.testCell },
+    testCells: testCell ? { constructorio: testCell } : undefined,
   }}
 />
 ```

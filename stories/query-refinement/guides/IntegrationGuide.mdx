@@ -12,33 +12,35 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
 1. **Install**
 
    ```bash
-   npm install @constructor-io/constructorio-ui-agent-components
+   npm install @constructor-io/constructorio-ui-agent-components @constructor-io/constructorio-ui-components @constructor-io/constructorio-client-javascript
    ```
 
    Not using React? Use the [JavaScript Bundle](./?path=/docs/query-refinement-components-utilities-javascript-bundle--docs) instead: it takes the same options.
 
-2. **Connect it to your index** in one of two ways:
+2. **Connect it to your index.**
 
-   - **Your site already creates a Constructor JS client** for search: pass it as `cioJsClient`. The component's requests then carry the same shopper, session, `userId`, segments and test cells as your search, so the agent sees the same shopper and the two join up in analytics. This is the recommended way.
-   - **It doesn't:** pass your index key as `apiKey`, and the component creates its own client for it, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`.
+   - **Recommended: pass `cioJsClient`**, the Constructor JS client instance your site's search uses. The component's requests then carry the same shopper, session, `userId`, segments and test cells as your search, so the two join up in analytics.
+   - **Fallback: pass your index key as `apiKey`**, and the component creates its own client, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`. Use it only when your site has no Constructor JS client.
 
    ```jsx
    // Your site's client, the one your search uses:
    import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
+   import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
 
    const cioJsClient = new ConstructorIOClient({
      apiKey: 'YOUR_API_KEY',
+     sendTrackingEvents: true, // needed for Agent Recommendations' tracking events
      userId, // when the shopper is logged in
      segments,
    });
 
    <CioQueryRefinement cioJsClient={cioJsClient} pageContext={pageContext} />;
 
-   // Or, without one:
+   // Fallback, without one:
    <CioQueryRefinement apiKey="YOUR_API_KEY" pageContext={pageContext} />;
    ```
 
-   Pass one or the other. If you pass both, `cioJsClient` is used. The examples below use `apiKey`.
+   Pass one or the other. If you pass both, `cioJsClient` is used. The examples below use `cioJsClient`.
 
 3. **Render it** above your products, with the listing on screen as `pageContext`.
 
@@ -47,7 +49,7 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
    import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
    <CioQueryRefinement
-     apiKey="YOUR_API_KEY"
+     cioJsClient={cioJsClient}
      pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
      parentResultId={searchResponse.result_id}
      callbacks={{ onListingChange: (next) => runSearch(next) }}
@@ -96,14 +98,14 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
 
 Search for something, then type "under 100" in the refine box. In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters.
 
-### Every refinement fails with a 400
+### Nothing is sent
+
+Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either: the refine box shows, but the shopper's words aren't sent until there's a listing. The control arm of an A/B test (`abTest.isControl`) sends nothing and shows nothing.
+
+### Requests fail with a 400
 
 "Mode 'query_refinement' is not configured for this index key" means Query Refinement isn't on for your key. Contact your Constructor Integration Engineer. Other 400s name the field in `errors[0].source`: a `page_type` other than `plp`, a page with neither `search_term` nor `browse_filter`, a `browse_filter` whose `name` isn't `group_id`, more than 30 filters or 50 values in one filter, or a search term, filter name or value over 256 characters.
 
 ### It sends a request on every render
 
 A `pageContext` with a new search term, category or filter value starts a refinement; a new but equal one doesn't, whatever its filters' form or order. Build it from the listing on screen, not from a value that changes on every render, such as a timestamp.
-
-### Nothing is sent
-
-Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either: the refine box shows, but the shopper's words aren't sent until there's a listing. The control arm of an A/B test (`abTest.isControl`) sends nothing and shows nothing.

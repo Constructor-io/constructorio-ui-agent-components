@@ -23,7 +23,7 @@ The pod sends Constructor's recommendation tracking events itself, through its J
 `}
 </Markdown>
 
-Every event carries `podId`. Events carry this library's client tag (`c`) even when you pass your own `cioJsClient`. A client you pass must be created with `sendTrackingEvents: true`, or it sends nothing; the client the pod creates from `apiKey` already is.
+Every event carries `podId`. Events carry this library's client tag (`c`) even when you pass your own `cioJsClient`. A client you pass must be created with `sendTrackingEvents: true`, or it sends nothing and the pod logs a warning; the client the pod creates from `apiKey` already is. Events wait for the shopper to interact with the page: see [No tracking events are sent](./?path=/docs/agent-recommendations-integration-guide--docs#no-tracking-events-are-sent).
 
 If something else on the page already tracks the pod, turn the pod's own tracking off so each view and click is recorded once:
 
@@ -38,5 +38,5 @@ If something else on the page already tracks the pod, turn the pod's own trackin
 
 ## A/B tests
 
-See [A/B Testing](?path=/docs/agent-recommendations-ab-testing--docs) for the test cells and the control arm.
+See [A/B Testing](./?path=/docs/agent-recommendations-ab-testing--docs) for the test cells and the control arm.
 

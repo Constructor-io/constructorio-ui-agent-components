@@ -14,7 +14,7 @@ const meta: Meta<typeof CioAgentRecommendations> = {
     docs: {
       description: {
         component:
-          'A recommendations pod for a product page: a title, options that refine it, and a carousel of products picked for `itemId`. See the [Integration Guide](?path=/docs/agent-recommendations-integration-guide--docs).',
+          'A recommendations pod for a product page: a title, options that refine it, and a carousel of products picked for `itemId`. See the [Integration Guide](./?path=/docs/agent-recommendations-integration-guide--docs).',
       },
     },
   },

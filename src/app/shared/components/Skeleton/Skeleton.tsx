@@ -28,7 +28,7 @@ function SkeletonSection({
   translations?: Translations;
 }) {
   return (
-    // Placeholders are decorative; the overview's status message announces loading.
+    // Placeholders are decorative; the component's status message announces loading.
     <div className="cio-agent-skeleton-section" aria-hidden="true">
       <div className="cio-agent-skeleton-badge">
         <SparkleSVG />

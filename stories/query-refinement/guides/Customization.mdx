@@ -6,7 +6,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 ## Styling
 
-Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
+The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
 The component is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
 
@@ -29,7 +29,7 @@ Until the summary arrives, the answer holds the badge and a `.cio-query-refineme
 
 ## Theming
 
-`theme` sets CSS custom properties on the root. It takes the same properties as Agent Overview's.
+`theme` sets CSS custom properties on the root. Every component takes the same `CioAgentTheme` properties; the table shows what each one styles here.
 
 ```jsx
 <CioQueryRefinement theme={{ primaryColor: '#1a1a1a', spacingMd: '16px' }} />

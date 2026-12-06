@@ -18,7 +18,8 @@ export const visuallyHidden: CSSProperties = {
 
 interface StatusMessageProps {
   /** The component whose `<component>.status.loading` and `.status.done` strings are announced. */
-  component: 'CioAgentOverview' | 'CioQueryRefinement';
+  component:
+    'CioAgentOverview' | 'CioAgentRecommendations' | 'CioQueryRefinement';
   status: AgentStatus | 'no-overview';
   className: string;
   translations?: Translations;

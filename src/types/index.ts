@@ -117,14 +117,14 @@ export interface IAgentOverviewCallbacks {
   /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
   getProductUrl?: (product: IProduct) => string;
   /**
-   * Called when search promised an overview but the agent turned it down (a 204, or a 422 for a query
-   * it finds unsuitable), so the page can collapse the space it kept for one. Not called for a search
-   * without a promise.
+   * Called when the agent gives no overview for the search: a 204, a 422 for a query it finds
+   * unsuitable, or a stream that ends without products. The page can collapse the space it kept for
+   * one. Not called when no request is made.
    */
   onNoOverview?: () => void;
   /**
-   * Called when the overview fails: any other status but 200, or a `server_error` while it streams.
-   * Nothing is shown to the shopper.
+   * Called when the overview fails: any other status but 200, a network failure (`status` 0), a
+   * `server_error` while it streams, or no event for 30 seconds. Nothing is shown to the shopper.
    */
   onError?: (error: IAgentError) => void;
 }
@@ -144,6 +144,8 @@ export type Translations = {
   'CioAgentRecommendations.fallbackTitle'?: string;
   'CioAgentRecommendations.refinement.label'?: string;
   'CioAgentRecommendations.addToCart'?: string;
+  'CioAgentRecommendations.status.loading'?: string;
+  'CioAgentRecommendations.status.done'?: string;
   'CioQueryRefinement.input.label'?: string;
   'CioQueryRefinement.input.placeholder'?: string;
   'CioQueryRefinement.submit'?: string;
@@ -219,7 +221,7 @@ export interface IAgentAbTest {
   /**
    * Mark this shopper as the control group. The component makes no request. Agent Recommendations
    * renders an invisible, tracking-only placeholder, so both arms of the test record a view event;
-   * Agent Overview and Query Refinement show nothing until they send tracking events.
+   * Agent Overview and Query Refinement render nothing and send nothing.
    *
    * Required: stating the arm per shopper is the one thing only you can know, and leaving it out
    * would silently put every shopper in the test arm with no control group at all.
@@ -265,7 +267,7 @@ export interface IAgentOverviewProps extends IAgentClientProps {
   translations?: Translations;
 }
 
-/** A product item within a recommendation section. */
+/** A product, as every component renders it and passes it to callbacks. */
 export interface IProduct {
   itemName: string;
   imageUrl: string;

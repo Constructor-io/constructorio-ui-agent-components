@@ -42,4 +42,22 @@ describe('standalone bundle', () => {
       'function'
     );
   });
+
+  // A bundler loads it with `module` defined, where the UMD wrapper sets `module.exports` and no
+  // global of its own; the documented `window.CioAgentOverview` must still exist.
+  it('sets both globals when loaded as a module', () => {
+    const page: Record<string, unknown> = {};
+    page.window = page;
+    page.self = page;
+    page.globalThis = page;
+    page.module = { exports: {} };
+    page.exports = (page.module as { exports: object }).exports;
+    vm.runInNewContext(code, page);
+    expect(typeof (page.CioAgentOverview as { init?: unknown })?.init).toBe(
+      'function'
+    );
+    expect(typeof (page.CioQueryRefinement as { init?: unknown })?.init).toBe(
+      'function'
+    );
+  });
 });

@@ -4,7 +4,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # FAQ
 
-Questions about the library as a whole. For a component's own problems, see Troubleshooting at the end of its Integration Guide: [Agent Overview](./?path=/docs/agent-overview-integration-guide--docs#troubleshooting), [Query Refinement](./?path=/docs/query-refinement-integration-guide--docs#troubleshooting).
+Questions about the library as a whole. For a component's own problems, see Troubleshooting at the end of its Integration Guide: [Agent Overview](./?path=/docs/agent-overview-integration-guide--docs#troubleshooting), [Agent Recommendations](./?path=/docs/agent-recommendations-integration-guide--docs#troubleshooting), [Query Refinement](./?path=/docs/query-refinement-integration-guide--docs#troubleshooting).
 
 ## Which React versions does it support?
 
@@ -16,7 +16,19 @@ Agent Overview and Query Refinement come as a JavaScript bundle that includes Re
 
 ## The components render without styles
 
-Import the stylesheet once in your app: `import '@constructor-io/constructorio-ui-agent-components/styles.css';`. The JavaScript bundle adds it for you.
+Import the stylesheet once: see [Every component](./?path=/docs/introduction--docs#every-component). The JavaScript bundle adds it for you.
+
+## Which domains does it load from?
+
+For a Content Security Policy or a privacy review:
+
+- `agent.cnstrc.com`: the components' requests, or your client's `agentServiceUrl` if you set one.
+- `ac.cnstrc.com`: Agent Recommendations' tracking events, sent by the Constructor JS client, or your client's `serviceUrl`.
+- `fonts.googleapis.com` and `fonts.gstatic.com`: the stylesheet imports the Inter font from Google Fonts.
+- Your catalog's image host, for product images.
+- `cdn.cnstrc.com`: the JavaScript bundle, if you load it from the CDN.
+
+The stylesheet also imports `@constructor-io/constructorio-ui-components/styles.css`, which your bundler resolves from the peer dependency.
 
 ## Does it work with server-side rendering?
 

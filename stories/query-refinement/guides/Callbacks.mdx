@@ -12,7 +12,9 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
     onListingChange: (next, { added, removed }) => runSearch(next),
     onError: (error) => myLogger.warn('Query Refinement failed', error),
     formatFilter: (filter) =>
-      myFacetLabels[filter.name] ?? filter.value?.join(', '),
+      filter.range
+        ? `${filter.range[0]}–${filter.range[1]}`
+        : (filter.value ?? []).map((v) => myValueLabels[v] ?? v).join(', '),
   }}
 />
 ```

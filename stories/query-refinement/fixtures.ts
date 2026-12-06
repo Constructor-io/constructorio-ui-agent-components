@@ -4,7 +4,7 @@ import type {
   IFilterExpression,
   IListingPageContext,
   IQueryRefinementProps,
-} from '@src/types';
+} from '@src/index';
 
 export const DEMO_API_KEY = 'key_x6UnCVRZaJgIHFQD';
 

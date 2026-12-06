@@ -62,12 +62,11 @@ const CioQueryRefinement: Standalone<IQueryRefinementProps> = createStandalone(
   'CioQueryRefinement'
 );
 
-// The bundle's UMD global is its default export, CioAgentOverview. A second named export would turn
-// that global into a namespace object, so Query Refinement gets its own global here instead.
+// The UMD wrapper sets its global (the default export) only on a page without a module system: a
+// bundler gets `module.exports` instead. A second named export would also turn that global into a
+// namespace object. So both globals are set here, which works however the bundle is loaded.
 if (typeof window !== 'undefined') {
-  (
-    window as unknown as { CioQueryRefinement: typeof CioQueryRefinement }
-  ).CioQueryRefinement = CioQueryRefinement;
+  Object.assign(window, { CioAgentOverview, CioQueryRefinement });
 }
 
 export default CioAgentOverview;

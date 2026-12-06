@@ -11,6 +11,8 @@ const defaultTranslations: Translations = {
   'CioAgentRecommendations.fallbackTitle': 'You may also like',
   'CioAgentRecommendations.refinement.label': 'Refine recommendations',
   'CioAgentRecommendations.addToCart': 'Add to bag',
+  'CioAgentRecommendations.status.loading': 'Loading recommendations',
+  'CioAgentRecommendations.status.done': 'Recommendations loaded',
   'CioQueryRefinement.input.label': 'Refine these results',
   'CioQueryRefinement.input.placeholder': 'Refine these results…',
   'CioQueryRefinement.submit': 'Refine',

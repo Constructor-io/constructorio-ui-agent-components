@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 
+import type { IListingPageContext } from '@src/index';
 import { CioQueryRefinement } from '@src/index';
-import type { IListingPageContext } from '@src/types';
 
 import {
   type DemoArgs,

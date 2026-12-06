@@ -54,7 +54,7 @@
   color: var(--cio-color-muted);
 }
 
-.cio-agent-recommendations-option:hover:not(:disabled) {
+.cio-agent-recommendations-option:hover:not([aria-disabled='true']) {
   border-color: var(--cio-color-primary);
 }
 
@@ -66,7 +66,7 @@
   cursor: default;
 }
 
-.cio-agent-recommendations-option:disabled {
+.cio-agent-recommendations-option[aria-disabled='true'] {
   cursor: default;
 }
 

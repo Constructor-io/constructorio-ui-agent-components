@@ -35,8 +35,9 @@ export interface IQueryRefinementCallbacks {
     change: IListingChange
   ) => void;
   /**
-   * Called when a refinement fails: any status but 200, a `server_error` while it streams, or no
-   * event for 30 seconds. The summary and chips are hidden; the listing stays as it was.
+   * Called when a refinement fails: any status but 200, a network failure (`status` 0), a
+   * `server_error` while it streams, or no event for 30 seconds. The summary and chips are hidden;
+   * the listing stays as it was.
    */
   onError?: (error: IAgentError) => void;
   /**

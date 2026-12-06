@@ -16,7 +16,7 @@ React components for Constructor.io's agentic experiences.
 ## Install
 
 ```bash
-npm install @constructor-io/constructorio-ui-agent-components
+npm install @constructor-io/constructorio-ui-agent-components @constructor-io/constructorio-ui-components @constructor-io/constructorio-client-javascript
 ```
 
 ## Usage
@@ -33,13 +33,17 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 />;
 ```
 
-Agent Recommendations:
+Agent Recommendations, on your product page:
 
 ```jsx
 import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-<CioAgentRecommendations apiKey='YOUR_API_KEY' podId='complementary_items' itemId='PRODUCT_ID' />;
+<CioAgentRecommendations
+  apiKey="YOUR_API_KEY"
+  podId="complementary_items"
+  itemId={product.id}
+/>;
 ```
 
 Query Refinement, above your products:
@@ -55,7 +59,7 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 />;
 ```
 
-Where your site has a Constructor JS client, pass it as `cioJsClient` instead of `apiKey`: the component then sends the same shopper identity, segments and test cells as your search. `apiKey` is the fallback. Each component's Integration Guide covers the rest, such as how Query Refinement's `onListingChange` drives your search. Agent Overview and Query Refinement also come as a JavaScript bundle for pages without React. All of it is in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
+Each component's Integration Guide covers the rest, from connecting your site's Constructor client to styling and tracking: see the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
 
 ## Local Development
 

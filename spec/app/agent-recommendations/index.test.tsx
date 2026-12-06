@@ -179,6 +179,44 @@ describe('CioAgentRecommendations', () => {
     );
   });
 
+  it('should keep focus on a pressed option while it reloads, and ignore presses until then', async () => {
+    mockedFetch.mockResolvedValueOnce(pod);
+    render(<CioAgentRecommendations {...props} />);
+    await screen.findByRole('heading', { name: 'Everyday Carry' });
+
+    let resolve: (value: typeof pod) => void = () => {};
+    mockedFetch.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const option = screen.getByRole('button', { name: 'Slim cardholders' });
+    option.focus();
+    fireEvent.click(option);
+
+    await waitFor(() =>
+      expect(option).toHaveAttribute('aria-disabled', 'true')
+    );
+    expect(option).not.toBeDisabled();
+    expect(option).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Commuter bags' }));
+    expect(mockedFetch).toHaveBeenCalledTimes(2);
+
+    act(() => resolve({ ...pod, title: 'Slim Card Carry' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Slim Card Carry' })
+    ).toBeInTheDocument();
+    expect(option).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('should announce loading and done to screen readers', async () => {
+    mockedFetch.mockResolvedValueOnce(pod);
+    render(<CioAgentRecommendations {...props} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading recommendations'
+    );
+    await screen.findByRole('heading', { name: 'Everyday Carry' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Recommendations loaded'
+    );
+  });
+
   it('should keep the chosen option in the row, selected, when the new options leave it out', async () => {
     mockedFetch.mockResolvedValueOnce(pod);
     render(<CioAgentRecommendations {...props} />);
@@ -420,6 +458,41 @@ describe('CioAgentRecommendations A/B tests', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('abTest.testCells is ignored')
     );
+    warn.mockRestore();
+  });
+});
+
+describe('CioAgentRecommendations with a supplied client', () => {
+  afterEach(() => {
+    mockedFetch.mockReset();
+    resetTracking();
+  });
+
+  it.each([
+    ['warn when it has sendTrackingEvents off', {}, undefined, true],
+    [
+      'not warn when it sends tracking events',
+      { sendTrackingEvents: true },
+      undefined,
+      false,
+    ],
+    ['not warn when tracking is turned off', {}, { enabled: false }, false],
+  ])('should %s', async (_, options, trackingConfigs, warns) => {
+    mockedFetch.mockResolvedValue(pod);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <CioAgentRecommendations
+        {...props}
+        cioJsClient={{ options, tracker } as never}
+        trackingConfigs={trackingConfigs}
+      />
+    );
+    await screen.findByRole('heading', { name: 'Everyday Carry' });
+
+    const warned = warn.mock.calls.some(([message]) =>
+      String(message).includes('sendTrackingEvents off')
+    );
+    expect(warned).toBe(warns);
     warn.mockRestore();
   });
 });

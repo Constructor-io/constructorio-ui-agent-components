@@ -1,6 +1,6 @@
 import type { ArgTypes } from '@storybook/react-vite';
 
-import type { IAgentOverviewProps } from '@src/types';
+import type { IAgentOverviewProps } from '@src/index';
 
 export const DEMO_API_KEY = 'key_x6UnCVRZaJgIHFQD';
 /** The demo index answers this with one product from each of several categories. */

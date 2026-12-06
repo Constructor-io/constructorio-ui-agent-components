@@ -587,6 +587,16 @@ describe('useAgentOverview', () => {
       expect(mockedStream.mock.calls[0][1]!.aborted).toBe(true);
     });
 
+    it('should not restart when parentResultId arrives for the same search', () => {
+      mockedStream.mockImplementation(() => controlledStream().stream);
+      const { rerender } = renderHook((props) => useAgentOverview(props), {
+        initialProps: direct(),
+      });
+      rerender(direct({ parentResultId: 'search-result-1' }));
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+      expect(mockedStream.mock.calls[0][1]!.aborted).toBe(false);
+    });
+
     it.each([
       ['no key', direct({ cioJsClient: undefined })],
       [
