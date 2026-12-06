@@ -4,6 +4,24 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # FAQ
 
+Questions about the library as a whole. For a component's own problems, see Troubleshooting at the end of its Integration Guide: [Agent Overview](./?path=/docs/agent-overview-integration-guide--docs#troubleshooting), [Query Refinement](./?path=/docs/query-refinement-integration-guide--docs#troubleshooting).
+
+## Which React versions does it support?
+
+React 16.14 and later. Every release is tested on the latest React 16, 17, 18 and 19.
+
+## Can I use it without React?
+
+Agent Overview and Query Refinement come as a JavaScript bundle that includes React, the Constructor JS client and the styles. See [JavaScript Bundle](./?path=/docs/agent-overview-components-utilities-javascript-bundle--docs). Agent Recommendations needs React.
+
+## The components render without styles
+
+Import the stylesheet once in your app: `import '@constructor-io/constructorio-ui-agent-components/styles.css';`. The JavaScript bundle adds it for you.
+
+## Does it work with server-side rendering?
+
+Yes. Nothing is requested while rendering on the server. With `apiKey`, the component creates its client in the browser after hydration, so the first render in the browser matches the server's.
+
 ## `Module parse failed: Unexpected token`
 
 Both builds use modern JavaScript, such as optional chaining. If your bundler's loader skips `node_modules`, transpile this package too. With webpack and Babel:
@@ -19,45 +37,3 @@ Both builds use modern JavaScript, such as optional chaining. If your bundler's 
 ## ESLint: `Unable to resolve path to module '…/styles.css'`
 
 `eslint-plugin-import` can't resolve package `exports` ([#1868](https://github.com/import-js/eslint-plugin-import/issues/1868), [#1810](https://github.com/import-js/eslint-plugin-import/issues/1810)). Disable the rule for that line with `// eslint-disable-line`.
-
-## Agent Overview: nothing renders
-
-One of these happened:
-
-- **No products.** The agent found nothing to show for the search. The component calls `callbacks.onNoOverview`.
-- **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
-- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
-
-If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see the next question.
-
-## Agent Overview: checking it works
-
-Search a descriptive query, such as "gift for my dad who loves grilling". In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results.
-
-## Agent Overview: requests return errors
-
-A 400 from `agent_insights/search` saying "Mode 'search' is not configured for this index key" means AI Overview isn't on for your key. Contact your Constructor Integration Engineer.
-
-## Agent Overview: A/B testing
-
-Not ready yet. An A/B test compares views and clicks, and Agent Overview doesn't [send behavioral events](./?path=/docs/agent-overview-tracking--docs) yet. See [A/B Testing](./?path=/docs/agent-overview-ab-testing--docs).
-
-## Agent Overview: it keeps reloading
-
-A new search term or filter in `pageContext` starts a new request; a new but equal object doesn't. Build it from the search on screen, not from a value that changes on every render, such as a timestamp.
-
-## Query Refinement: checking it works
-
-Search for something, then type "under 100" in the refine box. In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters.
-
-## Query Refinement: every refinement fails with a 400
-
-"Mode 'query_refinement' is not configured for this index key" means Query Refinement isn't on for your key. Contact your Constructor Integration Engineer. Other 400s name the field in `errors[0].source`: a `page_type` other than `plp`, a page with neither `search_term` nor `browse_filter`, a `browse_filter` whose `name` isn't `group_id`, more than 30 filters or 50 values in one filter, or a search term, filter name or value over 256 characters.
-
-## Query Refinement: it sends a request on every render
-
-A `pageContext` with a new search term, category or filter value starts a refinement; a new but equal one doesn't, whatever its filters' form or order. Build it from the listing on screen, not from a value that changes on every render, such as a timestamp.
-
-## Query Refinement: nothing is sent
-
-Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either: the refine box shows, but the shopper's words aren't sent until there's a listing. The control arm of an A/B test (`abTest.isControl`) sends nothing and shows nothing.

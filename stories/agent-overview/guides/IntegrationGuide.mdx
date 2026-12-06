@@ -67,3 +67,27 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
 5. **Style it.** The overview renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own. See [Customization](./?path=/docs/agent-overview-customization--docs).
 
 6. **Check the tracking.** Agent Overview doesn't send Constructor's behavioral events yet. See [Tracking](./?path=/docs/agent-overview-tracking--docs). Running a test? See [A/B Testing](./?path=/docs/agent-overview-ab-testing--docs).
+
+## Troubleshooting
+
+### Nothing renders
+
+One of these happened:
+
+- **No products.** The agent found nothing to show for the search. The component calls `callbacks.onNoOverview`.
+- **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
+- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
+
+If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see [Requests return errors](#requests-return-errors).
+
+### Checking it works
+
+Search a descriptive query, such as "gift for my dad who loves grilling". In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results.
+
+### Requests return errors
+
+A 400 from `agent_insights/search` saying "Mode 'search' is not configured for this index key" means AI Overview isn't on for your key. Contact your Constructor Integration Engineer.
+
+### It keeps reloading
+
+A new search term or filter in `pageContext` starts a new request; a new but equal object doesn't. Build it from the search on screen, not from a value that changes on every render, such as a timestamp.

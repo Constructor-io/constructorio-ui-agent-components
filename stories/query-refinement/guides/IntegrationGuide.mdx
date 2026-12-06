@@ -89,3 +89,21 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
 5. **Style it.** The component renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own. See [Customization](./?path=/docs/query-refinement-customization--docs).
 
 6. **Check the tracking.** Query Refinement doesn't send Constructor's behavioral events yet. See [Tracking](./?path=/docs/query-refinement-tracking--docs). Running a test? See [A/B Testing](./?path=/docs/query-refinement-ab-testing--docs).
+
+## Troubleshooting
+
+### Checking it works
+
+Search for something, then type "under 100" in the refine box. In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters.
+
+### Every refinement fails with a 400
+
+"Mode 'query_refinement' is not configured for this index key" means Query Refinement isn't on for your key. Contact your Constructor Integration Engineer. Other 400s name the field in `errors[0].source`: a `page_type` other than `plp`, a page with neither `search_term` nor `browse_filter`, a `browse_filter` whose `name` isn't `group_id`, more than 30 filters or 50 values in one filter, or a search term, filter name or value over 256 characters.
+
+### It sends a request on every render
+
+A `pageContext` with a new search term, category or filter value starts a refinement; a new but equal one doesn't, whatever its filters' form or order. Build it from the listing on screen, not from a value that changes on every render, such as a timestamp.
+
+### Nothing is sent
+
+Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either: the refine box shows, but the shopper's words aren't sent until there's a listing. The control arm of an A/B test (`abTest.isControl`) sends nothing and shows nothing.
