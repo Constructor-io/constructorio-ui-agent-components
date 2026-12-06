@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import type { IAgentRecommendationsProps, IProduct } from '@src/types';
+import { componentName } from '@src/utils/libraryTag';
 
 import useCioClient from '../shared/hooks/useCioClient';
 import useViewportTracking from '../shared/hooks/useViewportTracking';
@@ -41,7 +42,7 @@ export default function useAgentRecommendations(
     };
     if (options?.sendTrackingEvents === true) return;
     console.warn(
-      '[CioAgentRecommendations] Your cioJsClient has sendTrackingEvents off, so the pod sends no tracking events. Create it with sendTrackingEvents: true, or set trackingConfigs.enabled to false.'
+      `[${componentName('agent-recommendations')}] Your cioJsClient has sendTrackingEvents off, so the pod sends no tracking events. Create it with sendTrackingEvents: true, or set trackingConfigs.enabled to false.`
     );
   }, [cioJsClient, trackingOff]);
 

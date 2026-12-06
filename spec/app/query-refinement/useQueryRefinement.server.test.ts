@@ -27,8 +27,6 @@ describe(`${useQueryRefinement.name}: server`, () => {
       message: '',
       listing: null,
       chips: null,
-      results: [],
-      threadId: null,
       error: null,
     });
     expect(streamQueryRefinement).not.toHaveBeenCalled();

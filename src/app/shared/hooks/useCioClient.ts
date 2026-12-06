@@ -4,15 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
 import type { IAgentClientProps } from '@src/types';
-import type { AgentComponent } from '@src/utils/libraryTag';
+import { type AgentComponent, componentName } from '@src/utils/libraryTag';
 
 import { createCioClient } from '../services/cioClient';
-
-const DISPLAY_NAMES: Record<AgentComponent, string> = {
-  'agent-overview': 'CioAgentOverview',
-  'query-refinement': 'CioQueryRefinement',
-  'agent-recommendations': 'CioAgentRecommendations',
-};
 
 // Whether the code runs in the browser never changes, so there is nothing to subscribe to.
 const noSubscription = () => () => {};
@@ -69,7 +63,7 @@ export default function useCioClient(
       return;
     }
     console.warn(
-      `[${DISPLAY_NAMES[component]}] abTest.testCells is ignored when you supply your own cioJsClient. Set testCells on that client instead.`
+      `[${componentName(component)}] abTest.testCells is ignored when you supply your own cioJsClient. Set testCells on that client instead.`
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cioJsClient, serializedTestCells, component]);

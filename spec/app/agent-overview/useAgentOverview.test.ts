@@ -77,8 +77,6 @@ describe('useAgentOverview', () => {
 
     act(() => controlled.push(start));
     await waitFor(() => expect(result.current.status).toBe('streaming'));
-    expect(result.current.resultId).toBe('r1');
-    expect(result.current.threadId).toBe('t1');
 
     act(() => controlled.push(message('Here is a casual selection.')));
     await waitFor(() =>

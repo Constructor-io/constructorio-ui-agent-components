@@ -8,12 +8,34 @@ import './Skeleton.css';
 const DEFAULT_ROWS = 3;
 const DEFAULT_CARDS = 5;
 
-function SkeletonProduct() {
+function SkeletonProduct({ imageOnly }: { imageOnly: boolean }) {
   return (
     <div className="cio-agent-skeleton-product">
       <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-image" />
-      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
-      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
+      {!imageOnly && (
+        <>
+          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
+          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A row of product card placeholders, for products still on their way. Decorative. */
+export function SkeletonProducts({
+  cards = DEFAULT_CARDS,
+  imageOnly = false,
+}: {
+  cards?: number;
+  /** Show only each card's image placeholder. */
+  imageOnly?: boolean;
+}) {
+  return (
+    <div className="cio-agent-skeleton-products" aria-hidden="true">
+      {Array.from({ length: cards }, (_, i) => (
+        <SkeletonProduct key={i} imageOnly={imageOnly} />
+      ))}
     </div>
   );
 }
@@ -41,11 +63,7 @@ function SkeletonSection({
         <div className="cio-agent-skeleton-bone cio-agent-skeleton-title" />
       )}
       <div className="cio-agent-skeleton-bone cio-agent-skeleton-description" />
-      <div className="cio-agent-skeleton-products">
-        {Array.from({ length: cards }, (_, i) => (
-          <SkeletonProduct key={i} />
-        ))}
-      </div>
+      <SkeletonProducts cards={cards} />
     </div>
   );
 }

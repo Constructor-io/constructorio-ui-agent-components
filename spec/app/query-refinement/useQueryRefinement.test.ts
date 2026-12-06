@@ -143,11 +143,6 @@ describe('useQueryRefinement', () => {
       question: 'Any brand in mind?',
       choices: brandChoices,
     });
-    expect(result.current.results.map((p) => p.itemName)).toEqual([
-      'Air Max',
-      'Superstar',
-    ]);
-    expect(result.current.threadId).toBe('t1');
   });
 
   it('should ignore a blank refinement', async () => {
@@ -430,7 +425,6 @@ describe('useQueryRefinement', () => {
     expect(result.current.message).toBe('');
     expect(result.current.chips).toBeNull();
     expect(result.current.listing).toBeNull();
-    expect(result.current.results).toEqual([]);
 
     mockedStream.mockReturnValue(controlledStream().stream);
     act(() => result.current.refine('again'));
@@ -526,7 +520,6 @@ describe('useQueryRefinement', () => {
     rerender({ pageContext: { ...sneakers, filters: { size: ['52'] } } });
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(result.current.listing).toBeNull();
-    expect(result.current.results).toEqual([]);
   });
 
   it('should offer no chips when fewer than two arrive', async () => {

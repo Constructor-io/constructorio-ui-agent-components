@@ -4,10 +4,13 @@ import type {
   IProduct,
 } from '@src/types';
 import buildThemeStyles from '@src/utils/theme';
+import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
-import Skeleton from '../shared/components/Skeleton/Skeleton';
+import Skeleton, {
+  SkeletonProducts,
+} from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
 import useAgentOverview from './useAgentOverview';
@@ -45,7 +48,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
   const { status, message, sections, displayName } = useAgentOverview(props);
   const { callbacks, translations } = props;
 
-  const paragraphs = message.split('\n\n').filter((text) => text.trim());
+  const paragraphs = toParagraphs(message);
   const products = sections.flatMap((section) => section.products);
   const sectionOf = new Map<IProduct, IAgentOverviewSection>(
     sections.flatMap((section) =>
@@ -119,13 +122,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
             />
           )}
           {hasContent && products.length === 0 && (
-            <div className="cio-agent-skeleton-products" aria-hidden="true">
-              {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="cio-agent-skeleton-product">
-                  <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-image" />
-                </div>
-              ))}
-            </div>
+            <SkeletonProducts cards={4} imageOnly />
           )}
         </div>
       )}

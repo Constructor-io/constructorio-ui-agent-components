@@ -11,6 +11,7 @@ import type {
   IRefinementChoice,
   QueryRefinementStatus,
 } from '@src/types';
+import { componentName } from '@src/utils/libraryTag';
 import toProduct from '@src/utils/toProduct';
 
 import { resolveIdentity } from '../shared/services/agentIdentity';
@@ -32,7 +33,7 @@ import {
   streamQueryRefinement,
 } from './queryRefinementClient';
 
-const COMPONENT = 'CioQueryRefinement';
+const COMPONENT = componentName('query-refinement');
 
 /** One refinement request. */
 interface Turn {
@@ -70,10 +71,6 @@ export interface UseQueryRefinementReturn {
   listing: (IListingChange & { pageContext: IListingPageContext }) | null;
   /** The next refinements to offer, when the agent sent at least two. */
   chips: { question: string; choices: IRefinementChoice[] } | null;
-  /** The first page of refined products, for sites that render them directly. */
-  results: IProduct[];
-  /** The conversation thread, once a turn has opened one. */
-  threadId: string | null;
   /** Set when `status` is `error`. */
   error: IAgentError | null;
   /** Sends the shopper's words as the next refinement. Blank text is ignored. */
@@ -91,6 +88,8 @@ interface State extends Omit<
   UseQueryRefinementReturn,
   'refine' | 'selectChip'
 > {
+  /** The conversation thread, once a turn has opened one. */
+  threadId: string | null;
   /** The `pageContext` prop last handled, by `listingKey`. */
   seenKey: string;
   /**
@@ -122,7 +121,6 @@ const clearedTurnOutput = {
   message: '',
   listing: null,
   chips: null,
-  results: [] as IProduct[],
   error: null,
 };
 
@@ -156,6 +154,7 @@ function initialState(pageContext: IListingPageContext | null): State {
     : state;
 }
 
+/** The products of a result set that can be shown. */
 function toResults(
   event: Extract<AgentInsightsEvent, { type: 'item_results' }>
 ): IProduct[] {
@@ -194,7 +193,7 @@ function applyEvent(
             ...diffListings(turn.base, event.listing.pageContext),
           }
         : null;
-      return { ...state, listing, results: toResults(event) };
+      return { ...state, listing };
     }
     case 'follow_up_refinement':
       if (state.chips || event.choices.length < 2) return state;
@@ -289,7 +288,6 @@ function reducer(state: State, action: Action): State {
         ...state,
         status: 'done',
         listing: null,
-        results: [],
         current: state.turn.fallback ?? state.turn.base,
       };
     }
@@ -446,8 +444,6 @@ export default function useQueryRefinementData(
     message: state.message,
     listing: state.listing,
     chips: state.chips,
-    results: state.results,
-    threadId: state.threadId,
     error: state.error,
     refine,
     selectChip,
