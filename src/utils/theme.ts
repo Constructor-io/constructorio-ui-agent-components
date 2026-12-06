@@ -1,6 +1,6 @@
-import type { CioAgentOverviewTheme } from '../types';
+import type { CioAgentTheme } from '../types';
 
-const themePropToCssVar: Record<keyof CioAgentOverviewTheme, string> = {
+const themePropToCssVar: Record<keyof CioAgentTheme, string> = {
   /* Typography */
   fontFamily: '--cio-font-family',
   fontSizeXs: '--cio-font-size-xs',
@@ -51,14 +51,14 @@ function sanitizeCssValue(value: string): string {
 
 /** Maps theme props onto the CSS custom properties the stylesheet reads. */
 export default function buildThemeStyles(
-  theme: CioAgentOverviewTheme | undefined
+  theme: CioAgentTheme | undefined
 ): React.CSSProperties {
   if (!theme) return {};
 
   const styles: Record<string, string> = {};
   for (const [key, value] of Object.entries(theme)) {
     if (value !== undefined) {
-      const varName = themePropToCssVar[key as keyof CioAgentOverviewTheme];
+      const varName = themePropToCssVar[key as keyof CioAgentTheme];
       if (varName) {
         styles[varName] = sanitizeCssValue(String(value));
       }

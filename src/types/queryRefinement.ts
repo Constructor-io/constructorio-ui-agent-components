@@ -1,6 +1,6 @@
 import type {
   AgentStatus,
-  CioAgentOverviewTheme,
+  CioAgentTheme,
   IAgentClientProps,
   IAgentError,
   Translations,
@@ -84,7 +84,7 @@ export interface IQueryRefinementProps extends IAgentClientProps {
   /** Callback functions for a refinement's outcome. */
   callbacks?: IQueryRefinementCallbacks;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentOverviewTheme;
+  theme?: CioAgentTheme;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
 }

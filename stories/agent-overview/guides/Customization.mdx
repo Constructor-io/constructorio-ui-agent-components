@@ -9,7 +9,7 @@ import * as LayoutStories from '../examples/Layout.stories';
 
 Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
 
-The overview is scoped to `.cio-agent-overview-root`, and every element has a `cio-agent-overview-` class to style against:
+The overview is scoped to `.cio-agent-overview-root`, and every element has a `cio-agent-overview-` class to style against. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
 
 ```
 .cio-agent-overview-root
@@ -64,7 +64,7 @@ The overview fills its container's width:
 `}
 </Markdown>
 
-`CioAgentOverviewTheme` also has `secondaryColor`, `mutedColor`, `productNameColor`, `hoverAccentColor` and the `arrow…` properties. AI Overview doesn't use them. Apart from the weights above, product cards and carousel arrows take their styles from Constructor's UI components, so product names and prices keep their own font, size and colour.
+`CioAgentTheme` also has `secondaryColor`, `mutedColor`, `productNameColor`, `hoverAccentColor` and the `arrow…` properties. AI Overview doesn't use them. Apart from the weights above, product cards and carousel arrows take their styles from Constructor's UI components, so product names and prices keep their own font, size and colour.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 

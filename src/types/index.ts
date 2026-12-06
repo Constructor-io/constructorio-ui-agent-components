@@ -11,8 +11,8 @@ import type { IListingPageContext } from './queryRefinement';
  */
 export type IAgenticPromise = AgentInsightsPromise;
 
-/** Theme customization for the Agent Overview component. All properties map to CSS custom properties. */
-export interface CioAgentOverviewTheme {
+/** Theme for every component's `theme` prop. All properties map to CSS custom properties. */
+export interface CioAgentTheme {
   /** Font family for all text in the component. Maps to `--cio-font-family`. */
   fontFamily?: React.CSSProperties['fontFamily'];
   /** Extra-small font size (e.g. badges). Maps to `--cio-font-size-xs`. */
@@ -81,6 +81,12 @@ export interface CioAgentOverviewTheme {
   /** Double extra-large spacing unit. Maps to `--cio-spacing-2xl`. */
   spacing2xl?: React.CSSProperties['gap'];
 }
+
+/** @deprecated Use `CioAgentTheme`, the same type. */
+export type CioAgentOverviewTheme = CioAgentTheme;
+
+/** @deprecated Use `CioAgentTheme`, the same type. */
+export type CioQueryRefinementTheme = CioAgentTheme;
 
 /** Callback functions for handling user interactions within the Agent Overview component. */
 export interface IAgentOverviewCallbacks {
@@ -234,7 +240,7 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    */
   agenticPromises?: IAgenticPromise[] | null;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentOverviewTheme;
+  theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */
   callbacks?: IAgentOverviewCallbacks;
   /** Translation overrides for internationalizing UI strings. */
@@ -283,7 +289,7 @@ export interface IAgentRecommendationsProps extends IAgentClientProps {
   /** The selected variation of that product, such as a color or size. */
   variationId?: string;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentOverviewTheme;
+  theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */
   callbacks?: IAgentRecommendationsCallbacks;
   /** Translation overrides for internationalizing UI strings. */
