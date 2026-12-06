@@ -25,8 +25,8 @@ Both builds use modern JavaScript, such as optional chaining. If your bundler's 
 One of these happened:
 
 - **No products.** The agent found nothing to show for the search. The component calls `callbacks.onNoOverview`.
-- **No request.** Without a key, on a page without a search term, or with a `null` `pageContext`.
-- **It fails.** Any other status, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
+- **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
+- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
 
 If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see the next question.
 
@@ -36,7 +36,7 @@ Search a descriptive query, such as "gift for my dad who loves grilling". In the
 
 ## Agent Overview: requests return errors
 
-AI Overview must be turned on for your index. A 400 from `agent_insights/search` means it isn't. Contact your Constructor Integration Engineer.
+A 400 from `agent_insights/search` saying "Mode 'search' is not configured for this index key" means AI Overview isn't on for your key. Contact your Constructor Integration Engineer.
 
 ## Agent Overview: A/B testing
 
@@ -44,7 +44,7 @@ Not ready yet. An A/B test compares views and clicks, and Agent Overview doesn't
 
 ## Agent Overview: it keeps reloading
 
-A new search term or filter in `pageContext` starts a new request; a new but equal object doesn't. With promises, a new `callback_url` or `body` starts one. Each search response has its own `callback_url`, so pass the response for the search on screen, not one fetched again on every render.
+A new search term or filter in `pageContext` starts a new request; a new but equal object doesn't. Build it from the search on screen, not from a value that changes on every render, such as a timestamp.
 
 ## Query Refinement: checking it works
 

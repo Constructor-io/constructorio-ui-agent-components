@@ -6,9 +6,9 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 > **Pending update.** Agent Overview doesn't send Constructor's behavioral events yet. This page will list them once it does.
 
-The overview already takes `trackingConfigs`, as Agent Recommendations does, so nothing changes in your code when events arrive. Until then, send your own events from [Callbacks](./?path=/docs/agent-overview-callbacks--docs), such as `onProductClick`.
+Until then, send your own events from [Callbacks](./?path=/docs/agent-overview-callbacks--docs), such as `onProductClick`.
 
-If something else on the page will already track the overview, turn the overview's own tracking off so each view and click is recorded once:
+The overview already takes `trackingConfigs`, as Agent Recommendations does, so nothing changes in your code when events arrive. It has no effect until then. If something else on the page will track the overview, you can turn its events off now, so each view and click is recorded once when they arrive:
 
 ```jsx
 <CioAgentOverview

@@ -6,9 +6,21 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 `CioQueryRefinement` for pages without React. One bundle holds Agent Overview and Query Refinement, with React, the Constructor JS client and the styles: loading it sets `window.CioAgentOverview` and `window.CioQueryRefinement`.
 
+Load it from the CDN, replacing `1.2.0` with the version you want:
+
+```html
+<script src="https://cdn.cnstrc.com/ui/agent-overview/1.2.0.js"></script>
+```
+
+Or, with a bundler, import it from the npm package:
+
 ```js
 import '@constructor-io/constructorio-ui-agent-components/constructorio-ui-agent-components-standalone';
+```
 
+Then mount it:
+
+```js
 window.CioQueryRefinement.init({
   selector: '#query-refinement',
   apiKey: 'YOUR_API_KEY',

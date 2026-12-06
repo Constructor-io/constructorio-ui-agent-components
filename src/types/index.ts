@@ -156,8 +156,8 @@ export interface IAgentError {
 export type AgentStatus = 'idle' | 'loading' | 'streaming' | 'done' | 'error';
 
 /**
- * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent turned the
- * search down.
+ * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent found no
+ * products for the search.
  */
 export type AgentOverviewStatus = AgentStatus | 'no-overview';
 

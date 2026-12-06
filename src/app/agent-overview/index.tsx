@@ -29,9 +29,9 @@ function headingOf(sections: IAgentOverviewSection[]): string {
 
 /**
  * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
- * shopper's search, for the top of a search results page. Pass your Constructor client and the
- * search on screen as `pageContext`, or the `agentic_promises` from your search response. A search
- * the agent declines and a failed request render nothing.
+ * shopper's search, for the top of a search results page. Pass your Constructor client (or
+ * `apiKey`) and the search on screen as `pageContext`. A search with no products and a failed
+ * request render nothing.
  *
  * @example
  * ```tsx
