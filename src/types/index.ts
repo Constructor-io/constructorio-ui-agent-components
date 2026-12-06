@@ -82,9 +82,6 @@ export interface CioAgentTheme {
   spacing2xl?: React.CSSProperties['gap'];
 }
 
-/** The same type as `CioAgentTheme`, under the name Agent Recommendations' `theme` prop uses. */
-export type CioAgentOverviewTheme = CioAgentTheme;
-
 /** Callback functions for handling user interactions within the Agent Overview component. */
 export interface IAgentOverviewCallbacks {
   /** Called when a user clicks a product card, with the product set the product came from. */
@@ -286,7 +283,7 @@ export interface IAgentRecommendationsProps extends IAgentClientProps {
   /** The selected variation of that product, such as a color or size. */
   variationId?: string;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentOverviewTheme;
+  theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */
   callbacks?: IAgentRecommendationsCallbacks;
   /** Translation overrides for internationalizing UI strings. */
