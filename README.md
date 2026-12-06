@@ -33,17 +33,13 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 />;
 ```
 
-Agent Recommendations, on the product page:
+Agent Recommendations:
 
 ```jsx
 import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-<CioAgentRecommendations
-  apiKey="YOUR_API_KEY"
-  podId="complementary_items"
-  itemId={product.id}
-/>;
+<CioAgentRecommendations apiKey='YOUR_API_KEY' podId='complementary_items' itemId='PRODUCT_ID' />;
 ```
 
 Query Refinement, above your products:

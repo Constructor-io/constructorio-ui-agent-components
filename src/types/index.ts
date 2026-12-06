@@ -166,15 +166,11 @@ export type AgentOverviewStatus = AgentStatus | 'no-overview';
  * site uses, or your index key, plus the A/B test setup and tracking options.
  */
 export interface IAgentClientProps {
-  /**
-   * Constructor.io API key: the fallback when your site has no Constructor JS client. The component
-   * then sends no user ID or segments, and test cells only from `abTest.testCells`.
-   */
+  /** Constructor.io API key. Required if `cioJsClient` is not provided. */
   apiKey?: string;
   /**
-   * Recommended: the Constructor.io JS client instance your site's search uses. Takes precedence
-   * over `apiKey`. Its index key, shopper identity, segments and test cells are sent with every
-   * request.
+   * Pre-configured Constructor.io JS client instance. Takes precedence over `apiKey`. Its index
+   * key, shopper identity, segments and test cells are sent with every request.
    */
   cioJsClient?: ConstructorIOClient;
   /** A/B test setup: the shopper's test cells and arm. */
