@@ -8,20 +8,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
 
-The pod is scoped to `.cio-agent-recommendations-root`. The carousel and loading skeleton are shared with Agent Overview and keep their `cio-agent-overview-` classes. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
-
-```
-.cio-agent-recommendations-root
-  .cio-agent-recommendations                    the pod
-    .cio-agent-recommendations-title
-    .cio-agent-recommendations-refinement       the refinement options
-      .cio-agent-recommendations-option         each option
-    .cio-agent-overview-carousel                the products
-      .cio-agent-recommendations-card           each product's link
-        .cio-agent-recommendations-card-price
-```
-
-Until the first products arrive, the root holds a `.cio-agent-overview-skeleton-section`. The pod fills its container's width.
+The pod is scoped to `.cio-agent-recommendations-root`, and its title and refinement options have `cio-agent-recommendations-` classes to style against. The carousel, product cards and loading skeleton are shared with Agent Overview and keep their `cio-agent-overview-` classes. The pod fills its container's width.
 
 ## Theming
 

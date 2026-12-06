@@ -34,8 +34,8 @@ color still needs a non-visual equivalent.
 
 ## Constraints that shape the code
 
-- **The DOM structure is public API.** The classes each component's
-  Customization guide lists are what customers style against, and the docs
+- **The DOM structure is public API.** The classes Agent Overview's and
+  Query Refinement's Customization guides list are what customers style against, and the docs
   promise they change only in a major release (`spec/publicClassNames.test.ts`
   fails if one stops being rendered). Adding, removing or reordering elements
   can break their CSS even when our own rendering looks unchanged. A new

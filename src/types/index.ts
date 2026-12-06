@@ -289,7 +289,7 @@ export interface IAgentRecommendationsProps extends IAgentClientProps {
   /** The selected variation of that product, such as a color or size. */
   variationId?: string;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentTheme;
+  theme?: CioAgentOverviewTheme;
   /** Callback functions for handling user interactions. */
   callbacks?: IAgentRecommendationsCallbacks;
   /** Translation overrides for internationalizing UI strings. */
