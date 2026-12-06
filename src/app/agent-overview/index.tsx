@@ -103,10 +103,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
           {products.length > 0 && (
             <ProductCarousel
               products={products}
-              label={translateLabel(
-                'CioAgentOverview.carousel.label',
-                translations
-              )}
+              label={translateLabel('CioAgent.carousel.label', translations)}
               translations={translations}
               getProductUrl={callbacks?.getProductUrl}
               onProductClick={

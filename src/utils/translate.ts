@@ -2,10 +2,10 @@ import type { Translations } from '../types';
 
 const defaultTranslations: Translations = {
   'CioAgentOverview.badge': 'AI Overview',
-  'CioAgentOverview.skeleton.thinking': 'Thinking',
-  'CioAgentOverview.carousel.previous': 'Show previous items',
-  'CioAgentOverview.carousel.next': 'Show next items',
-  'CioAgentOverview.carousel.label': 'Products',
+  'CioAgent.skeleton.thinking': 'Thinking',
+  'CioAgent.carousel.previous': 'Show previous items',
+  'CioAgent.carousel.next': 'Show next items',
+  'CioAgent.carousel.label': 'Products',
   'CioAgentOverview.status.loading': 'Loading AI Overview',
   'CioAgentOverview.status.done': 'AI Overview loaded',
   'CioAgentRecommendations.fallbackTitle': 'You may also like',

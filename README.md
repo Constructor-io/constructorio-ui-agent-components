@@ -24,7 +24,7 @@ npm install @constructor-io/constructorio-ui-agent-components
 Agent Overview, above your search results:
 
 ```jsx
-import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components';
+import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
 <CioAgentOverview

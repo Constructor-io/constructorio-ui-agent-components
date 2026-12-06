@@ -53,8 +53,8 @@ describe('ProductCarousel', () => {
         <ProductCarousel
           products={products}
           translations={{
-            'CioAgentOverview.carousel.previous': 'Go back',
-            'CioAgentOverview.carousel.next': 'Go forward',
+            'CioAgent.carousel.previous': 'Go back',
+            'CioAgent.carousel.next': 'Go forward',
           }}
         />
       );
@@ -67,8 +67,8 @@ describe('ProductCarousel', () => {
         <ProductCarousel
           products={products}
           translations={{
-            'CioAgentOverview.carousel.previous': '',
-            'CioAgentOverview.carousel.next': '',
+            'CioAgent.carousel.previous': '',
+            'CioAgent.carousel.next': '',
           }}
         />
       );

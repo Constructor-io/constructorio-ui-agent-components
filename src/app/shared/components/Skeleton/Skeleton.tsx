@@ -33,7 +33,7 @@ function SkeletonSection({
       <div className="cio-agent-skeleton-badge">
         <SparkleSVG />
         <span>
-          {translate('CioAgentOverview.skeleton.thinking', translations)}
+          {translate('CioAgent.skeleton.thinking', translations)}
           <span className="cio-agent-skeleton-thinking-dots" />
         </span>
       </div>

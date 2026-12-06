@@ -2,7 +2,7 @@ import type {
   IFilterExpression,
   IListingPageContext,
   IRefinementChoice,
-} from '../../../types/queryRefinement';
+} from '../../../types';
 
 import type { AgentStreamResultItem } from './agentStreamTypes';
 

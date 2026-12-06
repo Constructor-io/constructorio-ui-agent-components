@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import CioAgentOverview from '@src/index';
+import { CioAgentOverview } from '@src/index';
 
 import { argTypes, DEMO_API_KEY, type DemoArgs, demoArgs } from '../fixtures';
 
@@ -24,7 +24,7 @@ const meta: Meta<DemoArgs> = {
     docs: {
       description: {
         component:
-          'Streams an AI Overview for the search on screen: a short summary, then the products picked for the search. Pass your Constructor client (or `apiKey`) and the search as `pageContext`. The default export. See the [Integration Guide](./?path=/docs/agent-overview-integration-guide--docs).',
+          'Streams an AI Overview for the search on screen: a short summary, then the products picked for the search. Pass your Constructor client (or `apiKey`) and the search as `pageContext`. See the [Integration Guide](./?path=/docs/agent-overview-integration-guide--docs).',
       },
     },
   },

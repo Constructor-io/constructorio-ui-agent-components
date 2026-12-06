@@ -3,24 +3,24 @@ import translate, { translateLabel } from '@src/utils/translate';
 describe('translateLabel', () => {
   it('returns the override when it is set', () => {
     expect(
-      translateLabel('CioAgentOverview.carousel.next', {
-        'CioAgentOverview.carousel.next': 'Forward',
+      translateLabel('CioAgent.carousel.next', {
+        'CioAgent.carousel.next': 'Forward',
       })
     ).toBe('Forward');
   });
 
   it('falls back to the default when the override is blank', () => {
     expect(
-      translateLabel('CioAgentOverview.carousel.next', {
-        'CioAgentOverview.carousel.next': '',
+      translateLabel('CioAgent.carousel.next', {
+        'CioAgent.carousel.next': '',
       })
     ).toBe('Show next items');
   });
 
   it('falls back to the default when the override is whitespace', () => {
     expect(
-      translateLabel('CioAgentOverview.carousel.next', {
-        'CioAgentOverview.carousel.next': '   ',
+      translateLabel('CioAgent.carousel.next', {
+        'CioAgent.carousel.next': '   ',
       })
     ).toBe('Show next items');
   });
@@ -28,8 +28,8 @@ describe('translateLabel', () => {
 
 describe('translate', () => {
   it('returns default translation for known keys', () => {
-    expect(translate('CioAgentOverview.skeleton.thinking')).toBe('Thinking');
-    expect(translate('CioAgentOverview.carousel.label')).toBe('Products');
+    expect(translate('CioAgent.skeleton.thinking')).toBe('Thinking');
+    expect(translate('CioAgent.carousel.label')).toBe('Products');
   });
 
   it('names the overview badge AI Overview', () => {
@@ -48,22 +48,20 @@ describe('translate', () => {
 
   it('returns custom translation when override is provided', () => {
     const translations = {
-      'CioAgentOverview.skeleton.thinking': 'Working on it',
+      'CioAgent.skeleton.thinking': 'Working on it',
     } as const;
 
-    expect(translate('CioAgentOverview.skeleton.thinking', translations)).toBe(
+    expect(translate('CioAgent.skeleton.thinking', translations)).toBe(
       'Working on it'
     );
   });
 
   it('falls back to default when override does not include the key', () => {
     const translations = {
-      'CioAgentOverview.skeleton.thinking': 'Working on it',
+      'CioAgent.skeleton.thinking': 'Working on it',
     } as const;
 
-    expect(translate('CioAgentOverview.carousel.label', translations)).toBe(
-      'Products'
-    );
+    expect(translate('CioAgent.carousel.label', translations)).toBe('Products');
   });
 
   it('returns the key itself for unknown keys not in defaults', () => {
@@ -71,17 +69,15 @@ describe('translate', () => {
   });
 
   it('returns default when translations argument is undefined', () => {
-    expect(translate('CioAgentOverview.skeleton.thinking', undefined)).toBe(
-      'Thinking'
-    );
+    expect(translate('CioAgent.skeleton.thinking', undefined)).toBe('Thinking');
   });
 
   it('prefers custom translation over default', () => {
     const translations = {
-      'CioAgentOverview.skeleton.thinking': 'Loading',
+      'CioAgent.skeleton.thinking': 'Loading',
     } as const;
 
-    expect(translate('CioAgentOverview.skeleton.thinking', translations)).toBe(
+    expect(translate('CioAgent.skeleton.thinking', translations)).toBe(
       'Loading'
     );
   });

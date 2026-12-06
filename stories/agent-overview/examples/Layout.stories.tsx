@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 
-import CioAgentOverview from '@src/index';
+import { CioAgentOverview } from '@src/index';
 
 import {
   DEMO_API_KEY,

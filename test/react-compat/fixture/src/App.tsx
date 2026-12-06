@@ -1,5 +1,6 @@
 import * as React from 'react';
-import CioAgentOverview, {
+import {
+  CioAgentOverview,
   CioAgentRecommendations,
   CioQueryRefinement,
 } from '@constructor-io/constructorio-ui-agent-components';

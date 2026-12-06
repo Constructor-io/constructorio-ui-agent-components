@@ -52,14 +52,14 @@ export default function ProductCarousel({
         className="cio-agent-carousel-inner"
         aria-label={
           label?.trim() ||
-          translateLabel('CioAgentOverview.carousel.label', translations)
+          translateLabel('CioAgent.carousel.label', translations)
         }
       >
         {({ items }) => (
           <>
             <Carousel.Previous
               aria-label={translateLabel(
-                'CioAgentOverview.carousel.previous',
+                'CioAgent.carousel.previous',
                 translations
               )}
             />
@@ -94,7 +94,7 @@ export default function ProductCarousel({
             </Carousel.Content>
             <Carousel.Next
               aria-label={translateLabel(
-                'CioAgentOverview.carousel.next',
+                'CioAgent.carousel.next',
                 translations
               )}
             />
