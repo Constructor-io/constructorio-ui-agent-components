@@ -1,4 +1,4 @@
-.cio-agent-overview-product-card {
+.cio-agent-product-card {
   display: flex;
   flex-direction: column;
   text-decoration: none;
@@ -8,11 +8,11 @@
 }
 
 /* Fill the carousel slot, so every card in a row is as tall as the tallest. */
-.cio-agent-overview-product-card > .cio-product-card {
+.cio-agent-product-card > .cio-product-card {
   flex: 1;
 }
 
-.cio-agent-overview-product-label {
+.cio-agent-product-label {
   margin-bottom: var(--cio-spacing-md);
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-base);

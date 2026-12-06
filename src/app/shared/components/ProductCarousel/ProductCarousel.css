@@ -1,38 +1,38 @@
-.cio-agent-overview-carousel {
+.cio-agent-carousel {
   position: relative;
   max-width: 100%;
 }
 
 /* Position nav buttons absolutely over the carousel */
-.cio-agent-overview-carousel [data-slot='carousel'] {
+.cio-agent-carousel [data-slot='carousel'] {
   position: relative;
 }
 
-.cio-agent-overview-carousel [data-slot='carousel-previous'],
-.cio-agent-overview-carousel [data-slot='carousel-next'] {
+.cio-agent-carousel [data-slot='carousel-previous'],
+.cio-agent-carousel [data-slot='carousel-next'] {
   position: absolute;
   top: 50%;
   transform: translateY(-100%);
   z-index: 2;
 }
 
-.cio-agent-overview-carousel [data-slot='carousel-previous'] {
+.cio-agent-carousel [data-slot='carousel-previous'] {
   left: 0;
 }
 
-.cio-agent-overview-carousel [data-slot='carousel-next'] {
+.cio-agent-carousel [data-slot='carousel-next'] {
   right: 0;
 }
 
 /* The shared carousel pads its clipping box by 12px, which pushes its edges past the content into
    the surrounding padding: a card scrolled almost out of view then shows as a faded sliver there.
    Clip at the content's edges instead. */
-.cio-agent-overview-carousel-content {
+.cio-agent-carousel-content {
   padding-left: 0;
   padding-right: 0;
 }
 
 /* The shared carousel centres each item vertically; stretch them so cards line up. */
-.cio-agent-overview-carousel-content > * {
+.cio-agent-carousel-content > * {
   align-items: stretch;
 }

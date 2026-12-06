@@ -78,7 +78,7 @@
 /* The carousel injects padding-left equal to its slide gap on the track, which insets the
    first card from the title and options. Three selectors outrank its two. */
 .cio-agent-recommendations-root
-  .cio-agent-overview-carousel
+  .cio-agent-carousel
   [data-slot='carousel-track'] {
   padding-left: 0;
 }

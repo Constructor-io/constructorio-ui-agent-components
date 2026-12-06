@@ -9,7 +9,7 @@ import * as LayoutStories from '../examples/Layout.stories';
 
 Import `@constructor-io/constructorio-ui-agent-components/styles.css`. Without it the component renders unstyled.
 
-The overview is scoped to `.cio-agent-overview-root`, and every element has a `cio-agent-overview-` class to style against. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against: `cio-agent-overview-` for its own, `cio-agent-` for the carousel, product links and loading skeleton it shares with Agent Recommendations. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
 
 ```
 .cio-agent-overview-root
@@ -17,13 +17,13 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a `c
     .cio-agent-overview-badge                           "AI Overview"
     .cio-agent-overview-message                         one per paragraph
     .cio-agent-overview-title                           a single-category overview's row heading
-    .cio-agent-overview-carousel                        the products
-      .cio-agent-overview-product-card                  each product's link
-        .cio-agent-overview-product-label               a multi-category overview's category title
+    .cio-agent-carousel                                 the products
+      .cio-agent-product-card                           each product's link
+        .cio-agent-product-label                        a multi-category overview's category title
         .cio-product-card                               the card
 ```
 
-Until the first message arrives, the card holds the badge and a `.cio-agent-overview-skeleton-section`; until the first products arrive, the message is followed by `.cio-agent-overview-skeleton-products`. When [nothing renders](./?path=/docs/faq--docs#agent-overview-nothing-renders), the root shows nothing.
+Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-section`; until the first products arrive, the message is followed by `.cio-agent-skeleton-products`. When [nothing renders](./?path=/docs/faq--docs#agent-overview-nothing-renders), the root shows nothing.
 
 A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labelled with its category:
 

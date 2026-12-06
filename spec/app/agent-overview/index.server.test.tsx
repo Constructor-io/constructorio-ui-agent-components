@@ -13,6 +13,6 @@ describe(`${CioAgentOverview.name}: server`, () => {
   it('renders the root with the loading skeleton', () => {
     const view = renderToString(<CioAgentOverview {...props} />);
     expect(view).toContain('cio-agent-overview-root');
-    expect(view).toContain('cio-agent-overview-skeleton-section');
+    expect(view).toContain('cio-agent-skeleton-section');
   });
 });

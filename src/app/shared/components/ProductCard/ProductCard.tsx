@@ -34,15 +34,12 @@ export default function ProductCard({
 
   return (
     <a
-      className="cio-agent-overview-product-card"
+      className="cio-agent-product-card"
       href={resolvedHref || undefined}
       onClick={onClick}
     >
       {product.label?.trim() && (
-        <span
-          className="cio-agent-overview-product-label"
-          title={product.label}
-        >
+        <span className="cio-agent-product-label" title={product.label}>
           {product.label}
         </span>
       )}

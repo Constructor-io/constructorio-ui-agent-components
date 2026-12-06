@@ -3,8 +3,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(__dirname, '..');
-const OWN_CLASS =
-  /cio-(?:agent-overview|agent-recommendations|query-refinement)-[a-z0-9-]*[a-z0-9]/g;
+const OWN_CLASS = /cio-(?:agent|query-refinement)-[a-z0-9-]*[a-z0-9]/g;
+// A guide lists a class as a selector, `.cio-…`; a bare `cio-…-` in its prose is a prefix.
+const LISTED_CLASS = new RegExp(`\\.(${OWN_CLASS.source})`, 'g');
 const COMPONENTS = [
   'agent-overview',
   'agent-recommendations',
@@ -38,7 +39,7 @@ describe.each(COMPONENTS)(
     );
     const listed = [
       ...new Set(
-        [...readFileSync(guide, 'utf8').matchAll(OWN_CLASS)].map((m) => m[0])
+        [...readFileSync(guide, 'utf8').matchAll(LISTED_CLASS)].map((m) => m[1])
       ),
     ];
 

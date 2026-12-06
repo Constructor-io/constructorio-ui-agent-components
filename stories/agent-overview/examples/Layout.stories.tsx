@@ -46,16 +46,14 @@ export const SmallContainer: Story = {
     const viewport = await waitFor(
       () => {
         const element = canvasElement.querySelector(
-          '.cio-agent-overview-carousel-content'
+          '.cio-agent-carousel-content'
         );
         if (!element) throw new Error('The products have not rendered yet');
         return element as HTMLElement;
       },
       { timeout: 60_000 }
     );
-    const carousel = canvasElement.querySelector(
-      '.cio-agent-overview-carousel'
-    );
+    const carousel = canvasElement.querySelector('.cio-agent-carousel');
     const clipEdge = viewport.getBoundingClientRect().right;
     const contentEdge = (carousel as HTMLElement).getBoundingClientRect().right;
     await expect(Math.round(clipEdge)).toBe(Math.round(contentEdge));

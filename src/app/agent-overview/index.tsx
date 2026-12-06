@@ -122,13 +122,10 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
             />
           )}
           {hasContent && products.length === 0 && (
-            <div
-              className="cio-agent-overview-skeleton-products"
-              aria-hidden="true"
-            >
+            <div className="cio-agent-skeleton-products" aria-hidden="true">
               {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="cio-agent-overview-skeleton-product">
-                  <div className="cio-agent-overview-skeleton-bone cio-agent-overview-skeleton-product-image" />
+                <div key={i} className="cio-agent-skeleton-product">
+                  <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-image" />
                 </div>
               ))}
             </div>

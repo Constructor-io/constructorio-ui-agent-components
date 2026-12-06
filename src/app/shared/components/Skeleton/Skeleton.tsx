@@ -10,10 +10,10 @@ const DEFAULT_CARDS = 5;
 
 function SkeletonProduct() {
   return (
-    <div className="cio-agent-overview-skeleton-product">
-      <div className="cio-agent-overview-skeleton-bone cio-agent-overview-skeleton-product-image" />
-      <div className="cio-agent-overview-skeleton-bone cio-agent-overview-skeleton-product-price" />
-      <div className="cio-agent-overview-skeleton-bone cio-agent-overview-skeleton-product-name" />
+    <div className="cio-agent-skeleton-product">
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-image" />
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
     </div>
   );
 }
@@ -29,19 +29,19 @@ function SkeletonSection({
 }) {
   return (
     // Placeholders are decorative; the overview's status message announces loading.
-    <div className="cio-agent-overview-skeleton-section" aria-hidden="true">
-      <div className="cio-agent-overview-skeleton-badge">
+    <div className="cio-agent-skeleton-section" aria-hidden="true">
+      <div className="cio-agent-skeleton-badge">
         <SparkleSVG />
         <span>
           {translate('CioAgentOverview.skeleton.thinking', translations)}
-          <span className="cio-agent-overview-skeleton-thinking-dots" />
+          <span className="cio-agent-skeleton-thinking-dots" />
         </span>
       </div>
       {showTitle && (
-        <div className="cio-agent-overview-skeleton-bone cio-agent-overview-skeleton-title" />
+        <div className="cio-agent-skeleton-bone cio-agent-skeleton-title" />
       )}
-      <div className="cio-agent-overview-skeleton-bone cio-agent-overview-skeleton-description" />
-      <div className="cio-agent-overview-skeleton-products">
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-description" />
+      <div className="cio-agent-skeleton-products">
         {Array.from({ length: cards }, (_, i) => (
           <SkeletonProduct key={i} />
         ))}

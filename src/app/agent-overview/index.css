@@ -78,13 +78,13 @@
    first card from the copy and the title. Three selectors outrank its two (four once the
    build prefixes the root class). */
 .cio-agent-overview-card
-  .cio-agent-overview-carousel
+  .cio-agent-carousel
   [data-slot='carousel-track'] {
   padding-left: 0;
 }
 
 /* The loading placeholder sits inside the card, which already pads and frames it. */
-.cio-agent-overview-card .cio-agent-overview-skeleton-section {
+.cio-agent-overview-card .cio-agent-skeleton-section {
   padding: 0;
   border-bottom: 0;
 }
