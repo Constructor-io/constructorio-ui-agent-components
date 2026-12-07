@@ -9,6 +9,7 @@ import type {
   IAgentOverviewSection,
   IProduct,
 } from '@src/types';
+import { componentName } from '@src/utils/libraryTag';
 import toProduct from '@src/utils/toProduct';
 
 import { resolveIdentity } from '../shared/services/agentIdentity';
@@ -38,17 +39,13 @@ export interface UseAgentOverviewReturn {
   message: string;
   /** The product sets so far, in the order they arrived. */
   sections: IAgentOverviewSection[];
-  /** The overview's id, once the stream has opened. */
-  resultId: string | null;
-  /** The conversation thread the overview opened, when it opened one. */
-  threadId: string | null;
   /** Set when `status` is `error`. */
   error: IAgentError | null;
   /** The label search gave the overview (`pod.display_name`, e.g. "AI Overview"), when it sent a promise. */
   displayName: string | null;
 }
 
-const COMPONENT = 'CioAgentOverview';
+const COMPONENT = componentName('agent-overview');
 
 /** useLayoutEffect in the browser; on the server, where it warns, useEffect (which doesn't run). */
 const useIsomorphicLayoutEffect =
@@ -105,19 +102,27 @@ function initialState(request: OverviewRequest): UseAgentOverviewReturn {
     status: request.sent ? 'loading' : 'idle',
     message: '',
     sections: [],
-    resultId: null,
-    threadId: null,
     error: null,
     displayName: request.displayName,
   };
 }
 
 /**
- * What a request sends. A page re-rendering with new but equal props keeps its overview; a new
- * search, or a filter on the same one, changes the URL or the body.
+ * What a request asks for. A page re-rendering with new but equal props keeps its overview; a new
+ * search, or a filter on the same one, changes the URL or the body. `parent_result_id` is left out:
+ * it's analytics only, and usually arrives after the overview has started.
  */
 function requestKey(sent: AgentInsightsRequest | null): string {
-  return sent ? `${sent.callback_url}\n${JSON.stringify(sent.body)}` : '';
+  if (!sent) return '';
+  let url = sent.callback_url;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.delete('parent_result_id');
+    url = parsed.toString();
+  } catch {
+    // Not an absolute URL: keep it as sent.
+  }
+  return `${url}\n${JSON.stringify(sent.body)}`;
 }
 
 /** A product set from one `item_results` event, or null when none of its products can be shown. */
@@ -215,11 +220,7 @@ export default function useAgentOverviewData(
         if (!isCurrent()) return;
         timer.restart();
         if (event.type === 'start') {
-          update({
-            status: 'streaming',
-            resultId: event.resultId,
-            threadId: event.threadId ?? null,
-          });
+          update({ status: 'streaming' });
         } else if (event.type === 'message') {
           messages.push(event.text);
           update({ message: messages.join('\n\n') });

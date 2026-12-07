@@ -4,8 +4,7 @@ import ReactDOM from 'react-dom/client';
 
 import version from '../../version';
 
-/** The id of the stylesheet the JavaScript bundle injects, shared by every component. */
-const STYLE_ID = 'cio-agent-overview-styles';
+import { STYLE_ID } from './styleId';
 
 /** Options for mounting a component from the JavaScript bundle. */
 export type StandaloneInitOptions<P> = P & {

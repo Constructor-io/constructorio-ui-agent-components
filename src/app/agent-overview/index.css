@@ -8,19 +8,6 @@
   overflow: hidden;
 }
 
-/* Read by screen readers only. Absolutely positioned, so it adds no flex gap. */
-.cio-agent-overview-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* The overview's section and its single-category row heading. */
 .cio-agent-overview-section {
   display: flex;
@@ -78,13 +65,13 @@
    first card from the copy and the title. Three selectors outrank its two (four once the
    build prefixes the root class). */
 .cio-agent-overview-card
-  .cio-agent-overview-carousel
+  .cio-agent-carousel
   [data-slot='carousel-track'] {
   padding-left: 0;
 }
 
 /* The loading placeholder sits inside the card, which already pads and frames it. */
-.cio-agent-overview-card .cio-agent-overview-skeleton-section {
+.cio-agent-overview-card .cio-agent-skeleton-section {
   padding: 0;
   border-bottom: 0;
 }

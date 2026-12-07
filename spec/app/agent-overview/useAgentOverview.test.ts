@@ -77,8 +77,6 @@ describe('useAgentOverview', () => {
 
     act(() => controlled.push(start));
     await waitFor(() => expect(result.current.status).toBe('streaming'));
-    expect(result.current.resultId).toBe('r1');
-    expect(result.current.threadId).toBe('t1');
 
     act(() => controlled.push(message('Here is a casual selection.')));
     await waitFor(() =>
@@ -585,6 +583,16 @@ describe('useAgentOverview', () => {
       );
       expect(mockedStream).toHaveBeenCalledTimes(2);
       expect(mockedStream.mock.calls[0][1]!.aborted).toBe(true);
+    });
+
+    it('should not restart when parentResultId arrives for the same search', () => {
+      mockedStream.mockImplementation(() => controlledStream().stream);
+      const { rerender } = renderHook((props) => useAgentOverview(props), {
+        initialProps: direct(),
+      });
+      rerender(direct({ parentResultId: 'search-result-1' }));
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+      expect(mockedStream.mock.calls[0][1]!.aborted).toBe(false);
     });
 
     it.each([

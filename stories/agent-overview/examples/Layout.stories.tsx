@@ -1,14 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 
-import CioAgentOverview from '@src/index';
+import { CioAgentOverview } from '@src/index';
 
-import { type DemoArgs, demoArgs, singleCategorySearch } from '../fixtures';
-import useDemoSearch from '../useDemoSearch';
+import {
+  DEMO_API_KEY,
+  type DemoArgs,
+  demoArgs,
+  singleCategorySearch,
+} from '../fixtures';
 
 function Demo({ search, ...props }: DemoArgs) {
-  const agenticPromises = useDemoSearch(search);
-  return <CioAgentOverview {...props} agenticPromises={agenticPromises} />;
+  return (
+    <CioAgentOverview
+      apiKey={DEMO_API_KEY}
+      {...props}
+      pageContext={{ page_type: 'plp', search_term: search }}
+    />
+  );
 }
 
 const meta: Meta<DemoArgs> = {
@@ -37,16 +46,14 @@ export const SmallContainer: Story = {
     const viewport = await waitFor(
       () => {
         const element = canvasElement.querySelector(
-          '.cio-agent-overview-carousel-content'
+          '.cio-agent-carousel-content'
         );
         if (!element) throw new Error('The products have not rendered yet');
         return element as HTMLElement;
       },
       { timeout: 60_000 }
     );
-    const carousel = canvasElement.querySelector(
-      '.cio-agent-overview-carousel'
-    );
+    const carousel = canvasElement.querySelector('.cio-agent-carousel');
     const clipEdge = viewport.getBoundingClientRect().right;
     const contentEdge = (carousel as HTMLElement).getBoundingClientRect().right;
     await expect(Math.round(clipEdge)).toBe(Math.round(contentEdge));

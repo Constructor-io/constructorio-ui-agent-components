@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from 'react';
 
 import type { IFilterExpression, IQueryRefinementProps } from '@src/types';
 import buildThemeStyles from '@src/utils/theme';
+import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
 import StatusMessage, {
@@ -50,7 +51,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
         listing.pageContext.filter_match_types
       )
     : [];
-  const paragraphs = message.split('\n\n').filter((part) => part.trim());
+  const paragraphs = toParagraphs(message);
   const isOpen =
     status === 'loading' || status === 'streaming' || status === 'done';
   const badge = translate('CioQueryRefinement.badge', translations);

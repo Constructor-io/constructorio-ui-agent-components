@@ -45,25 +45,25 @@ export default function ProductCarousel({
   const libraryProducts = products.map(toLibraryProduct);
 
   return (
-    <div className="cio-agent-overview-carousel">
+    <div className="cio-agent-carousel">
       <Carousel
         items={libraryProducts}
         loop={false}
-        className="cio-agent-overview-carousel-inner"
+        className="cio-agent-carousel-inner"
         aria-label={
           label?.trim() ||
-          translateLabel('CioAgentOverview.carousel.label', translations)
+          translateLabel('CioAgent.carousel.label', translations)
         }
       >
         {({ items }) => (
           <>
             <Carousel.Previous
               aria-label={translateLabel(
-                'CioAgentOverview.carousel.previous',
+                'CioAgent.carousel.previous',
                 translations
               )}
             />
-            <Carousel.Content className="cio-agent-overview-carousel-content">
+            <Carousel.Content className="cio-agent-carousel-content">
               {items?.map((item, index) => {
                 const product = products[index];
                 return (
@@ -94,7 +94,7 @@ export default function ProductCarousel({
             </Carousel.Content>
             <Carousel.Next
               aria-label={translateLabel(
-                'CioAgentOverview.carousel.next',
+                'CioAgent.carousel.next',
                 translations
               )}
             />

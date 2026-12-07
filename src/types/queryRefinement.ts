@@ -1,36 +1,12 @@
 import type {
   AgentStatus,
-  CioAgentOverviewTheme,
+  CioAgentTheme,
   IAgentClientProps,
   IAgentError,
+  IFilterExpression,
+  IListingPageContext,
   Translations,
 } from './index';
-
-/**
- * One filter, as `page_context.filters` and the API's listing carry it. A filter with no
- * `match_type`, or `any`, is one the agent may change; `all` and `none` are fixed.
- */
-export interface IFilterExpression {
-  name: string;
-  value?: string[];
-  range?: [number | string, number | string];
-  match_type?: 'any' | 'all' | 'none';
-}
-
-/**
- * The listing on screen, in the shape the API's `page_context` takes. `filters` may be a list of
- * expressions, or your search request's `filters` object copied as is (with `filter_match_types`
- * beside it, if you use one).
- */
-export interface IListingPageContext {
-  page_type: 'plp';
-  /** The search that produced the listing. Required unless `browse_filter` is set. */
-  search_term?: string;
-  /** The category, for a browse page. */
-  browse_filter?: { name: 'group_id'; value: string };
-  filters?: IFilterExpression[] | Record<string, string | string[]>;
-  filter_match_types?: Record<string, string>;
-}
 
 /** A chip: its label, and the one filter value a tap applies. */
 export interface IRefinementChoice {
@@ -59,8 +35,9 @@ export interface IQueryRefinementCallbacks {
     change: IListingChange
   ) => void;
   /**
-   * Called when a refinement fails: any status but 200, a `server_error` while it streams, or no
-   * event for 30 seconds. The summary and chips are hidden; the listing stays as it was.
+   * Called when a refinement fails: any status but 200, a network failure (`status` 0), a
+   * `server_error` while it streams, or no event for 30 seconds. The summary and chips are hidden;
+   * the listing stays as it was.
    */
   onError?: (error: IAgentError) => void;
   /**
@@ -84,7 +61,7 @@ export interface IQueryRefinementProps extends IAgentClientProps {
   /** Callback functions for a refinement's outcome. */
   callbacks?: IQueryRefinementCallbacks;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentOverviewTheme;
+  theme?: CioAgentTheme;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
 }

@@ -22,7 +22,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  react_compat:
+    name: React compat matrix
+    uses: ./.github/workflows/react-compat.yml
+
   update_package_version:
+    needs: react_compat
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version-tag.outputs.next-version }}

@@ -4,12 +4,14 @@ import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+import { STYLE_ID } from './src/app/standalone/styleId';
+
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [
     react(),
-    cssInjectedByJsPlugin({ styleId: 'cio-agent-overview-styles' }),
+    cssInjectedByJsPlugin({ styleId: STYLE_ID }),
   ],
   resolve: {
     alias: {

@@ -4,17 +4,21 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # A/B Testing
 
-> **Pending update.** Agent Overview's control arm sends no tracking yet, so a test can't compare the arms. This page will describe it once it does. To plan a test now, talk to your Integration Engineer.
+> **Pending update.** Agent Overview sends no tracking events yet, in either arm, so a test can't compare the arms. This page will describe it once it does. To plan a test now, talk to your Integration Engineer.
 
 Pass `abTest` on every render, with the shopper's arm and test cells:
 
 ```jsx
+// The cell your page sets, as Constructor's docs describe. In TypeScript, declare it first:
+// declare global { interface Window { cnstrc?: { testCell?: string } } }
+const testCell = window.cnstrc?.testCell;
+
 <CioAgentOverview
   apiKey="YOUR_API_KEY"
   pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
   abTest={{
     isControl: shopperIsInControlArm,
-    testCells: { constructorio: window.cnstrc.testCell },
+    testCells: testCell ? { constructorio: testCell } : undefined,
   }}
 />
 ```
@@ -23,4 +27,4 @@ Pass `abTest` on every render, with the shopper's arm and test cells:
 - `abTest.isControl: true` makes no request and shows nothing.
 - Tracking must be live in production before the test starts.
 
-See [Tracking](?path=/docs/agent-overview-tracking--docs) for its status.
+See [Tracking](./?path=/docs/agent-overview-tracking--docs) for its status.

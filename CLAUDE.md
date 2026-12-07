@@ -1,10 +1,11 @@
 # constructorio-ui-agent-components
 
-Library of embeddable React components for Constructor's agentic experiences.
-Its first component, Agent Overview, streams the AI Overview for a search (a
-short summary and the products picked for it) from `/v1/agent_insights/search`,
-above a search results page. It is published to
-npm and runs inside a customer's site, so it is a guest on a page it does not own.
+Library of embeddable React components for Constructor's agentic experiences,
+each on a `/v1/agent_insights/*` endpoint: Agent Overview streams an AI Overview
+above search results (`search`), Agent Recommendations is a pod for a product
+page (`recommendations`), and Query Refinement refines a listing page in the
+shopper's words (`query_refinement`). It is published to npm and runs inside a
+customer's site, so it is a guest on a page it does not own.
 
 ## Documentation
 
@@ -34,9 +35,12 @@ color still needs a non-visual equivalent.
 
 ## Constraints that shape the code
 
-- **The DOM structure is public API.** `cio-agent-overview-*` class names are
-  what customers style against. Adding, removing or reordering elements can break
-  their CSS even when our own rendering looks unchanged.
+- **The DOM structure is public API.** The classes each component's
+  Customization guide lists are what customers style against, and the docs
+  promise they change only in a major release (`spec/publicClassNames.test.ts`
+  fails if one stops being rendered). Adding, removing or reordering elements
+  can break their CSS even when our own rendering looks unchanged. A new
+  styling hook goes in the guide's list; an unlisted class can change freely.
 - **The stylesheet is optional.** `styles.css` is a separate import. Anything that
   must never be visible needs an inline style, not only a class.
 - **`translate()` returns an explicitly provided string as-is.** Blanking a

@@ -21,7 +21,7 @@ describe('ProductCard', () => {
   it('shows the label when set', () => {
     render(<ProductCard product={{ ...product, label: 'Running shoes' }} />);
     expect(screen.getByText('Running shoes')).toHaveClass(
-      'cio-agent-overview-product-label'
+      'cio-agent-product-label'
     );
     expect(screen.getByRole('link')).toHaveAccessibleName(
       expect.stringContaining('Running shoes')
@@ -51,7 +51,7 @@ describe('ProductCard', () => {
   it('renders no label element without one', () => {
     const { container } = render(<ProductCard product={product} />);
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const label = container.querySelector('.cio-agent-overview-product-label');
+    const label = container.querySelector('.cio-agent-product-label');
     expect(label).toBeNull();
   });
 

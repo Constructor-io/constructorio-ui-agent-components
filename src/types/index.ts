@@ -3,7 +3,31 @@ import type ConstructorIOClient from '@constructor-io/constructorio-client-javas
 
 import type { AgentInsightsPromise } from '../app/shared/services/agentInsightsTypes';
 
-import type { IListingPageContext } from './queryRefinement';
+/**
+ * One filter, as `page_context.filters` and the API's listing carry it. A filter with no
+ * `match_type`, or `any`, is one the agent may change; `all` and `none` are fixed.
+ */
+export interface IFilterExpression {
+  name: string;
+  value?: string[];
+  range?: [number | string, number | string];
+  match_type?: 'any' | 'all' | 'none';
+}
+
+/**
+ * The listing on screen, in the shape the API's `page_context` takes. `filters` may be a list of
+ * expressions, or your search request's `filters` object copied as is (with `filter_match_types`
+ * beside it, if you use one).
+ */
+export interface IListingPageContext {
+  page_type: 'plp';
+  /** The search that produced the listing. Required unless `browse_filter` is set. */
+  search_term?: string;
+  /** The category, for a browse page. */
+  browse_filter?: { name: 'group_id'; value: string };
+  filters?: IFilterExpression[] | Record<string, string | string[]>;
+  filter_match_types?: Record<string, string>;
+}
 
 /**
  * One entry of a Constructor search response's `agentic_promises`, passed as it came. The overview
@@ -11,8 +35,8 @@ import type { IListingPageContext } from './queryRefinement';
  */
 export type IAgenticPromise = AgentInsightsPromise;
 
-/** Theme customization for the Agent Overview component. All properties map to CSS custom properties. */
-export interface CioAgentOverviewTheme {
+/** Theme for every component's `theme` prop. All properties map to CSS custom properties. */
+export interface CioAgentTheme {
   /** Font family for all text in the component. Maps to `--cio-font-family`. */
   fontFamily?: React.CSSProperties['fontFamily'];
   /** Extra-small font size (e.g. badges). Maps to `--cio-font-size-xs`. */
@@ -93,14 +117,14 @@ export interface IAgentOverviewCallbacks {
   /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
   getProductUrl?: (product: IProduct) => string;
   /**
-   * Called when search promised an overview but the agent turned it down (a 204, or a 422 for a query
-   * it finds unsuitable), so the page can collapse the space it kept for one. Not called for a search
-   * without a promise.
+   * Called when the agent gives no overview for the search: a 204, a 422 for a query it finds
+   * unsuitable, or a stream that ends without products. The page can collapse the space it kept for
+   * one. Not called when no request is made.
    */
   onNoOverview?: () => void;
   /**
-   * Called when the overview fails: any other status but 200, or a `server_error` while it streams.
-   * Nothing is shown to the shopper.
+   * Called when the overview fails: any other status but 200, a network failure (`status` 0), a
+   * `server_error` while it streams, or no event for 30 seconds. Nothing is shown to the shopper.
    */
   onError?: (error: IAgentError) => void;
 }
@@ -111,15 +135,17 @@ export interface IAgentOverviewCallbacks {
  */
 export type Translations = {
   'CioAgentOverview.badge'?: string;
-  'CioAgentOverview.skeleton.thinking'?: string;
-  'CioAgentOverview.carousel.previous'?: string;
-  'CioAgentOverview.carousel.next'?: string;
-  'CioAgentOverview.carousel.label'?: string;
+  'CioAgent.skeleton.thinking'?: string;
+  'CioAgent.carousel.previous'?: string;
+  'CioAgent.carousel.next'?: string;
+  'CioAgent.carousel.label'?: string;
   'CioAgentOverview.status.loading'?: string;
   'CioAgentOverview.status.done'?: string;
   'CioAgentRecommendations.fallbackTitle'?: string;
   'CioAgentRecommendations.refinement.label'?: string;
   'CioAgentRecommendations.addToCart'?: string;
+  'CioAgentRecommendations.status.loading'?: string;
+  'CioAgentRecommendations.status.done'?: string;
   'CioQueryRefinement.input.label'?: string;
   'CioQueryRefinement.input.placeholder'?: string;
   'CioQueryRefinement.submit'?: string;
@@ -156,8 +182,8 @@ export interface IAgentError {
 export type AgentStatus = 'idle' | 'loading' | 'streaming' | 'done' | 'error';
 
 /**
- * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent turned the
- * search down.
+ * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent found no
+ * products for the search.
  */
 export type AgentOverviewStatus = AgentStatus | 'no-overview';
 
@@ -195,7 +221,7 @@ export interface IAgentAbTest {
   /**
    * Mark this shopper as the control group. The component makes no request. Agent Recommendations
    * renders an invisible, tracking-only placeholder, so both arms of the test record a view event;
-   * Agent Overview and Query Refinement show nothing until they send tracking events.
+   * Agent Overview and Query Refinement render nothing and send nothing.
    *
    * Required: stating the arm per shopper is the one thing only you can know, and leaving it out
    * would silently put every shopper in the test arm with no control group at all.
@@ -221,7 +247,10 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    * filter starts a new one. A listing without a search term gets no overview.
    */
   pageContext?: IListingPageContext | null;
-  /** The `result_id` of the search response the page came from. Analytics only. */
+  /**
+   * Recommended: the `result_id` of the search response, which joins the overview to its search in
+   * analytics.
+   */
   parentResultId?: string;
   /**
    * Instead of `pageContext`: `response.agentic_promises` from the Constructor search response for
@@ -231,14 +260,14 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    */
   agenticPromises?: IAgenticPromise[] | null;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentOverviewTheme;
+  theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */
   callbacks?: IAgentOverviewCallbacks;
   /** Translation overrides for internationalizing UI strings. */
   translations?: Translations;
 }
 
-/** A product item within a recommendation section. */
+/** A product, as every component renders it and passes it to callbacks. */
 export interface IProduct {
   itemName: string;
   imageUrl: string;
@@ -280,7 +309,7 @@ export interface IAgentRecommendationsProps extends IAgentClientProps {
   /** The selected variation of that product, such as a color or size. */
   variationId?: string;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
-  theme?: CioAgentOverviewTheme;
+  theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */
   callbacks?: IAgentRecommendationsCallbacks;
   /** Translation overrides for internationalizing UI strings. */

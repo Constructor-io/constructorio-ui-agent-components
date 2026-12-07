@@ -4,10 +4,13 @@ import type {
   IProduct,
 } from '@src/types';
 import buildThemeStyles from '@src/utils/theme';
+import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
-import Skeleton from '../shared/components/Skeleton/Skeleton';
+import Skeleton, {
+  SkeletonProducts,
+} from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
 import useAgentOverview from './useAgentOverview';
@@ -29,9 +32,9 @@ function headingOf(sections: IAgentOverviewSection[]): string {
 
 /**
  * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
- * shopper's search, for the top of a search results page. Pass your Constructor client and the
- * search on screen as `pageContext`, or the `agentic_promises` from your search response. A search
- * the agent declines and a failed request render nothing.
+ * shopper's search, for the top of a search results page. Pass your Constructor client (or
+ * `apiKey`) and the search on screen as `pageContext`. A search with no products and a failed
+ * request render nothing.
  *
  * @example
  * ```tsx
@@ -45,7 +48,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
   const { status, message, sections, displayName } = useAgentOverview(props);
   const { callbacks, translations } = props;
 
-  const paragraphs = message.split('\n\n').filter((text) => text.trim());
+  const paragraphs = toParagraphs(message);
   const products = sections.flatMap((section) => section.products);
   const sectionOf = new Map<IProduct, IAgentOverviewSection>(
     sections.flatMap((section) =>
@@ -103,10 +106,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
           {products.length > 0 && (
             <ProductCarousel
               products={products}
-              label={translateLabel(
-                'CioAgentOverview.carousel.label',
-                translations
-              )}
+              label={translateLabel('CioAgent.carousel.label', translations)}
               translations={translations}
               getProductUrl={callbacks?.getProductUrl}
               onProductClick={
@@ -122,16 +122,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
             />
           )}
           {hasContent && products.length === 0 && (
-            <div
-              className="cio-agent-overview-skeleton-products"
-              aria-hidden="true"
-            >
-              {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="cio-agent-overview-skeleton-product">
-                  <div className="cio-agent-overview-skeleton-bone cio-agent-overview-skeleton-product-image" />
-                </div>
-              ))}
-            </div>
+            <SkeletonProducts cards={4} imageOnly />
           )}
         </div>
       )}

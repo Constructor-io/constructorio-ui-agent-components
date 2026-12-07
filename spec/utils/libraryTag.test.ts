@@ -2,12 +2,32 @@ import ConstructorIOClient from '@constructor-io/constructorio-client-javascript
 import type { ConstructorClientOptions } from '@constructor-io/constructorio-client-javascript/lib/types';
 import type { MockInstance } from 'vitest';
 
-import { LIBRARY_TAG, withLibraryTag } from '@src/utils/libraryTag';
+import {
+  componentTag,
+  LIBRARY_TAG,
+  withLibraryTag,
+} from '@src/utils/libraryTag';
+
 const DEMO_API_KEY = 'key_test';
 const DEMO_ITEM_ID = 'item-1';
 const DEMO_ITEM_NAME = 'Item One';
 
 type QueueArgs = [url: string, method: string, body?: Record<string, unknown>];
+
+describe('componentTag', () => {
+  it.each([
+    'agent-overview',
+    'query-refinement',
+    'agent-recommendations',
+  ] as const)(
+    'should tag %s with the library name, the component and the version',
+    (component) => {
+      expect(componentTag(component)).toBe(
+        `cio-ui-agent-components-${component}-0.0.0`
+      );
+    }
+  );
+});
 
 describe('withLibraryTag', () => {
   const params = { itemId: DEMO_ITEM_ID, itemName: DEMO_ITEM_NAME };

@@ -13,7 +13,7 @@ export const PLACEHOLDER_STRATEGY_ID = 'cio-agent-recommendations-placeholder';
 // matching the request's section, rather than relying on the tracker's default.
 const SECTION = 'Products';
 
-interface UseRecommendationsTrackingProps {
+interface UseAgentRecommendationsTrackingProps {
   /** `null` sends nothing: tracking is off, or there is no client yet. */
   client: ConstructorIOClient | null;
   podId: string;
@@ -25,7 +25,7 @@ interface UseRecommendationsTrackingProps {
   resultId: string | null;
 }
 
-export interface UseRecommendationsTrackingReturn {
+export interface UseAgentRecommendationsTrackingReturn {
   /**
    * Sends the pod view, listing the products at `viewed` (positions in `products`), or every
    * product when `null`: the pod cannot tell which of an override's own tiles are in view.
@@ -52,7 +52,7 @@ export default function useAgentRecommendationsTracking({
   itemId,
   products,
   resultId,
-}: UseRecommendationsTrackingProps): UseRecommendationsTrackingReturn {
+}: UseAgentRecommendationsTrackingProps): UseAgentRecommendationsTrackingReturn {
   const hostTracker = client?.tracker;
   const tracker = useMemo(
     () => hostTracker && withLibraryTag(hostTracker),

@@ -25,8 +25,6 @@ describe(`${useAgentOverview.name}: server`, () => {
       status: 'loading',
       message: '',
       sections: [],
-      resultId: null,
-      threadId: null,
       error: null,
       displayName: 'AI Overview',
     });

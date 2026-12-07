@@ -1,4 +1,5 @@
 import type { IAgenticPromise, IListingPageContext } from '@src/types';
+import isRecord from '@src/utils/isRecord';
 
 import {
   type AgentIdentity,
@@ -14,10 +15,6 @@ import type {
 /** The pod id of the AI Overview's promise in a search response. */
 export const AI_OVERVIEW_POD_ID = 'search_ai_overview';
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 /**
  * The AI Overview's promise in a search response's `agentic_promises`, found by its pod id rather
  * than its position, or null when search didn't send one.
@@ -28,8 +25,8 @@ export function findAiOverviewPromise(
   if (!Array.isArray(promises)) return null;
   const found: unknown = promises.find(
     (promise: unknown) =>
-      isObject(promise) &&
-      isObject(promise.pod) &&
+      isRecord(promise) &&
+      isRecord(promise.pod) &&
       promise.pod.id === AI_OVERVIEW_POD_ID &&
       typeof promise.callback_url === 'string'
   );

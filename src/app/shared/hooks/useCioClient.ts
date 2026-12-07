@@ -1,22 +1,34 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import * as React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
 import type { IAgentClientProps } from '@src/types';
-import type { AgentComponent } from '@src/utils/libraryTag';
+import { type AgentComponent, componentName } from '@src/utils/libraryTag';
 
 import { createCioClient } from '../services/cioClient';
-
-const DISPLAY_NAMES: Record<AgentComponent, string> = {
-  'agent-overview': 'CioAgentOverview',
-  'query-refinement': 'CioQueryRefinement',
-  'agent-recommendations': 'CioAgentRecommendations',
-};
 
 // Whether the code runs in the browser never changes, so there is nothing to subscribe to.
 const noSubscription = () => () => {};
 const isBrowser = () => true;
 const isServer = () => false;
+
+// Read off the namespace: React 16 and 17 have no useSyncExternalStore, and a named import of it
+// fails to resolve in some bundlers.
+const { useSyncExternalStore } = React as Partial<typeof React>;
+
+/**
+ * Whether this render runs in the browser, false while hydrating a server-rendered page. React 16
+ * and 17 have no useSyncExternalStore, so there it is false on the first render and true from the
+ * next, after mounting.
+ */
+const useInBrowser: () => boolean = useSyncExternalStore
+  ? () => useSyncExternalStore(noSubscription, isBrowser, isServer)
+  : function useMounted() {
+      const [mounted, setMounted] = useState(false);
+      useEffect(() => setMounted(true), []);
+      return mounted;
+    };
 
 /**
  * The component's Constructor client: the site's `cioJsClient`, or one created for `apiKey` and
@@ -36,7 +48,7 @@ export default function useCioClient(
   const testCells = props.abTest?.testCells;
   const serializedTestCells = JSON.stringify(testCells ?? null);
 
-  const inBrowser = useSyncExternalStore(noSubscription, isBrowser, isServer);
+  const inBrowser = useInBrowser();
 
   const client = useMemo(() => {
     if (cioJsClient) return cioJsClient;
@@ -51,7 +63,7 @@ export default function useCioClient(
       return;
     }
     console.warn(
-      `[${DISPLAY_NAMES[component]}] abTest.testCells is ignored when you supply your own cioJsClient. Set testCells on that client instead.`
+      `[${componentName(component)}] abTest.testCells is ignored when you supply your own cioJsClient. Set testCells on that client instead.`
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cioJsClient, serializedTestCells, component]);

@@ -5,38 +5,91 @@ import * as OverviewStories from '../reference/CioAgentOverview.stories';
 
 # Integration Guide
 
-Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. Searches the agent finds better served by plain results, such as a brand, render nothing.
+Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. When the agent has nothing to show for a search, it renders nothing.
+
+**Before you start**, ask your Integration Engineer to turn AI Overview on for your index key.
 
 1. **Install**
 
    ```bash
-   npm install @constructor-io/constructorio-ui-agent-components
+   npm install @constructor-io/constructorio-ui-agent-components @constructor-io/constructorio-ui-components @constructor-io/constructorio-client-javascript
    ```
 
-2. **Render it** above your search results.
+   Not using React? Use the [JavaScript Bundle](./?path=/docs/agent-overview-components-utilities-javascript-bundle--docs) instead: it takes the same options.
+
+2. **Connect it to your index.**
+
+   - **Recommended: pass `cioJsClient`**, the Constructor JS client instance your site's search uses. The overview's requests then carry the same shopper, session, `userId`, segments and test cells as your search, so the two join up in analytics.
+   - **Fallback: pass your index key as `apiKey`**, and the overview creates its own client, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`. Use it only when your site has no Constructor JS client.
 
    ```jsx
-   import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components';
+   // Your site's client, the one your search uses:
+   import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
+   import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
+
+   const cioJsClient = new ConstructorIOClient({
+     apiKey: 'YOUR_API_KEY',
+     sendTrackingEvents: true, // needed for Agent Recommendations' tracking events
+     userId, // when the shopper is logged in
+     segments,
+   });
+
+   <CioAgentOverview cioJsClient={cioJsClient} pageContext={pageContext} />;
+
+   // Fallback, without one:
+   <CioAgentOverview apiKey="YOUR_API_KEY" pageContext={pageContext} />;
+   ```
+
+   Pass one or the other. If you pass both, `cioJsClient` is used.
+
+3. **Render it** above your search results, with the search on screen as `pageContext`.
+
+   ```jsx
+   import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
    import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
    <CioAgentOverview
-     apiKey="YOUR_API_KEY"
+     cioJsClient={cioJsClient}
      pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
+     parentResultId={searchResponse.result_id}
    />;
    ```
 
-   Ask your Integration Engineer to turn AI Overview on for your index key. `pageContext` is the search on screen: its search term and active filters, as in your search request. A new search term or filter starts a new overview and aborts the one still streaming. A page without a search term, such as a category page, gets no overview. The overview renders nothing when the agent turns the search down or the request fails, so the page looks as it did without it. Render your results as soon as search returns: the overview never holds them up.
-
-   Your search response has `agentic_promises`? Pass them as `agenticPromises={searchResponse.response.agentic_promises}` instead of `pageContext`, and `null` while your search loads. Search then decides which searches get an overview, so keyword searches make no request at all.
+   - `pageContext` is the search term and active filters of your search request: the same filters, including any your search applied itself. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
+   - A new search term or filter starts a new overview and stops the one still streaming.
+   - Pass `parentResultId`, the `result_id` of your search response, once search returns: it joins the overview to its search in analytics. Adding it doesn't restart the overview. Without it, the overview's request carries no link to the search.
+   - Render your results as soon as search returns: the overview never holds them up. When the request fails or finds no products, the overview renders nothing, so the page looks as it did without it.
 
    This is the overview with the stylesheet and no customization, live against a demo key:
 
    <Canvas of={OverviewStories.Default} />
 
-3. **Share your client.** The overview sends the shopper's identity so it can personalize. If your site already has a Constructor JS client, pass it as `cioJsClient` so the overview also sends its `userId` and segments. Pass `parentResultId`, the `result_id` of the search response, to join the overview to its search in analytics.
+4. **Handle clicks.** See [Callbacks](./?path=/docs/agent-overview-callbacks--docs), including `onNoOverview` for searches that get no overview.
 
-4. **Handle clicks.** See [Callbacks](?path=/docs/agent-overview-callbacks--docs), including `onNoOverview` for searches that get no overview.
+5. **Style it.** The overview renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own. See [Customization](./?path=/docs/agent-overview-customization--docs).
 
-5. **Style it.** The overview renders its own markup. Customize it with theme, translations and callbacks; there is no hook for rendering your own. Without React, use the [JavaScript Bundle](?path=/docs/agent-overview-components-utilities-javascript-bundle--docs). See [Customization](?path=/docs/agent-overview-customization--docs).
+6. **Check the tracking.** Agent Overview doesn't send Constructor's behavioral events yet. See [Tracking](./?path=/docs/agent-overview-tracking--docs). Running a test? See [A/B Testing](./?path=/docs/agent-overview-ab-testing--docs).
 
-6. **Check the tracking.** Agent Overview doesn't send Constructor's behavioral events yet. See [Tracking](?path=/docs/agent-overview-tracking--docs). Running a test? See [A/B Testing](?path=/docs/agent-overview-ab-testing--docs).
+## Troubleshooting
+
+### Checking it works
+
+Search a descriptive query, such as "gift for my dad who loves grilling". In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results.
+
+### Nothing renders
+
+One of these happened:
+
+- **No products.** The agent found nothing to show for the search. The component calls `callbacks.onNoOverview`.
+- **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
+- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
+
+If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see [Requests fail with a 400](#requests-fail-with-a-400).
+
+### Requests fail with a 400
+
+A 400 from `agent_insights/search` saying "Mode 'search' is not configured for this index key" means AI Overview isn't on for your key. Contact your Constructor Integration Engineer.
+
+### It sends a request on every render
+
+A new search term or filter in `pageContext` starts a new request; a new but equal object doesn't. Build it from the search on screen, not from a value that changes on every render, such as a timestamp.

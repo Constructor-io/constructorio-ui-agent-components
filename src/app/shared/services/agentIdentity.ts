@@ -1,3 +1,4 @@
+import isRecord from '@src/utils/isRecord';
 import { type AgentComponent, componentTag } from '@src/utils/libraryTag';
 
 const DEFAULT_SERVICE_URL = 'https://agent.cnstrc.com';
@@ -13,10 +14,6 @@ export interface AgentIdentity {
   serviceUrl: string;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 const asString = (value: unknown) =>
   typeof value === 'string' && value !== '' ? value : undefined;
 
@@ -26,10 +23,10 @@ const asString = (value: unknown) =>
  * The options are private in the client's type declarations, so they are read structurally.
  */
 export function resolveIdentity(client: unknown): AgentIdentity | null {
-  const source: Record<string, unknown> | null = isObject(client)
-    ? isObject(client.agent) && isObject(client.agent.options)
+  const source: Record<string, unknown> | null = isRecord(client)
+    ? isRecord(client.agent) && isRecord(client.agent.options)
       ? client.agent.options
-      : isObject(client.options)
+      : isRecord(client.options)
         ? client.options
         : null
     : null;
@@ -50,7 +47,7 @@ export function resolveIdentity(client: unknown): AgentIdentity | null {
     ...(userId && { userId }),
     ...(Array.isArray(source.segments) &&
       source.segments.length > 0 && { segments: source.segments as string[] }),
-    ...(isObject(source.testCells) &&
+    ...(isRecord(source.testCells) &&
       Object.keys(source.testCells).length > 0 && {
         testCells: source.testCells as Record<string, string>,
       }),

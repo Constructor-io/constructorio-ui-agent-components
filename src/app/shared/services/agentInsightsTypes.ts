@@ -2,7 +2,7 @@ import type {
   IFilterExpression,
   IListingPageContext,
   IRefinementChoice,
-} from '../../../types/queryRefinement';
+} from '@src/types';
 
 import type { AgentStreamResultItem } from './agentStreamTypes';
 
@@ -26,7 +26,7 @@ export interface AgentInsightsPromise {
 
 /**
  * What `streamAgentInsights` sends: a body to a URL that already carries the key and the shopper's
- * identity. A search promise is one, as search wrote it; Query Refinement builds its own.
+ * identity. A search promise is one, as search wrote it; otherwise the component builds its own.
  */
 export type AgentInsightsRequest = Pick<
   AgentInsightsPromise,

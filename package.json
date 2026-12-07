@@ -42,7 +42,8 @@
     "dist"
   ],
   "sideEffects": [
-    "dist/styles.css"
+    "dist/styles.css",
+    "dist/standalone/*.js"
   ],
   "engines": {
     "node": ">=20"

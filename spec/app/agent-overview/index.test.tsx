@@ -77,9 +77,7 @@ describe('CioAgentOverview', () => {
   it('should show the skeleton while loading', () => {
     mockedStream.mockReturnValue(controlledStream().stream);
     const { container } = renderOverview();
-    expect(
-      find(container, '.cio-agent-overview-skeleton-section')
-    ).toBeInTheDocument();
+    expect(find(container, '.cio-agent-skeleton-section')).toBeInTheDocument();
   });
 
   it('should show the badge and message as soon as the message arrives', async () => {
@@ -102,7 +100,7 @@ describe('CioAgentOverview', () => {
     expect(
       find(
         container,
-        '.cio-agent-overview-section .cio-agent-overview-skeleton-products'
+        '.cio-agent-overview-section .cio-agent-skeleton-products'
       )
     ).toBeInTheDocument();
   });
@@ -120,14 +118,14 @@ describe('CioAgentOverview', () => {
     const { container } = renderOverview();
 
     await waitFor(() =>
-      expect(findAll(container, '.cio-agent-overview-carousel')).toHaveLength(1)
+      expect(findAll(container, '.cio-agent-carousel')).toHaveLength(1)
     );
     const names = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
     expect(names).toEqual(['/p/Shirt', '/p/Pants', '/p/Chinos']);
     expect(
-      find(container, '.cio-agent-overview-skeleton-section')
+      find(container, '.cio-agent-skeleton-section')
     ).not.toBeInTheDocument();
   });
 
@@ -140,10 +138,7 @@ describe('CioAgentOverview', () => {
     );
     expect(card).toContainElement(screen.getByText('AI Overview'));
     expect(
-      find(
-        container,
-        '.cio-agent-overview-section .cio-agent-overview-skeleton-section'
-      )
+      find(container, '.cio-agent-overview-section .cio-agent-skeleton-section')
     ).toBeInTheDocument();
   });
 
@@ -252,10 +247,10 @@ describe('CioAgentOverview', () => {
     );
     renderOverview();
     expect(await screen.findByText('Casual Shirt')).toHaveClass(
-      'cio-agent-overview-product-label'
+      'cio-agent-product-label'
     );
     expect(screen.getByText('Casual Pants')).toHaveClass(
-      'cio-agent-overview-product-label'
+      'cio-agent-product-label'
     );
   });
 
@@ -348,12 +343,10 @@ describe('CioAgentOverview', () => {
 
     await waitFor(() =>
       expect(
-        find(container, '.cio-agent-overview-carousel a[href="/p/Pants"]')
+        find(container, '.cio-agent-carousel a[href="/p/Pants"]')
       ).toBeInTheDocument()
     );
-    fireEvent.click(
-      find(container, '.cio-agent-overview-carousel a[href="/p/Pants"]')!
-    );
+    fireEvent.click(find(container, '.cio-agent-carousel a[href="/p/Pants"]')!);
 
     expect(onProductClick).toHaveBeenCalledWith(
       expect.anything(),

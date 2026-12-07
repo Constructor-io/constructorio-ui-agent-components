@@ -7,7 +7,7 @@
   }
 }
 
-.cio-agent-overview-skeleton-bone {
+.cio-agent-skeleton-bone {
   background: linear-gradient(
     90deg,
     var(--cio-color-background-muted) 25%,
@@ -19,14 +19,14 @@
   border-radius: 4px;
 }
 
-.cio-agent-overview-skeleton-section {
+.cio-agent-skeleton-section {
   display: flex;
   flex-direction: column;
   padding: var(--cio-spacing-xl);
   border-bottom: 1px solid var(--cio-color-border);
 }
 
-.cio-agent-overview-skeleton-badge {
+.cio-agent-skeleton-badge {
   display: flex;
   align-items: center;
   gap: var(--cio-spacing-sm);
@@ -53,51 +53,51 @@
   }
 }
 
-.cio-agent-overview-skeleton-thinking-dots::after {
+.cio-agent-skeleton-thinking-dots::after {
   content: '';
   animation: cio-thinking-dots 1.5s infinite steps(1);
 }
 
-.cio-agent-overview-skeleton-title {
+.cio-agent-skeleton-title {
   width: 200px;
   height: 22px;
   margin-bottom: var(--cio-spacing-md);
 }
 
-.cio-agent-overview-skeleton-description {
+.cio-agent-skeleton-description {
   width: 100%;
   max-width: 500px;
   height: 21px;
   margin-bottom: var(--cio-spacing-xl);
 }
 
-.cio-agent-overview-skeleton-products {
+.cio-agent-skeleton-products {
   display: flex;
   gap: 24px;
   overflow: hidden;
 }
 
-.cio-agent-overview-skeleton-product {
+.cio-agent-skeleton-product {
   display: flex;
   flex-direction: column;
   min-width: 176px;
   max-width: 256px;
 }
 
-.cio-agent-overview-skeleton-product-image {
+.cio-agent-skeleton-product-image {
   width: 100%;
   aspect-ratio: 3 / 4;
   border-radius: 0;
 }
 
-.cio-agent-overview-skeleton-product-price {
+.cio-agent-skeleton-product-price {
   width: 60px;
   height: 14px;
   margin-top: var(--cio-spacing-md);
   margin-bottom: var(--cio-spacing-xs);
 }
 
-.cio-agent-overview-skeleton-product-name {
+.cio-agent-skeleton-product-name {
   width: 120px;
   height: 14px;
 }

@@ -11,9 +11,7 @@ describe('Skeleton', () => {
     );
     expect(screen.getAllByText('Thinking').length).toBe(3);
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const products = container.querySelectorAll(
-      '.cio-agent-overview-skeleton-product'
-    );
+    const products = container.querySelectorAll('.cio-agent-skeleton-product');
     expect(products.length).toBe(15);
   });
 
@@ -29,9 +27,7 @@ describe('Skeleton', () => {
       </div>
     );
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const products = container.querySelectorAll(
-      '.cio-agent-overview-skeleton-product'
-    );
+    const products = container.querySelectorAll('.cio-agent-skeleton-product');
     expect(products.length).toBe(4);
   });
 
@@ -42,7 +38,7 @@ describe('Skeleton', () => {
       </div>
     );
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const title = container.querySelector('.cio-agent-overview-skeleton-title');
+    const title = container.querySelector('.cio-agent-skeleton-title');
     expect(title).toBeNull();
   });
 
@@ -53,7 +49,7 @@ describe('Skeleton', () => {
       </div>
     );
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const title = container.querySelector('.cio-agent-overview-skeleton-title');
+    const title = container.querySelector('.cio-agent-skeleton-title');
     expect(title).toBeTruthy();
   });
 });

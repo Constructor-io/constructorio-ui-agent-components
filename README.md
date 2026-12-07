@@ -7,53 +7,59 @@ React components for Constructor.io's agentic experiences.
 
 | Component | |
 |---|---|
-| Agent Overview | An AI Overview for a search: a short AI-written summary and the products picked for it |
+| Agent Overview | AI Overview above your search results: a short AI-written summary and the products picked for the search |
 | Agent Recommendations | A recommendations pod for a product page, refined by the shopper |
-| Query Refinement | Lets shoppers narrow a product listing page in their own words or with a chip; your page runs its search with the refined filters |
+| Query Refinement | Shoppers narrow your product listing page in their own words or with a chip; the agent rewrites the filters and your page runs its search |
 
 **[Documentation →](https://constructor-io.github.io/constructorio-ui-agent-components/)**
 
 ## Install
 
 ```bash
-npm i @constructor-io/constructorio-ui-agent-components
+npm install @constructor-io/constructorio-ui-agent-components @constructor-io/constructorio-ui-components @constructor-io/constructorio-client-javascript
 ```
 
 ## Usage
 
-Agent Overview:
+Agent Overview, above your search results:
 
 ```jsx
-import CioAgentOverview from '@constructor-io/constructorio-ui-agent-components';
+import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-<CioAgentOverview apiKey='YOUR_API_KEY' pageContext={{ page_type: 'plp', search_term: searchTerm, filters }} />;
+<CioAgentOverview
+  apiKey="YOUR_API_KEY"
+  pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
+/>;
 ```
 
-Agent Recommendations:
+Agent Recommendations, on your product page:
 
 ```jsx
 import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
 import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-<CioAgentRecommendations apiKey='YOUR_API_KEY' podId='complementary_items' itemId='PRODUCT_ID' />;
+<CioAgentRecommendations
+  apiKey="YOUR_API_KEY"
+  podId="complementary_items"
+  itemId={product.id}
+/>;
 ```
 
-Query Refinement:
+Query Refinement, above your products:
 
 ```jsx
 import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
+import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
-// the listing on screen; run your search with the one onListingChange reports, and pass it back
-// (see the Integration Guide for its filters' shape)
 <CioQueryRefinement
-  cioJsClient={cioJsClient}
-  pageContext={{ page_type: 'plp', search_term: 'sneakers', filters }}
+  apiKey="YOUR_API_KEY"
+  pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
   callbacks={{ onListingChange: (next) => runSearch(next) }}
 />;
 ```
 
-Every component's guides and props are in the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
+Each component's Integration Guide covers the rest, from connecting your site's Constructor client to styling and tracking: see the [docs](https://constructor-io.github.io/constructorio-ui-agent-components/).
 
 ## Local Development
 
@@ -89,7 +95,8 @@ This workflow will automatically:
 3. Create a new GitHub release.
 4. Compile the library.
 5. Publish the new version to NPM.
-6. Deploy the Storybook docs to GitHub Pages.
+6. Publish the standalone JavaScript bundle to the CDN.
+7. Deploy the Storybook docs to GitHub Pages.
 
 #### Note: Please don't manually increase the package.json version or create new git tags.
 
