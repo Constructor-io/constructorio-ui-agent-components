@@ -126,6 +126,15 @@ export interface IAgentOverviewCallbacks {
     product: IProduct,
     section: IAgentOverviewSection
   ) => void;
+  /**
+   * Called when a user clicks a card's add-to-cart button, with the product set the product came
+   * from. Cards show the button only when it is set.
+   */
+  onAddToCart?: (
+    event: React.MouseEvent,
+    product: IProduct,
+    section: IAgentOverviewSection
+  ) => void;
   /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
   getProductUrl?: (product: IProduct) => string;
   /**
@@ -152,6 +161,7 @@ export interface IAgentOverviewCallbacks {
  */
 export type Translations = {
   'CioAgentOverview.badge'?: string;
+  'CioAgentOverview.addToCart'?: string;
   'CioAgent.skeleton.thinking'?: string;
   'CioAgent.carousel.previous'?: string;
   'CioAgent.carousel.next'?: string;

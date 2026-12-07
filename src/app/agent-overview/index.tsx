@@ -32,6 +32,37 @@ function headingOf(sections: IAgentOverviewSection[]): string {
     : '';
 }
 
+type SectionCallback = (
+  event: React.MouseEvent,
+  product: IProduct,
+  section: IAgentOverviewSection
+) => void;
+
+/** Adapts a callback that takes the product's set to the carousel's (event, product) handler. */
+function withSection(
+  sectionOf: Map<IProduct, IAgentOverviewSection>,
+  callback: SectionCallback | undefined
+) {
+  if (!callback) return undefined;
+  return (event: React.MouseEvent, product: IProduct) => {
+    const section = sectionOf.get(product);
+    if (section) callback(event, product, section);
+  };
+}
+
+/** The cards' add-to-cart button, shown only when the site handles it. */
+function addToCartOf(
+  sectionOf: Map<IProduct, IAgentOverviewSection>,
+  { callbacks, translations }: IAgentOverviewProps
+) {
+  const onClick = withSection(sectionOf, callbacks?.onAddToCart);
+  if (!onClick) return undefined;
+  return {
+    text: translateLabel('CioAgentOverview.addToCart', translations),
+    onClick,
+  };
+}
+
 /**
  * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
  * shopper's search, for the top of a search results page. Pass your Constructor client (or
@@ -112,16 +143,8 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
               translations={translations}
               getProductUrl={callbacks?.getProductUrl}
               formatPrice={callbacks?.formatPrice}
-              onProductClick={
-                callbacks?.onProductClick
-                  ? (event, product) => {
-                      const section = sectionOf.get(product);
-                      if (section) {
-                        callbacks.onProductClick!(event, product, section);
-                      }
-                    }
-                  : undefined
-              }
+              onProductClick={withSection(sectionOf, callbacks?.onProductClick)}
+              addToCart={addToCartOf(sectionOf, props)}
             />
           )}
           {hasContent && products.length === 0 && (

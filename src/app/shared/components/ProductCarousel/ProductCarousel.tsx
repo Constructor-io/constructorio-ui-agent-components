@@ -28,6 +28,11 @@ interface IProductCarouselProps {
     product: IProduct,
     index: number
   ) => void;
+  /** An add-to-cart button on each card, when the site handles it. */
+  addToCart?: {
+    text: string;
+    onClick: (event: React.MouseEvent, product: IProduct) => void;
+  };
   /** Renders each card in place of the default ProductCard. */
   productCardOverride?: RenderPropsChildren<{
     product: IProduct;
@@ -43,6 +48,7 @@ export default function ProductCarousel({
   getProductUrl,
   formatPrice,
   onProductClick,
+  addToCart,
   productCardOverride,
 }: IProductCarouselProps) {
   const libraryProducts = products.map(toLibraryProduct);
@@ -88,6 +94,15 @@ export default function ProductCarousel({
                           onProductClick
                             ? (e: React.MouseEvent) =>
                                 onProductClick(e, product, index)
+                            : undefined
+                        }
+                        addToCart={
+                          addToCart
+                            ? {
+                                text: addToCart.text,
+                                onClick: (e: React.MouseEvent) =>
+                                  addToCart.onClick(e, product),
+                              }
                             : undefined
                         }
                       />

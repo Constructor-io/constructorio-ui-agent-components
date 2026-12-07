@@ -355,6 +355,46 @@ describe('CioAgentOverview', () => {
     );
   });
 
+  it("should show add to cart only with onAddToCart, with the product's section, outside the link", async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        itemResults('Casual Pants', 's2', ['Pants']),
+        end
+      )
+    );
+    const { unmount } = renderOverview();
+    await screen.findByText('Pants');
+    expect(
+      screen.queryByRole('button', { name: 'Add to cart' })
+    ).not.toBeInTheDocument();
+    unmount();
+
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        itemResults('Casual Pants', 's2', ['Pants']),
+        end
+      )
+    );
+    const onAddToCart = vi.fn();
+    const onProductClick = vi.fn();
+    renderOverview({ callbacks: { onAddToCart, onProductClick } });
+    await screen.findByText('Pants');
+    const buttons = screen.getAllByRole('button', { name: 'Add to cart' });
+    fireEvent.click(buttons[1]);
+
+    expect(onAddToCart).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ itemName: 'Pants' }),
+      expect.objectContaining({ title: 'Casual Pants', searchResultId: 's2' })
+    );
+    expect(screen.getAllByRole('link')[1]).not.toContainElement(buttons[1]);
+    expect(onProductClick).not.toHaveBeenCalled();
+  });
+
   it('should use getProductUrl for card links', async () => {
     mockedStream.mockReturnValue(
       streamOf(start, itemResults('A', 's1', ['Shirt']), end)
