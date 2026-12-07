@@ -14,7 +14,7 @@ describe('translateLabel', () => {
       translateLabel('CioAgent.carousel.next', {
         'CioAgent.carousel.next': '',
       })
-    ).toBe('Show next items');
+    ).toBe('Next products');
   });
 
   it('falls back to the default when the override is whitespace', () => {
@@ -22,13 +22,15 @@ describe('translateLabel', () => {
       translateLabel('CioAgent.carousel.next', {
         'CioAgent.carousel.next': '   ',
       })
-    ).toBe('Show next items');
+    ).toBe('Next products');
   });
 });
 
 describe('translate', () => {
   it('returns default translation for known keys', () => {
-    expect(translate('CioAgent.skeleton.thinking')).toBe('Thinking');
+    expect(translate('CioAgent.skeleton.thinking')).toBe(
+      'Finding products for you'
+    );
     expect(translate('CioAgent.carousel.label')).toBe('Products');
   });
 
@@ -69,7 +71,9 @@ describe('translate', () => {
   });
 
   it('returns default when translations argument is undefined', () => {
-    expect(translate('CioAgent.skeleton.thinking', undefined)).toBe('Thinking');
+    expect(translate('CioAgent.skeleton.thinking', undefined)).toBe(
+      'Finding products for you'
+    );
   });
 
   it('prefers custom translation over default', () => {

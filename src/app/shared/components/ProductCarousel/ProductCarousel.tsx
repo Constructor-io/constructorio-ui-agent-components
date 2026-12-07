@@ -20,6 +20,8 @@ interface IProductCarouselProps {
   translations?: Translations;
   /** Builds a custom URL for each product card link. */
   getProductUrl?: (product: IProduct) => string;
+  /** Formats each card's price. Defaults to US dollars. */
+  formatPrice?: (product: IProduct) => string;
   /** Called when a product card is clicked, with the card's position in the carousel. */
   onProductClick?: (
     event: React.MouseEvent,
@@ -39,6 +41,7 @@ export default function ProductCarousel({
   label,
   translations,
   getProductUrl,
+  formatPrice,
   onProductClick,
   productCardOverride,
 }: IProductCarouselProps) {
@@ -80,6 +83,7 @@ export default function ProductCarousel({
                       <ProductCard
                         product={product}
                         href={getProductUrl?.(product)}
+                        formatPrice={formatPrice}
                         onClick={
                           onProductClick
                             ? (e: React.MouseEvent) =>

@@ -9,7 +9,7 @@ describe('Skeleton', () => {
         <Skeleton />
       </div>
     );
-    expect(screen.getAllByText('Thinking').length).toBe(3);
+    expect(screen.getAllByText('Finding products for you').length).toBe(3);
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
     const products = container.querySelectorAll('.cio-agent-skeleton-product');
     expect(products.length).toBe(15);
@@ -17,7 +17,7 @@ describe('Skeleton', () => {
 
   it('renders custom number of rows', () => {
     render(<Skeleton rows={1} />);
-    expect(screen.getAllByText('Thinking').length).toBe(1);
+    expect(screen.getAllByText('Finding products for you').length).toBe(1);
   });
 
   it('renders custom number of cards per row', () => {

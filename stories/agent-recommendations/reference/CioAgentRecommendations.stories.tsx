@@ -29,7 +29,7 @@ export const Default: Story = {
   args: {
     ...demoArgs,
     callbacks: {
-      onAddToCart: (_event, product) => console.log('Add to bag', product),
+      onAddToCart: (_event, product) => console.log('Add to cart', product),
     },
   },
 };

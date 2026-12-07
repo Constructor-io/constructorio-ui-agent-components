@@ -14,8 +14,8 @@ function SkeletonProduct({ imageOnly }: { imageOnly: boolean }) {
       <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-image" />
       {!imageOnly && (
         <>
-          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
           <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
+          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
         </>
       )}
     </div>

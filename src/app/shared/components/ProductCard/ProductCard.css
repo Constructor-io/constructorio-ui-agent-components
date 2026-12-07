@@ -1,21 +1,75 @@
+/* Every product card: a white frame, the image edge to edge, then the name and price, and an
+   optional add-to-cart button. */
+.cio-agent-product {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--cio-color-border);
+  border-radius: var(--cio-radius-lg);
+  background: var(--cio-color-background);
+}
+
 .cio-agent-product-card {
   display: flex;
+  flex: 1;
   flex-direction: column;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
-  height: 100%;
+}
+
+/* Inset, since the frame clips anything drawn outside it. */
+.cio-agent-product-card:focus-visible {
+  outline: 2px solid var(--cio-color-primary);
+  outline-offset: -2px;
 }
 
 /* Fill the carousel slot, so every card in a row is as tall as the tallest. */
 .cio-agent-product-card > .cio-product-card {
   flex: 1;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.cio-agent-product .cio-product-card-image {
+  aspect-ratio: 3 / 4;
+  min-height: 0;
+  border-radius: 0;
+  background: var(--cio-color-background-muted);
+}
+
+.cio-agent-product .cio-product-card-content {
+  flex: 1;
+  gap: var(--cio-spacing-xs);
+  padding: var(--cio-spacing-md) 12px 12px;
+}
+
+.cio-agent-product .cio-product-card-title-section {
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-sm);
+  font-weight: var(--cio-font-weight-normal);
+  line-height: 1.4;
+  color: var(--cio-color-product-name);
+}
+
+.cio-agent-product-price {
+  margin: var(--cio-spacing-xs) 0 0;
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-sm);
+  font-weight: var(--cio-font-weight-semibold);
+  color: var(--cio-color-primary);
+  white-space: nowrap;
 }
 
 .cio-agent-product-label {
-  margin-bottom: var(--cio-spacing-md);
+  padding: 12px 12px 0;
   font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-base);
+  font-size: var(--cio-font-size-sm);
   font-weight: var(--cio-font-weight-semibold);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
@@ -23,4 +77,35 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The label sits above the image, so the image is inset like the text. */
+.cio-agent-product-label + .cio-product-card .cio-product-card-image {
+  margin: var(--cio-spacing-md) 12px 0;
+  width: calc(100% - 24px);
+  border-radius: var(--cio-radius-md);
+}
+
+.cio-agent-add-to-cart {
+  min-height: 40px;
+  margin: 0 12px 12px;
+  padding: var(--cio-spacing-md) var(--cio-spacing-lg);
+  border: 0;
+  border-radius: var(--cio-radius-md);
+  background: var(--cio-color-primary);
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-sm);
+  font-weight: var(--cio-font-weight-medium);
+  color: var(--cio-color-background);
+  line-height: var(--cio-line-height);
+  cursor: pointer;
+}
+
+.cio-agent-add-to-cart:hover {
+  opacity: 0.9;
+}
+
+.cio-agent-add-to-cart:focus-visible {
+  outline: 2px solid var(--cio-color-primary);
+  outline-offset: 2px;
 }

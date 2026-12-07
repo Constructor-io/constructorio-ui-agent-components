@@ -78,8 +78,8 @@ describe('CioQueryRefinement', () => {
     ];
     expect(filters.map((f) => f.textContent)).toEqual([
       'men',
-      'white, new',
-      '0-1000, new',
+      'white New',
+      '0-1000 New',
     ]);
     expect(
       filters.map((f) =>
@@ -104,7 +104,10 @@ describe('CioQueryRefinement', () => {
     renderRefinement();
 
     const input = screen.getByRole('textbox', { name: 'Refine these results' });
-    expect(input).toHaveAttribute('placeholder', 'Refine these results…');
+    expect(input).toHaveAttribute(
+      'placeholder',
+      'Try "for summer" or "in blue"'
+    );
     await user.type(input, 'white ones under 1000');
     await user.click(screen.getByRole('button', { name: 'Refine' }));
     expect(bodyOf(1).shopper_input).toBe('white ones under 1000');
@@ -162,6 +165,9 @@ describe('CioQueryRefinement', () => {
     );
     const { container } = renderRefinement();
     await screen.findByText('These are all the same style.');
+    // The page's opening turn summarizes; nothing was refined yet.
+    expect(screen.getByText('AI summary')).toBeInTheDocument();
+    expect(screen.queryByText('Refined by AI')).not.toBeInTheDocument();
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(container.querySelector('.cio-query-refinement-filters')).toBeNull();
   });
@@ -192,7 +198,7 @@ describe('CioQueryRefinement', () => {
     expect(onListingChange).not.toHaveBeenCalled();
   });
 
-  it('should show nothing but the refine box when the refinement fails', async () => {
+  it('should show nothing but the refine box when a turn the page started fails', async () => {
     mockedStream.mockReturnValue(
       // eslint-disable-next-line require-yield
       (async function* () {
@@ -206,6 +212,41 @@ describe('CioQueryRefinement', () => {
     expect(container.querySelector('.cio-query-refinement-answer')).toBeNull();
     expect(status(container)).toBe('');
     expect(screen.getByRole('textbox')).toBeInTheDocument();
+  });
+
+  it("should label the shopper's refinement while it runs", async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('All sneakers.'), qrEnd)
+    );
+    renderRefinement();
+    await screen.findByText('All sneakers.');
+    mockedStream.mockReturnValue(controlledStream().stream);
+
+    await user.type(screen.getByRole('textbox'), 'white ones{Enter}');
+    expect(await screen.findByText('Refining with AI')).toBeInTheDocument();
+  });
+
+  it("should say so when the shopper's refinement fails, keeping their words", async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('All sneakers.'), qrEnd)
+    );
+    renderRefinement();
+    await screen.findByText('All sneakers.');
+    mockedStream.mockReturnValue(
+      // eslint-disable-next-line require-yield
+      (async function* () {
+        await Promise.resolve();
+        throw new AgentInsightsRequestError(500, 'down');
+      })()
+    );
+
+    await user.type(screen.getByRole('textbox'), 'white ones{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "We couldn't refine these results. Try again."
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('white ones');
   });
 
   it('should announce loading and done from a status region outside the busy answer', async () => {

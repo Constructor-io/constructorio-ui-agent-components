@@ -1,23 +1,44 @@
 import { type FormEvent, useRef, useState } from 'react';
 
-import type { IFilterExpression, IQueryRefinementProps } from '@src/types';
+import type {
+  IListingChange,
+  IQueryRefinementProps,
+  QueryRefinementStatus,
+  Translations,
+} from '@src/types';
 import buildThemeStyles from '@src/utils/theme';
 import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
-import StatusMessage, {
-  visuallyHidden,
-} from '../shared/components/StatusMessage/StatusMessage';
+import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
+import SparkleSVG from '../shared/components/icons/SparkleSVG';
+import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
+import defaultFilterLabel from './filterLabel';
 import { filterKey, toFilterList } from './queryRefinementClient';
 import useQueryRefinement from './useQueryRefinement';
 
 import '../../styles.css';
+import '../shared/agent.css';
 import './index.css';
 
-function defaultFilterLabel(filter: IFilterExpression): string {
-  if (filter.range) return `${filter.range[0]}–${filter.range[1]}`;
-  return (filter.value ?? []).join(', ');
+/**
+ * The label for the turn: "Refining with AI" while the shopper's refinement runs, "Refined by AI"
+ * once a refinement changed the listing, otherwise "AI summary" (the page's opening turn).
+ */
+function badgeKeyFor(
+  status: QueryRefinementStatus,
+  shopperAsked: boolean,
+  listing: IListingChange | null
+): keyof Translations {
+  if (status !== 'done') {
+    return shopperAsked
+      ? 'CioQueryRefinement.badge.loading'
+      : 'CioQueryRefinement.badge.summary';
+  }
+  return listing && listing.added.length + listing.removed.length > 0
+    ? 'CioQueryRefinement.badge'
+    : 'CioQueryRefinement.badge.summary';
 }
 
 /**
@@ -40,6 +61,14 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
     useQueryRefinement(props);
   const { callbacks, translations } = props;
   const [text, setText] = useState('');
+  // Whether the turn in flight is the shopper's: a typed refinement or a chip. A new listing from the
+  // site starts a turn of its own, so it clears this.
+  const [shopperAsked, setShopperAsked] = useState(false);
+  const [seenPageContext, setSeenPageContext] = useState(props.pageContext);
+  if (props.pageContext !== seenPageContext) {
+    setSeenPageContext(props.pageContext);
+    setShopperAsked(false);
+  }
   // A chip tap removes the chips, the focused one included: focus goes to the refine box instead.
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -54,7 +83,10 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
   const paragraphs = toParagraphs(message);
   const isOpen =
     status === 'loading' || status === 'streaming' || status === 'done';
-  const badge = translate('CioQueryRefinement.badge', translations);
+  const badge = translate(
+    badgeKeyFor(status, shopperAsked, listing),
+    translations
+  );
   const newLabel = translateLabel(
     'CioQueryRefinement.filters.added',
     translations
@@ -62,6 +94,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+    setShopperAsked(true);
     refine(text);
   };
 
@@ -105,12 +138,15 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
       </form>
       {isOpen && (
         <div
-          className="cio-query-refinement-answer"
+          className="cio-agent-surface cio-query-refinement-answer"
           aria-busy={status !== 'done'}
         >
-          {badge && <p className="cio-query-refinement-badge">{badge}</p>}
+          <AgentLabel text={badge} className="cio-query-refinement-badge" />
           {paragraphs.length === 0 && status !== 'done' && (
-            <div className="cio-query-refinement-skeleton" aria-hidden="true" />
+            <div
+              className="cio-agent-skeleton-bone cio-query-refinement-skeleton"
+              aria-hidden="true"
+            />
           )}
           {paragraphs.map((part, index) => (
             // Paragraphs only ever append, so the index is a stable key.
@@ -135,12 +171,12 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
                   >
                     {formatFilter(filter)}
                     {added && (
-                      <span
-                        className="cio-query-refinement-visually-hidden"
-                        style={visuallyHidden}
-                      >
-                        {`, ${newLabel}`}
-                      </span>
+                      <>
+                        {' '}
+                        <span className="cio-query-refinement-filter-new">
+                          {newLabel}
+                        </span>
+                      </>
                     )}
                   </li>
                 );
@@ -165,18 +201,26 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
                 <button
                   key={choice.label}
                   type="button"
-                  className="cio-query-refinement-chip"
+                  className="cio-agent-chip cio-query-refinement-chip"
                   onClick={() => {
+                    setShopperAsked(true);
                     selectChip(choice);
                     inputRef.current?.focus();
                   }}
                 >
+                  <SparkleSVG />
                   {choice.label}
                 </button>
               ))}
             </div>
           )}
         </div>
+      )}
+      {/* Only the shopper's own refinement reports a failure: one the page started fails silently. */}
+      {status === 'error' && shopperAsked && (
+        <p role="alert" className="cio-query-refinement-error">
+          {translateLabel('CioQueryRefinement.error', translations)}
+        </p>
       )}
     </div>
   );

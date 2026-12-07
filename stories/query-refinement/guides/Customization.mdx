@@ -8,24 +8,26 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The component is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The component is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the chip style and the loading placeholder. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
 
 ```
 .cio-query-refinement-root
   .cio-query-refinement-form                  the refine box
     .cio-query-refinement-input
     .cio-query-refinement-submit              "Refine"
-  .cio-query-refinement-answer                after a refinement starts
-    .cio-query-refinement-badge               "Refined by AI"
+  .cio-query-refinement-answer                after a refinement starts, also .cio-agent-surface
+    .cio-query-refinement-badge               "AI summary", "Refining with AI" or "Refined by AI", also .cio-agent-label
     .cio-query-refinement-summary             one per paragraph
     .cio-query-refinement-filters             the active filters
       .cio-query-refinement-filter            each one; .cio-query-refinement-filter-added if the refinement added it
+        .cio-query-refinement-filter-new      "New", on an added filter
     .cio-query-refinement-chips
       .cio-query-refinement-question          "Any brand in mind?"
-      .cio-query-refinement-chip              each chip
+      .cio-query-refinement-chip              each chip, also .cio-agent-chip
+  .cio-query-refinement-error                 when the shopper's refinement fails
 ```
 
-Until the summary arrives, the answer holds the badge and a `.cio-query-refinement-skeleton`. When a refinement fails, there's no answer, only the refine box. The component fills its container's width.
+Until the summary arrives, the answer holds the label and a `.cio-query-refinement-skeleton`. When the shopper's refinement fails, the answer gives way to the error message and the refine box keeps their words; when a refinement the page started fails, there's only the refine box. The component fills its container's width.
 
 ## Theming
 
@@ -40,24 +42,27 @@ Until the summary arrives, the answer holds the badge and a `.cio-query-refineme
 | Property | Variable | Used for |
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
-| \`fontSizeXs\` | \`--cio-font-size-xs\` | The badge |
-| \`fontSizeSm\` | \`--cio-font-size-sm\` | The Refine button, filters and chips |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label, and "New" on added filters |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | The Refine button, filters, chips and the error message |
 | \`fontSizeBase\` | \`--cio-font-size-base\` | The refine box, summary and question |
 | \`lineHeight\` | \`--cio-line-height\` | All text |
-| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The Refine button and chips |
-| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The question and added filters |
-| \`primaryColor\` | \`--cio-color-primary\` | Text, and the focus rings |
-| \`mutedColor\` | \`--cio-color-muted\` | The badge and the placeholder |
-| \`subtleColor\` | \`--cio-color-subtle\` | The border of a hovered button or chip |
-| \`borderColor\` | \`--cio-color-border\` | The refine box's, button's, filters' and chips' border |
-| \`background\` | \`--cio-color-background\` | The component, the refine box, button and chips |
-| \`backgroundMuted\` | \`--cio-color-background-muted\` | Added filters and the loading placeholder |
-| \`hoverAccentColor\` | \`--cio-color-hover-accent\` | The added filters' border |
-| \`spacingSm\` … \`spacingLg\` | \`--cio-spacing-sm\` … \`--cio-spacing-lg\` | Sm, Md, Lg |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The Refine button, chips and "New" |
+| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The label, question and added filters |
+| \`primaryColor\` | \`--cio-color-primary\` | Text, a hovered chip's border, and the focus rings |
+| \`accentColor\` | \`--cio-color-accent\` | The added filters' border |
+| \`mutedColor\` | \`--cio-color-muted\` | The placeholder, "New", and the label's and chips' sparkles |
+| \`subtleColor\` | \`--cio-color-subtle\` | The border of the hovered Refine button |
+| \`borderColor\` | \`--cio-color-border\` | The borders, and the loading placeholder |
+| \`background\` | \`--cio-color-background\` | The component, the refine box, button, label, filters and chips |
+| \`backgroundMuted\` | \`--cio-color-background-muted\` | The answer's surface, and the loading shimmer |
+| \`radiusSm\` | \`--cio-radius-sm\` | The label, filters and the loading placeholder |
+| \`radiusMd\` | \`--cio-radius-md\` | The Refine button and chips |
+| \`radiusLg\` | \`--cio-radius-lg\` | The refine box and the answer's surface |
+| \`spacingXs\` … \`spacingLg\` | \`--cio-spacing-xs\` … \`--cio-spacing-lg\` | Xs, Sm, Md, Lg |
 `}
 </Markdown>
 
-Query Refinement doesn't use the other properties: `fontSizeLg`, `fontWeightNormal`, `fontWeightBold`, `secondaryColor`, `productNameColor`, `spacingXs`, `spacingXl`, `spacing2xl` and the `arrow…` properties.
+Query Refinement doesn't use the other properties: `fontSizeLg`, `fontWeightNormal`, `fontWeightBold`, `secondaryColor`, `productNameColor`, `hoverAccentColor`, `spacingXl`, `spacing2xl` and the `arrow…` properties.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
@@ -73,16 +78,19 @@ Query Refinement doesn't use the other properties: `fontSizeLg`, `fontWeightNorm
   {`
 | Key | Default |
 |---|---|
-| \`CioQueryRefinement.input.placeholder\` | Refine these results… |
+| \`CioQueryRefinement.input.placeholder\` | Try "for summer" or "in blue" |
+| \`CioQueryRefinement.badge.summary\` | AI summary |
+| \`CioQueryRefinement.badge.loading\` | Refining with AI |
 | \`CioQueryRefinement.badge\` | Refined by AI |
+| \`CioQueryRefinement.error\` | We couldn't refine these results. Try again. |
 | \`CioQueryRefinement.submit\` | Refine |
 | \`CioQueryRefinement.input.label\` | Refine these results |
 | \`CioQueryRefinement.filters.label\` | Active filters |
-| \`CioQueryRefinement.filters.added\` | new |
+| \`CioQueryRefinement.filters.added\` | New |
 | \`CioQueryRefinement.chips.label\` | Suggested refinements |
 | \`CioQueryRefinement.status.loading\` | Refining results |
 | \`CioQueryRefinement.status.done\` | Results refined |
 `}
 </Markdown>
 
-An empty string hides the placeholder or the badge. The rest are button text or read only by screen readers, so an empty string falls back to the default. `chips.label` names the chips when the agent sends no question. Content from the API, such as the summary and chip labels, isn't translated: chip labels already come as display names in your store's language. To give filters display names, use [`callbacks.formatFilter`](./?path=/docs/query-refinement-callbacks--docs).
+An empty string hides the placeholder or a label. The label reads `badge.summary` on a turn the page started, `badge.loading` while the shopper's refinement runs, and `badge` once a refinement changed the filters. The rest are button text or read only by screen readers, so an empty string falls back to the default. `chips.label` names the chips when the agent sends no question. Content from the API, such as the summary and chip labels, isn't translated: chip labels already come as display names in your store's language. To give filters display names, use [`callbacks.formatFilter`](./?path=/docs/query-refinement-callbacks--docs).

@@ -8,14 +8,8 @@
   overflow: hidden;
 }
 
-/* The overview's section and its single-category row heading. */
-.cio-agent-overview-section {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: var(--cio-spacing-xl);
-  border-bottom: 1px solid var(--cio-color-border);
-}
-
+/* The overview's section and its single-category row heading. The section's frame is the shared
+   surface (.cio-agent-surface). */
 .cio-agent-overview-section-title {
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-lg);
@@ -35,26 +29,9 @@
   margin: 0 0 var(--cio-spacing-lg);
 }
 
-/* The overview card, set apart from the results in neutral colours that suit any site. */
-.cio-agent-overview-section.cio-agent-overview-card {
-  padding: var(--cio-spacing-lg);
-  border: 1px solid var(--cio-color-border);
-  border-radius: 12px;
-  background: var(--cio-color-background-muted);
-}
-
+/* The label sits apart from the copy below it. */
 .cio-agent-overview-badge {
-  align-self: flex-start;
-  margin-bottom: var(--cio-spacing-lg);
-  padding: var(--cio-spacing-xs) 10px;
-  border: 1px solid var(--cio-color-border);
-  border-radius: 999px;
-  background: var(--cio-color-background);
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-xs);
-  font-weight: var(--cio-font-weight-semibold);
-  color: var(--cio-color-primary);
-  line-height: var(--cio-line-height);
+  margin-bottom: var(--cio-spacing-md);
 }
 
 .cio-agent-overview-title {

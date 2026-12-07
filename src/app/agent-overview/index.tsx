@@ -7,6 +7,7 @@ import buildThemeStyles from '@src/utils/theme';
 import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
+import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
 import Skeleton, {
   SkeletonProducts,
@@ -16,6 +17,7 @@ import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 import useAgentOverview from './useAgentOverview';
 
 import '../../styles.css';
+import '../shared/agent.css';
 import './index.css';
 
 /**
@@ -80,10 +82,10 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
       />
       {isOpen && (
         <div
-          className="cio-agent-overview-section cio-agent-overview-card"
+          className="cio-agent-surface cio-agent-overview-section cio-agent-overview-card"
           aria-busy={status !== 'done'}
         >
-          {badge && <span className="cio-agent-overview-badge">{badge}</span>}
+          <AgentLabel text={badge} className="cio-agent-overview-badge" />
           {!hasContent && (
             <Skeleton
               rows={1}
@@ -109,6 +111,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
               label={translateLabel('CioAgent.carousel.label', translations)}
               translations={translations}
               getProductUrl={callbacks?.getProductUrl}
+              formatPrice={callbacks?.formatPrice}
               onProductClick={
                 callbacks?.onProductClick
                   ? (event, product) => {

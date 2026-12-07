@@ -1,0 +1,23 @@
+.cio-agent-label {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--cio-spacing-sm);
+  margin: 0;
+  padding: var(--cio-spacing-xs) var(--cio-spacing-md);
+  border: 1px solid var(--cio-color-border);
+  border-radius: var(--cio-radius-sm);
+  background: var(--cio-color-background);
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-xs);
+  font-weight: var(--cio-font-weight-semibold);
+  color: var(--cio-color-primary);
+  line-height: var(--cio-line-height);
+}
+
+.cio-agent-label svg {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  color: var(--cio-color-muted);
+}

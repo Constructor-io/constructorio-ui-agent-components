@@ -14,7 +14,7 @@
   gap: var(--cio-spacing-md);
   padding: var(--cio-spacing-md) var(--cio-spacing-md) var(--cio-spacing-md) var(--cio-spacing-lg);
   border: 1px solid var(--cio-color-border);
-  border-radius: 12px;
+  border-radius: var(--cio-radius-lg);
   background: var(--cio-color-background);
 }
 
@@ -45,12 +45,11 @@
   color: var(--cio-color-muted);
 }
 
-.cio-query-refinement-submit,
-.cio-query-refinement-chip {
+.cio-query-refinement-submit {
   min-height: 32px;
   padding: var(--cio-spacing-sm) var(--cio-spacing-lg);
   border: 1px solid var(--cio-color-border);
-  border-radius: 999px;
+  border-radius: var(--cio-radius-md);
   background: var(--cio-color-background);
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-sm);
@@ -60,35 +59,16 @@
   cursor: pointer;
 }
 
-.cio-query-refinement-submit {
-  border-radius: 8px;
-}
-
-.cio-query-refinement-submit:hover,
-.cio-query-refinement-chip:hover {
+.cio-query-refinement-submit:hover {
   border-color: var(--cio-color-subtle);
 }
 
-.cio-query-refinement-submit:focus-visible,
-.cio-query-refinement-chip:focus-visible {
+.cio-query-refinement-submit:focus-visible {
   outline: 2px solid var(--cio-color-primary);
   outline-offset: 2px;
 }
 
-.cio-query-refinement-answer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cio-spacing-md);
-}
-
-.cio-query-refinement-badge {
-  margin: 0;
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-xs);
-  color: var(--cio-color-muted);
-  line-height: var(--cio-line-height);
-}
-
+/* The answer's frame is the shared surface (.cio-agent-surface); its label, the shared label. */
 .cio-query-refinement-summary {
   margin: 0;
   font-family: var(--cio-font-family);
@@ -100,8 +80,6 @@
 .cio-query-refinement-skeleton {
   width: 60%;
   height: 1em;
-  border-radius: 4px;
-  background: var(--cio-color-background-muted);
 }
 
 .cio-query-refinement-filters {
@@ -114,21 +92,38 @@
 }
 
 .cio-query-refinement-filter {
-  padding: var(--cio-spacing-sm) var(--cio-spacing-lg);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cio-spacing-md);
+  padding: var(--cio-spacing-xs) var(--cio-spacing-md);
   border: 1px solid var(--cio-color-border);
-  border-radius: 999px;
+  border-radius: var(--cio-radius-sm);
+  background: var(--cio-color-background);
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-sm);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
 }
 
-/* A filter the refinement added. Its ", new" text says so to screen readers; the heavier border
-   and weight say it without relying on colour. */
+/* A filter the refinement added: a stronger border, and a visible "New" that says it without
+   relying on colour. */
 .cio-query-refinement-filter-added {
-  border: 2px solid var(--cio-color-hover-accent);
-  background: var(--cio-color-background-muted);
+  border-color: var(--cio-color-accent);
   font-weight: var(--cio-font-weight-semibold);
+}
+
+.cio-query-refinement-filter-new {
+  font-size: var(--cio-font-size-xs);
+  font-weight: var(--cio-font-weight-medium);
+  color: var(--cio-color-muted);
+}
+
+.cio-query-refinement-error {
+  margin: 0;
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-sm);
+  color: var(--cio-color-primary);
+  line-height: var(--cio-line-height);
 }
 
 .cio-query-refinement-chips {

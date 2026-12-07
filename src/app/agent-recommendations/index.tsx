@@ -2,17 +2,19 @@ import type { RenderPropsChildren } from '@constructor-io/constructorio-ui-compo
 
 import type { IAgentRecommendationsProps, IProduct } from '@src/types';
 import buildThemeStyles from '@src/utils/theme';
-import { translateLabel } from '@src/utils/translate';
+import translate, { translateLabel } from '@src/utils/translate';
 
+import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
 import SparkleSVG from '../shared/components/icons/SparkleSVG';
+import ProductCard from '../shared/components/ProductCard/ProductCard';
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
 import Skeleton from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
-import RecommendationCard from './RecommendationCard';
 import useAgentRecommendations from './useAgentRecommendations';
 
 import '../../styles.css';
+import '../shared/agent.css';
 import './index.css';
 
 /** Renders each product as the pod's card, with its click tracking and callbacks. */
@@ -20,16 +22,29 @@ function cardRenderer(
   { callbacks, translations }: IAgentRecommendationsProps,
   trackClick: (product: IProduct, index: number) => void
 ): RenderPropsChildren<{ product: IProduct; index: number }> {
+  const onAddToCart = callbacks?.onAddToCart;
   return ({ product, index }) => (
-    <RecommendationCard
+    <ProductCard
       product={product}
       href={callbacks?.getProductUrl?.(product)}
-      translations={translations}
+      linkClassName="cio-agent-recommendations-card"
+      priceClassName="cio-agent-recommendations-card-price"
+      formatPrice={callbacks?.formatPrice}
       onClick={(event) => {
         trackClick(product, index);
         callbacks?.onProductClick?.(event, product);
       }}
-      onAddToCart={callbacks?.onAddToCart}
+      addToCart={
+        onAddToCart
+          ? {
+              text: translateLabel(
+                'CioAgentRecommendations.addToCart',
+                translations
+              ),
+              onClick: (event) => onAddToCart(event, product),
+            }
+          : undefined
+      }
     />
   );
 }
@@ -104,6 +119,10 @@ export default function CioAgentRecommendations(
         <Skeleton rows={1} cards={4} translations={translations} />
       ) : (
         <section className="cio-agent-recommendations" aria-busy={isLoading}>
+          <AgentLabel
+            text={translate('CioAgentRecommendations.badge', translations)}
+            className="cio-agent-recommendations-badge"
+          />
           <h2 className="cio-agent-recommendations-title">{title}</h2>
           {chips.length > 0 && (
             <div
@@ -118,7 +137,7 @@ export default function CioAgentRecommendations(
                 <button
                   key={option}
                   type="button"
-                  className="cio-agent-recommendations-option"
+                  className="cio-agent-chip cio-agent-recommendations-option"
                   aria-pressed={option === refinement.active}
                   // Not `disabled`: that would drop keyboard focus from the chip just pressed.
                   aria-disabled={isLoading || undefined}

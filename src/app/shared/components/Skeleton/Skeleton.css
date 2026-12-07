@@ -8,15 +8,17 @@
 }
 
 .cio-agent-skeleton-bone {
+  /* The border colour, a step darker than the muted surfaces the placeholders sit on, with the
+     shimmer passing over it in the lighter muted colour. */
   background: linear-gradient(
     90deg,
-    var(--cio-color-background-muted) 25%,
-    #ebebeb 37%,
-    var(--cio-color-background-muted) 63%
+    var(--cio-color-border) 25%,
+    var(--cio-color-background-muted) 37%,
+    var(--cio-color-border) 63%
   );
   background-size: 800px 100%;
   animation: cio-shimmer 1.5s infinite linear;
-  border-radius: 4px;
+  border-radius: var(--cio-radius-sm);
 }
 
 .cio-agent-skeleton-section {
@@ -87,17 +89,17 @@
 .cio-agent-skeleton-product-image {
   width: 100%;
   aspect-ratio: 3 / 4;
-  border-radius: 0;
+  border-radius: var(--cio-radius-lg);
 }
 
-.cio-agent-skeleton-product-price {
-  width: 60px;
+.cio-agent-skeleton-product-name {
+  width: 120px;
   height: 14px;
   margin-top: var(--cio-spacing-md);
   margin-bottom: var(--cio-spacing-xs);
 }
 
-.cio-agent-skeleton-product-name {
-  width: 120px;
+.cio-agent-skeleton-product-price {
+  width: 60px;
   height: 14px;
 }

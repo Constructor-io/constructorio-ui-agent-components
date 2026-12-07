@@ -7,6 +7,22 @@ describe('buildThemeStyles', () => {
     ).toEqual({ '--cio-color-primary': '#111', '--cio-spacing-md': '12px' });
   });
 
+  it('should map the radius and accent keys', () => {
+    expect(
+      buildThemeStyles({
+        radiusSm: '0',
+        radiusMd: '2px',
+        radiusLg: '16px',
+        accentColor: '#c00',
+      })
+    ).toEqual({
+      '--cio-radius-sm': '0',
+      '--cio-radius-md': '2px',
+      '--cio-radius-lg': '16px',
+      '--cio-color-accent': '#c00',
+    });
+  });
+
   it('should return no styles without a theme', () => {
     expect(buildThemeStyles(undefined)).toEqual({});
   });
