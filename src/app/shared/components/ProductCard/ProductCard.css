@@ -66,24 +66,16 @@
   white-space: nowrap;
 }
 
+/* A category eyebrow above the name; one line, so the cards in a row stay level. */
 .cio-agent-product-label {
-  padding: 12px 12px 0;
   font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-sm);
+  font-size: var(--cio-font-size-xs);
   font-weight: var(--cio-font-weight-semibold);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
-  /* One line, so the cards in a row stay level. */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* The label sits above the image, so the image is inset like the text. */
-.cio-agent-product-label + .cio-product-card .cio-product-card-image {
-  margin: var(--cio-spacing-md) 12px 0;
-  width: calc(100% - 24px);
-  border-radius: var(--cio-radius-md);
 }
 
 .cio-agent-add-to-cart {

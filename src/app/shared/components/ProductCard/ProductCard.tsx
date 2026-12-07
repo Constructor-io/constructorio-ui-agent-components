@@ -62,14 +62,14 @@ export default function ProductCard({
         href={resolvedHref || undefined}
         onClick={onClick}
       >
-        {product.label?.trim() && (
-          <span className="cio-agent-product-label" title={product.label}>
-            {product.label}
-          </span>
-        )}
         <CioProductCard product={toLibraryProduct(product)}>
           <CioProductCard.ImageSection />
           <CioProductCard.Content>
+            {product.label?.trim() && (
+              <span className="cio-agent-product-label" title={product.label}>
+                {product.label}
+              </span>
+            )}
             <CioProductCard.TitleSection />
             <p
               className={['cio-agent-product-price', priceClassName]
