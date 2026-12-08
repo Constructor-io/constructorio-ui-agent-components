@@ -264,6 +264,25 @@ describe('CioAgentOverview', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
+  it('should not head an overview of several sets of several products, and label every card', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Conditioner', 's2', ['c', 'd']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(4));
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(
+      findAll(container, '.cio-agent-product-label').map(
+        (label) => label.textContent
+      )
+    ).toEqual(['Shampoo', 'Shampoo', 'Conditioner', 'Conditioner']);
+  });
+
   it("should label the card with the promise's display name", () => {
     mockedStream.mockReturnValue(controlledStream().stream);
     const promise = factories.aiOverviewPromise();

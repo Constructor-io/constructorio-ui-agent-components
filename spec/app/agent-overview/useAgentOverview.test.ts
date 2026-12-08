@@ -139,6 +139,45 @@ describe('useAgentOverview', () => {
     ).toEqual([undefined, undefined]);
   });
 
+  it('should label every product with its set title when several sets each send several products', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Conditioner', 's2', ['c', 'd']),
+        end
+      )
+    );
+    const { result } = renderHook(() => useAgentOverview(build()));
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(
+      result.current.sections.map((section) =>
+        section.products.map((product) => product.label)
+      )
+    ).toEqual([
+      ['Shampoo', 'Shampoo'],
+      ['Conditioner', 'Conditioner'],
+    ]);
+  });
+
+  it('should label every product with its set title when sets of one and several mix', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Mask', 's2', ['c']),
+        end
+      )
+    );
+    const { result } = renderHook(() => useAgentOverview(build()));
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(
+      result.current.sections.map((section) =>
+        section.products.map((product) => product.label)
+      )
+    ).toEqual([['Shampoo', 'Shampoo'], ['Mask']]);
+  });
+
   it('should join several messages with a blank line', async () => {
     mockedStream.mockReturnValue(
       streamOf(

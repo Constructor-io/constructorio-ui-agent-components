@@ -24,13 +24,13 @@ import '../shared/agent.css';
 import './index.css';
 
 /**
- * The row heading of a single-category overview. Sets the API sent as one product are categories
- * of a multi-category overview, each labelled on its card. A first set sent with several products
- * is a single-category overview, headed by its title.
+ * The row heading of a single-category overview: one set, sent with several products, headed by its
+ * title. Otherwise the cards carry their sets' titles as labels, and the row has no heading.
  */
 function headingOf(sections: IAgentOverviewSection[]): string {
   const [first] = sections;
-  return first && !first.products.some((product) => product.label)
+  return sections.length === 1 &&
+    !first.products.some((product) => product.label)
     ? first.title
     : '';
 }

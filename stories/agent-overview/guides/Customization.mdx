@@ -33,7 +33,7 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
 
 Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-products`. A single-category overview's heading arrives with its products, under the answer, so the text on screen stays put. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
-A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labeled with its category:
+A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one or more products per category in the same row, each card labeled with its category:
 
 <Canvas of={LayoutStories.MultiCategory} />
 
