@@ -128,7 +128,7 @@ describe('useAgentOverview', () => {
     expect(result.current.sections[0].products[0].label).toBeUndefined();
   });
 
-  it('should not label sets of several products', async () => {
+  it('should not label a lone set of several products', async () => {
     mockedStream.mockReturnValue(
       streamOf(start, itemResults('Summer Shirts', 's1', ['a', 'b']), end)
     );

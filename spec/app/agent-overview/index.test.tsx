@@ -283,6 +283,32 @@ describe('CioAgentOverview', () => {
     ).toEqual(['Shampoo', 'Shampoo', 'Conditioner', 'Conditioner']);
   });
 
+  it("should hold a lone set's heading until the answer ends, as more sets may follow", async () => {
+    const controlled = controlledStream();
+    mockedStream.mockReturnValue(controlled.stream);
+    const { container } = renderOverview();
+    act(() => {
+      controlled.push(start);
+      controlled.push(itemResults('Shampoo', 's1', ['a', 'b']));
+    });
+    await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(2));
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+
+    act(() => {
+      controlled.push(itemResults('Conditioner', 's2', ['c', 'd']));
+      controlled.push(end);
+      controlled.finish();
+    });
+    await waitFor(() =>
+      expect(find(container, '.cio-agent-overview-card')).toHaveAttribute(
+        'aria-busy',
+        'false'
+      )
+    );
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(findAll(container, '.cio-agent-product-label')).toHaveLength(4);
+  });
+
   it("should label the card with the promise's display name", () => {
     mockedStream.mockReturnValue(controlledStream().stream);
     const promise = factories.aiOverviewPromise();

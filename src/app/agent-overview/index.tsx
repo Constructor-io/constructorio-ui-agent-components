@@ -115,7 +115,9 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
     translations?.['CioAgentOverview.badge'] ??
     displayName ??
     translate('CioAgentOverview.badge');
-  const heading = headingOf(sections);
+  // Until the answer ends, a lone set may be the first of several, which share a row of labelled
+  // cards: a heading shown now could be wrong when the next set arrives.
+  const heading = status === 'done' ? headingOf(sections) : '';
   const addToCart = addToCartOf(sectionOf, props);
   // The control arm of an A/B test sees the page without Agent Overview.
   if (props.abTest?.isControl) return null;
@@ -150,7 +152,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
             />
           )}
           {/* Under the answer, over the row it heads, so text already on screen doesn't move when
-              the products arrive. */}
+              it arrives. */}
           {heading && (
             <h2 className="cio-agent-overview-section-title cio-agent-overview-title">
               {heading}
