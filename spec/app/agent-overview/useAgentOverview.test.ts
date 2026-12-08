@@ -106,37 +106,26 @@ describe('useAgentOverview', () => {
     ]);
   });
 
-  it('should label the product of a one-product set with its title', async () => {
+  it('should keep each set as the API sent it, with unlabelled products', async () => {
     mockedStream.mockReturnValue(
-      streamOf(start, itemResults('Casual Shirt', 's1', ['Shirt']), end)
-    );
-    const { result } = renderHook(() => useAgentOverview(build()));
-    await waitFor(() => expect(result.current.status).toBe('done'));
-    expect(result.current.sections[0].products[0].label).toBe('Casual Shirt');
-  });
-
-  it('should not label a set of several products that loses all but one to filtering', async () => {
-    const set = itemResults('Summer Shirts', 's1', ['a', 'b', 'c']);
-    if (set.type === 'item_results') {
-      delete set.results[1].data!.image_url;
-      delete set.results[2].data!.image_url;
-    }
-    mockedStream.mockReturnValue(streamOf(start, set, end));
-    const { result } = renderHook(() => useAgentOverview(build()));
-    await waitFor(() => expect(result.current.status).toBe('done'));
-    expect(result.current.sections[0].products).toHaveLength(1);
-    expect(result.current.sections[0].products[0].label).toBeUndefined();
-  });
-
-  it('should not label sets of several products', async () => {
-    mockedStream.mockReturnValue(
-      streamOf(start, itemResults('Summer Shirts', 's1', ['a', 'b']), end)
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Mask', 's2', ['c']),
+        end
+      )
     );
     const { result } = renderHook(() => useAgentOverview(build()));
     await waitFor(() => expect(result.current.status).toBe('done'));
     expect(
-      result.current.sections[0].products.map((product) => product.label)
-    ).toEqual([undefined, undefined]);
+      result.current.sections.map((section) => [
+        section.title,
+        section.products.map((product) => product.label),
+      ])
+    ).toEqual([
+      ['Shampoo', [undefined, undefined]],
+      ['Mask', [undefined]],
+    ]);
   });
 
   it('should join several messages with a blank line', async () => {

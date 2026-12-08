@@ -15,17 +15,7 @@
   --cio-agent-overview-button-inset: 10px;
 }
 
-/* The overview's section and its single-category row heading. The section's frame is the shared
-   surface (.cio-agent-surface). */
-.cio-agent-overview-section-title {
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-lg);
-  font-weight: var(--cio-font-weight-semibold);
-  color: var(--cio-color-primary);
-  margin: 0;
-  line-height: var(--cio-line-height);
-  letter-spacing: 0%;
-}
+/* The overview's section. Its frame is the shared surface (.cio-agent-surface). */
 
 /* The answer: two lines until the shopper asks for more, so the results stay in view. */
 .cio-agent-overview-answer {
@@ -111,9 +101,15 @@
   margin-bottom: var(--cio-spacing-xs);
 }
 
-.cio-agent-overview-title {
-  font-size: var(--cio-font-size-base);
-  font-weight: var(--cio-font-weight-medium);
+/* One chip per category, in a row that scrolls sideways on a narrow screen. The padding keeps the
+   chips' focus rings clear of the scroll box's edge. */
+.cio-agent-overview-categories {
+  display: flex;
+  gap: var(--cio-spacing-md);
+  overflow-x: auto;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: thin;
 }
 
 /* Compact cards that share the row's width and scroll sideways when they don't fit. */

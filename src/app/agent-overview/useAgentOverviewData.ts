@@ -133,17 +133,10 @@ function toSection(
     .map(toProduct)
     .filter((product): product is IProduct => product !== null);
   if (products.length === 0) return null;
-  const title = event.title.trim();
-  // A set the API sent as one product is one category of a multi-category overview: label the
-  // card with it. Decided on what the API sent, not on what survives filtering.
-  const labelled =
-    event.results.length === 1 && title
-      ? [{ ...products[0], label: title }]
-      : products;
   return {
-    title,
+    title: event.title.trim(),
     ...(event.searchResultId && { searchResultId: event.searchResultId }),
-    products: labelled,
+    products,
   };
 }
 

@@ -29,7 +29,7 @@ describe('Skeleton', () => {
     expect(container.querySelector('svg')).toBeNull();
   });
 
-  it("lays AI Overview's answer out as two lines and compact cards, with no label of its own", () => {
+  it("lays AI Overview's answer out as two lines, a row of chips and compact cards, with no label of its own", () => {
     const { container } = render(
       <div>
         <SkeletonAnswer cards={4} addToCart />
@@ -38,6 +38,11 @@ describe('Skeleton', () => {
     expect(
       container.querySelectorAll('.cio-agent-skeleton-answer-line').length
     ).toBe(2);
+    expect(
+      container.querySelectorAll(
+        '.cio-agent-skeleton-chips .cio-agent-skeleton-chip'
+      ).length
+    ).toBe(3);
     const tiles = container.querySelectorAll('.cio-agent-skeleton-tile');
     expect(tiles.length).toBe(4);
     expect(

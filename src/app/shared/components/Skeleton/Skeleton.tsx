@@ -45,7 +45,6 @@ function SkeletonTile({ addToCart }: { addToCart: boolean }) {
     <div className="cio-agent-skeleton-tile">
       <div className="cio-agent-skeleton-bone cio-agent-skeleton-tile-image" />
       <div className="cio-agent-skeleton-tile-text">
-        <SkeletonLine className="cio-agent-skeleton-tile-label" />
         <div>
           <SkeletonLine className="cio-agent-skeleton-tile-name" />
           <SkeletonLine className="cio-agent-skeleton-tile-name" />
@@ -81,9 +80,23 @@ export function SkeletonOverviewProducts({
   );
 }
 
+/** AI Overview's row of category chips, for categories still on their way. Decorative. */
+export function SkeletonChips({ chips = 3 }: { chips?: number }) {
+  return (
+    <div className="cio-agent-skeleton-chips" aria-hidden="true">
+      {Array.from({ length: chips }, (_, i) => (
+        <div
+          key={i}
+          className="cio-agent-skeleton-bone cio-agent-skeleton-chip"
+        />
+      ))}
+    </div>
+  );
+}
+
 /**
- * AI Overview's placeholder, laid out like its answer: two lines of text, then the row of compact
- * cards. The overview's own label stays above it. Decorative.
+ * AI Overview's placeholder, laid out like its answer: two lines of text, the category chips, then
+ * the row of compact cards. The overview's own label stays above it. Decorative.
  */
 export function SkeletonAnswer({
   cards = DEFAULT_CARDS,
@@ -98,6 +111,7 @@ export function SkeletonAnswer({
         <SkeletonLine className="cio-agent-skeleton-answer-line" />
         <SkeletonLine className="cio-agent-skeleton-answer-line" />
       </div>
+      <SkeletonChips />
       <SkeletonOverviewProducts cards={cards} addToCart={addToCart} />
     </div>
   );
