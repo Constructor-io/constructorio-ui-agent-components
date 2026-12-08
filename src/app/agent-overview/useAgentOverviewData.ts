@@ -259,9 +259,10 @@ export default function useAgentOverviewData(
     run().catch((err: unknown) => {
       timer.clear();
       if (!isCurrent() || (isAbort(err) && !timer.timedOut())) return;
-      // The connection dropped after the overview was shown: keep it. Unlike a server_error, the
-      // agent didn't say the overview failed.
-      if (hasOverview()) {
+      // The connection dropped after products were shown: keep the overview. Unlike a server_error,
+      // the agent didn't say it failed. Text alone may be the start of an answer whose products never
+      // came ("Here are a few picks:"), so it fails like any other cut-off request.
+      if (sections.length > 0) {
         update({ status: 'done' });
         return;
       }

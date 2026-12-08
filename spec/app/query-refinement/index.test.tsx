@@ -1,5 +1,7 @@
 /* eslint-disable testing-library/no-node-access, testing-library/no-container --
    the DOM classes are public API (customers style against them), so tests find elements by class */
+import { useState } from 'react';
+
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -79,7 +81,7 @@ describe('CioQueryRefinement', () => {
     expect(filters.map((f) => f.textContent)).toEqual([
       'men',
       'white New',
-      '0-1000 New',
+      '$0–$1,000 New',
     ]);
     expect(
       filters.map((f) =>
@@ -213,7 +215,49 @@ describe('CioQueryRefinement', () => {
     await waitFor(() => expect(onError).toHaveBeenCalled());
     expect(container.querySelector('.cio-query-refinement-answer')).toBeNull();
     expect(status(container)).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
+
+    // An empty box sends nothing, so there is still no refinement of the shopper's to fail.
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Refine' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(mockedStream).toHaveBeenCalledTimes(1);
+  });
+
+  it("should still report the shopper's failed refinement when the site re-renders with an equal listing written inline", async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('All sneakers.'), qrEnd)
+    );
+    // A site whose onError sets state, and which writes its pageContext inline: each render passes
+    // a new object for the same listing.
+    function Site() {
+      const [, setFailures] = useState(0);
+      return (
+        <CioQueryRefinement
+          cioJsClient={client}
+          pageContext={{ ...sneakers }}
+          callbacks={{
+            onListingChange: vi.fn(),
+            onError: () => setFailures((n) => n + 1),
+          }}
+        />
+      );
+    }
+    render(<Site />);
+    await screen.findByText('All sneakers.');
+    mockedStream.mockReturnValue(
+      // eslint-disable-next-line require-yield
+      (async function* () {
+        await Promise.resolve();
+        throw new AgentInsightsRequestError(500, 'down');
+      })()
+    );
+
+    await user.type(screen.getByRole('textbox'), 'white ones{Enter}');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
   it("should label the shopper's refinement while it runs", async () => {

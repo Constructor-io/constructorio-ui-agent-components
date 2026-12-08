@@ -12,7 +12,8 @@
   gap: var(--cio-spacing-lg);
 }
 
-.cio-agent-recommendations[aria-busy='true'] {
+/* A new option's products are on their way: the ones on screen dim. */
+.cio-agent-recommendations[aria-busy='true']:not([data-first-load]) {
   opacity: 0.6;
 }
 

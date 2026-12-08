@@ -2,7 +2,7 @@ import type { Product } from '@constructor-io/constructorio-ui-components';
 import { ProductCard as CioProductCard } from '@constructor-io/constructorio-ui-components';
 
 import type { IProduct } from '@src/types';
-import defaultFormatPrice from '@src/utils/formatPrice';
+import { priceOf } from '@src/utils/formatPrice';
 
 import './ProductCard.css';
 
@@ -36,8 +36,8 @@ export function toLibraryProduct(product: IProduct): Product {
 }
 
 /**
- * Every component's product card: a frame holding the product's link (image, name, price) and, when
- * the site handles it, an add-to-cart button beside the link rather than inside it.
+ * Agent Recommendations' image-on-top product card: the product's link (image, name, price) and,
+ * when the site handles it, an add-to-cart button under the link rather than inside it.
  */
 export default function ProductCard({
   product,
@@ -49,9 +49,7 @@ export default function ProductCard({
   addToCart,
 }: IProductCardProps) {
   const resolvedHref = href ?? product.url;
-  const price = formatPrice
-    ? formatPrice(product)
-    : defaultFormatPrice(product.price);
+  const price = priceOf(product, formatPrice);
 
   return (
     <div className="cio-agent-product">

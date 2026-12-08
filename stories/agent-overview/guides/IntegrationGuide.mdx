@@ -82,7 +82,7 @@ One of these happened:
 
 - **No overview.** The agent had neither text nor products for the search. The component calls `callbacks.onNoOverview`. An answer with text and no products is still shown, as text alone.
 - **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
-- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
+- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. A connection that drops or times out after products arrive keeps the overview; one that drops after text alone fails, since the text may lead into products that never came. The component calls `callbacks.onError`.
 
 If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see [Requests fail with a 400](#requests-fail-with-a-400).
 

@@ -2,18 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { Translations } from '@src/types';
 import { translateLabel } from '@src/utils/translate';
+import uniqueId from '@src/utils/uniqueId';
 
 /** useLayoutEffect in the browser; on the server, where it warns, useEffect (which doesn't run). */
 const useIsomorphicLayoutEffect =
   typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-let lastAnswerId = 0;
-
-/** A page-unique id; React 16 has no useId. */
-function nextAnswerId(): string {
-  lastAnswerId += 1;
-  return `cio-agent-overview-answer-${lastAnswerId}`;
-}
 
 /** Whether an element's content is taller than its box. */
 function overflows(element: HTMLElement): boolean {
@@ -21,23 +14,32 @@ function overflows(element: HTMLElement): boolean {
 }
 
 /**
- * Whether the collapsed answer has more than it shows, checked after every render and whenever its
- * width changes, so "Show more" appears only when there is more.
+ * Whether the collapsed answer has more than it shows, checked after every render and whenever it or
+ * a paragraph changes size (a new width, a web font arriving), so "Show more" appears only when there
+ * is more. Expanded, the answer shows everything, so the last collapsed reading stands: the button
+ * then stays in place for the shopper to collapse it again.
  */
-function useOverflow(ref: React.RefObject<HTMLDivElement | null>): boolean {
+function useOverflow(
+  ref: React.RefObject<HTMLDivElement | null>,
+  expanded: boolean,
+  paragraphCount: number
+): boolean {
   const [overflowing, setOverflowing] = useState(false);
   useIsomorphicLayoutEffect(() => {
-    if (ref.current) setOverflowing(overflows(ref.current));
+    if (ref.current && !expanded) setOverflowing(overflows(ref.current));
   });
   useEffect(() => {
     const element = ref.current;
-    if (!element || typeof ResizeObserver === 'undefined') return undefined;
+    if (!element || expanded || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
     const observer = new ResizeObserver(() =>
       setOverflowing(overflows(element))
     );
     observer.observe(element);
+    Array.from(element.children).forEach((child) => observer.observe(child));
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, expanded, paragraphCount]);
   return overflowing;
 }
 
@@ -58,9 +60,9 @@ export default function OverviewAnswer({
   textOnly?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [answerId] = useState(nextAnswerId);
+  const [answerId] = useState(() => uniqueId('cio-agent-overview-answer'));
   const answerRef = useRef<HTMLDivElement>(null);
-  const overflowing = useOverflow(answerRef);
+  const overflowing = useOverflow(answerRef, expanded, paragraphs.length);
 
   return (
     <div className="cio-agent-overview-answer-wrap">

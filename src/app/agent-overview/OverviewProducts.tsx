@@ -1,5 +1,8 @@
+import { useState } from 'react';
+
 import type { IProduct } from '@src/types';
-import defaultFormatPrice from '@src/utils/formatPrice';
+import { priceOf } from '@src/utils/formatPrice';
+import uniqueId from '@src/utils/uniqueId';
 
 import PlusSVG from '../shared/components/icons/PlusSVG';
 
@@ -30,13 +33,17 @@ export default function OverviewProducts({
   onProductClick,
   addToCart,
 }: IOverviewProductsProps) {
+  // Each round button reads its product's name as its description, since every button's name is the
+  // same "Add to cart".
+  const [nameIdPrefix] = useState(() =>
+    uniqueId('cio-agent-overview-product-name')
+  );
   return (
     <ul className="cio-agent-overview-products" aria-label={label}>
       {products.map((product, index) => {
         const href = getProductUrl?.(product) ?? product.url;
-        const price = formatPrice
-          ? formatPrice(product)
-          : defaultFormatPrice(product.price);
+        const price = priceOf(product, formatPrice);
+        const nameId = `${nameIdPrefix}-${index}`;
         return (
           // Two products can share a URL, so the position keeps keys unique.
           <li
@@ -63,7 +70,7 @@ export default function OverviewProducts({
                     {product.label}
                   </span>
                 )}
-                <span className="cio-agent-overview-product-name">
+                <span id={nameId} className="cio-agent-overview-product-name">
                   {product.itemName}
                 </span>
                 <span className="cio-agent-product-price">{price}</span>
@@ -74,6 +81,7 @@ export default function OverviewProducts({
                 type="button"
                 className="cio-agent-add-to-cart"
                 aria-label={addToCart.text}
+                aria-describedby={nameId}
                 title={addToCart.text}
                 onClick={(e) => addToCart.onClick(e, product)}
               >

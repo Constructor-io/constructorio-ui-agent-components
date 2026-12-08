@@ -16,6 +16,15 @@ describe('defaultFilterLabel', () => {
     );
   });
 
+  it('should show a price range sent as one value in dollars', () => {
+    expect(defaultFilterLabel({ name: 'price', value: ['0-1000'] })).toBe(
+      '$0–$1,000'
+    );
+    expect(defaultFilterLabel({ name: 'size', value: ['40-44'] })).toBe(
+      '40-44'
+    );
+  });
+
   it('should show any other range as it came', () => {
     expect(defaultFilterLabel({ name: 'size', range: [40, 44] })).toBe('40–44');
     expect(defaultFilterLabel({ name: 'price', range: ['low', 'high'] })).toBe(

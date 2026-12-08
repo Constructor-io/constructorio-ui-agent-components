@@ -13,13 +13,17 @@ describe('buildThemeStyles', () => {
         radiusSm: '0',
         radiusMd: '2px',
         radiusLg: '16px',
+        chipRadius: '0',
         accentColor: '#c00',
+        imageBackground: '#ecebe8',
       })
     ).toEqual({
       '--cio-radius-sm': '0',
       '--cio-radius-md': '2px',
       '--cio-radius-lg': '16px',
+      '--cio-radius-chip': '0',
       '--cio-color-accent': '#c00',
+      '--cio-color-image-background': '#ecebe8',
     });
   });
 

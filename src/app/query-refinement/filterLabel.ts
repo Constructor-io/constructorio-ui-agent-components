@@ -9,10 +9,27 @@ function rangeBound(filter: IFilterExpression, bound: number | string): string {
     : String(bound);
 }
 
-/** An active filter's default label: its values joined with commas, or `min–max` for a range. */
+/** A range sent as one value, such as a price facet's `0-1000`. */
+const RANGE_VALUE = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/;
+
+function rangeLabel(
+  filter: IFilterExpression,
+  min: number | string,
+  max: number | string
+): string {
+  return `${rangeBound(filter, min)}–${rangeBound(filter, max)}`;
+}
+
+/**
+ * An active filter's default label: its values joined with commas, or `min–max` for a range, given
+ * as a range or as a price facet's single `min-max` value.
+ */
 export default function defaultFilterLabel(filter: IFilterExpression): string {
-  if (filter.range) {
-    return `${rangeBound(filter, filter.range[0])}–${rangeBound(filter, filter.range[1])}`;
+  if (filter.range) return rangeLabel(filter, filter.range[0], filter.range[1]);
+  const values = filter.value ?? [];
+  const range = values.length === 1 ? RANGE_VALUE.exec(values[0]) : null;
+  if (range && /price/i.test(filter.name)) {
+    return rangeLabel(filter, range[1], range[2]);
   }
-  return (filter.value ?? []).join(', ');
+  return values.join(', ');
 }

@@ -6,6 +6,13 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
+  /* The compact card's box, shared with its loading placeholder so the two stay the same size. */
+  --cio-agent-overview-card-width: 240px;
+  --cio-agent-overview-card-height: 112px;
+  --cio-agent-overview-image-width: 92px;
+  --cio-agent-overview-card-padding: 10px 12px;
+  --cio-agent-overview-button-size: 28px;
+  --cio-agent-overview-button-inset: 10px;
 }
 
 /* The overview's section and its single-category row heading. The section's frame is the shared
@@ -29,12 +36,14 @@
 }
 
 .cio-agent-overview-answer:not([data-expanded]) {
+  max-height: calc(2em * var(--cio-line-height));
   max-height: 2lh;
   overflow: hidden;
 }
 
 /* A text-only answer is the whole overview, so it shows more before "Show more". */
 .cio-agent-overview-answer[data-text-only]:not([data-expanded]) {
+  max-height: calc(4em * var(--cio-line-height));
   max-height: 4lh;
 }
 
@@ -44,6 +53,13 @@
 
 .cio-agent-overview-message + .cio-agent-overview-message {
   margin-top: var(--cio-spacing-md);
+}
+
+/* Collapsed, the paragraphs sit line on line, so the clamp and "Show more" fall on a line's edge. */
+.cio-agent-overview-answer:not([data-expanded])
+  .cio-agent-overview-message
+  + .cio-agent-overview-message {
+  margin-top: 0;
 }
 
 .cio-agent-overview-answer-wrap {
@@ -57,7 +73,7 @@
    fades out under it. */
 .cio-agent-overview-more {
   align-self: flex-start;
-  height: calc(var(--cio-font-size-sm) * 1.5);
+  height: calc(1em * var(--cio-line-height));
   padding: 0;
   border: 0;
   background: none;
@@ -65,7 +81,7 @@
   font-size: var(--cio-font-size-sm);
   font-weight: var(--cio-font-weight-medium);
   color: var(--cio-color-primary);
-  line-height: 1.5;
+  line-height: var(--cio-line-height);
   cursor: pointer;
 }
 
@@ -109,16 +125,17 @@
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+  /* Thin but shown: without it, a mouse has no way to reach the cards that don't fit. */
+  scrollbar-width: thin;
 }
 
 .cio-agent-overview-product {
   position: relative;
   box-sizing: border-box;
   display: flex;
-  flex: 1 0 240px;
+  flex: 1 0 var(--cio-agent-overview-card-width);
   min-width: 0;
-  min-height: 112px;
+  min-height: var(--cio-agent-overview-card-height);
   overflow: hidden;
   border-radius: var(--cio-radius-lg);
   background: var(--cio-color-background);
@@ -140,13 +157,14 @@
   outline-offset: -2px;
 }
 
-/* The photo fills the card's left side, edge to edge, on the card's own colour, so a packshot on
-   white reads as part of the card. */
+/* The photo fills the card's left side, edge to edge, on the card's own colour unless the theme's
+   imageBackground says otherwise, so a packshot on white reads as part of the card. A dark store
+   sets imageBackground, since the photo is multiplied onto it. */
 .cio-agent-overview-product-image {
   position: relative;
   flex-shrink: 0;
-  width: 92px;
-  background: var(--cio-color-background);
+  width: var(--cio-agent-overview-image-width);
+  background: var(--cio-color-image-background, var(--cio-color-background));
 }
 
 /* Out of the flow, so a tall photo fills the card instead of setting its height. */
@@ -166,18 +184,8 @@
   flex-direction: column;
   gap: var(--cio-spacing-xs);
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--cio-agent-overview-card-padding);
   font-family: var(--cio-font-family);
-}
-
-.cio-agent-overview-product .cio-agent-product-label {
-  overflow: hidden;
-  font-size: var(--cio-font-size-xs);
-  font-weight: var(--cio-font-weight-medium);
-  color: var(--cio-color-accent);
-  line-height: var(--cio-line-height);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .cio-agent-overview-product-name {
@@ -197,29 +205,25 @@
 /* At the card's foot, as tall as the add-to-cart button beside it, with room for that button. */
 .cio-agent-overview-product .cio-agent-product-price {
   margin: auto 0 0;
-  padding-right: 36px;
+  padding-right: calc(
+    var(--cio-agent-overview-button-size) + var(--cio-spacing-md)
+  );
   font-size: var(--cio-font-size-sm);
   font-weight: var(--cio-font-weight-medium);
   color: var(--cio-color-primary);
-  line-height: 28px;
+  line-height: var(--cio-agent-overview-button-size);
 }
 
 .cio-agent-overview-product .cio-agent-add-to-cart {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: var(--cio-agent-overview-button-inset);
+  bottom: var(--cio-agent-overview-button-inset);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--cio-agent-overview-button-size);
+  height: var(--cio-agent-overview-button-size);
   min-height: 0;
   padding: 0;
   border-radius: 999px;
-}
-
-/* The loading placeholder sits inside the card, which already pads and frames it. */
-.cio-agent-overview-card .cio-agent-skeleton-section {
-  padding: 0;
-  border-bottom: 0;
 }

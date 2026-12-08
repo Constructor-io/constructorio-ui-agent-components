@@ -7,7 +7,7 @@ import translate, { translateLabel } from '@src/utils/translate';
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
 import ProductCard from '../shared/components/ProductCard/ProductCard';
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
-import Skeleton from '../shared/components/Skeleton/Skeleton';
+import { SkeletonRecommendations } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
 import useAgentRecommendations from './useAgentRecommendations';
@@ -114,51 +114,59 @@ export default function CioAgentRecommendations(
         className="cio-agent-recommendations-status"
         translations={translations}
       />
-      {isFirstLoad ? (
-        <Skeleton rows={1} cards={4} translations={translations} />
-      ) : (
-        <section className="cio-agent-recommendations" aria-busy={isLoading}>
-          <AgentLabel
-            text={translate('CioAgentRecommendations.badge', translations)}
-            className="cio-agent-recommendations-badge"
-          />
-          <h2 className="cio-agent-recommendations-title">{title}</h2>
-          {chips.length > 0 && (
-            <div
-              className="cio-agent-recommendations-refinement"
-              role="group"
-              aria-label={translateLabel(
-                'CioAgentRecommendations.refinement.label',
-                translations
-              )}
-            >
-              {chips.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className="cio-agent-chip cio-agent-recommendations-option"
-                  aria-pressed={option === refinement.active}
-                  // Not `disabled`: that would drop keyboard focus from the chip just pressed.
-                  aria-disabled={isLoading || undefined}
-                  onClick={() => {
-                    if (!isLoading && option !== refinement.active) {
-                      refinement.refine(option);
-                    }
-                  }}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
-          )}
-          <ProductCarousel
-            products={products}
-            label={title}
-            translations={translations}
-            productCardOverride={cardRenderer(props, trackClick)}
-          />
-        </section>
-      )}
+      <section
+        className="cio-agent-recommendations"
+        aria-busy={isLoading}
+        data-first-load={isFirstLoad || undefined}
+      >
+        <AgentLabel
+          text={translate('CioAgentRecommendations.badge', translations)}
+          className="cio-agent-recommendations-badge"
+        />
+        {/* Laid out like the pod under its label, so the page moves as little as possible when the
+            products arrive. */}
+        {isFirstLoad ? (
+          <SkeletonRecommendations cards={4} />
+        ) : (
+          <>
+            <h2 className="cio-agent-recommendations-title">{title}</h2>
+            {chips.length > 0 && (
+              <div
+                className="cio-agent-recommendations-refinement"
+                role="group"
+                aria-label={translateLabel(
+                  'CioAgentRecommendations.refinement.label',
+                  translations
+                )}
+              >
+                {chips.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className="cio-agent-chip cio-agent-recommendations-option"
+                    aria-pressed={option === refinement.active}
+                    // Not `disabled`: that would drop keyboard focus from the chip just pressed.
+                    aria-disabled={isLoading || undefined}
+                    onClick={() => {
+                      if (!isLoading && option !== refinement.active) {
+                        refinement.refine(option);
+                      }
+                    }}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+            <ProductCarousel
+              products={products}
+              label={title}
+              translations={translations}
+              productCardOverride={cardRenderer(props, trackClick)}
+            />
+          </>
+        )}
+      </section>
     </div>
   );
 }

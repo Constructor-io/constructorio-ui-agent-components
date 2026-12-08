@@ -24,7 +24,7 @@ The pod is scoped to `.cio-agent-recommendations-root`, and every element has a 
         .cio-agent-add-to-cart                  the add-to-cart button, under the link
 ```
 
-Until the first products arrive, the root holds a `.cio-agent-skeleton-section`. The pod fills its container's width.
+Until the first products arrive, the pod holds its label and a `.cio-agent-skeleton-recommendations`, laid out like the title and the row of cards. The pod fills its container's width.
 
 ## Theming
 
@@ -42,28 +42,29 @@ Until the first products arrive, the root holds a `.cio-agent-skeleton-section`.
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
 | \`fontSizeXs\` | \`--cio-font-size-xs\` | The label and category labels |
-| \`fontSizeSm\` | \`--cio-font-size-sm\` | Options, product names, prices, the add-to-cart button and the loading line |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | Options, product names, prices and the add-to-cart button |
 | \`fontSizeBase\` | \`--cio-font-size-base\` | Text without a size of its own |
 | \`fontSizeLg\` | \`--cio-font-size-lg\` | The title |
-| \`lineHeight\` | \`--cio-line-height\` | The label, options, the add-to-cart button and the loading line |
-| \`fontWeightNormal\` | \`--cio-font-weight-normal\` | Product names and the loading line |
+| \`lineHeight\` | \`--cio-line-height\` | The label, options and the add-to-cart button |
+| \`fontWeightNormal\` | \`--cio-font-weight-normal\` | Product names |
 | \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, title, options and the add-to-cart button |
 | \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | Prices |
 | \`primaryColor\` | \`--cio-color-primary\` | Text, prices, a hovered option's or button's border, the focus rings and the add-to-cart button's text |
 | \`accentColor\` | \`--cio-color-accent\` | The label's sparkle, category labels, and the selected option's fill and border |
-| \`subtleColor\` | \`--cio-color-subtle\` | The loading line |
 | \`productNameColor\` | \`--cio-color-product-name\` | Product names |
 | \`borderColor\` | \`--cio-color-border\` | The options' and add-to-cart button's border, and the loading placeholders |
 | \`background\` | \`--cio-color-background\` | The pod, options and the add-to-cart button, and a selected option's text |
-| \`backgroundMuted\` | \`--cio-color-background-muted\` | Behind product images, and the loading shimmer |
+| \`backgroundMuted\` | \`--cio-color-background-muted\` | Behind product images unless \`imageBackground\` is set, and the loading shimmer |
+| \`imageBackground\` | \`--cio-color-image-background\` | Behind product images, which are multiplied onto it. A store with a dark \`background\` sets a light one |
 | \`radiusSm\` | \`--cio-radius-sm\` | Loading placeholders |
-| \`radiusMd\` | \`--cio-radius-md\` | The add-to-cart button. Options are pills |
+| \`radiusMd\` | \`--cio-radius-md\` | The add-to-cart button |
+| \`chipRadius\` | \`--cio-radius-chip\` | Options. Pills by default; \`0\` for square corners |
 | \`radiusLg\` | \`--cio-radius-lg\` | Product images |
-| \`spacingXs\` … \`spacingXl\` | \`--cio-spacing-xs\` … \`--cio-spacing-xl\` | Xs, Sm, Md, Lg, Xl |
+| \`spacingXs\` … \`spacingLg\` | \`--cio-spacing-xs\` … \`--cio-spacing-lg\` | Xs, Sm, Md, Lg |
 `}
 </Markdown>
 
-Agent Recommendations doesn't use the other properties: `fontWeightBold`, `secondaryColor`, `mutedColor`, `hoverAccentColor`, `spacing2xl` and the `arrow…` properties.
+Agent Recommendations doesn't use the other properties: `fontWeightBold`, `secondaryColor`, `mutedColor`, `subtleColor`, `spacingXl`, `spacing2xl` and the `arrow…` properties.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
@@ -87,10 +88,9 @@ Agent Recommendations doesn't use the other properties: `fontWeightBold`, `secon
 | \`CioAgentRecommendations.addToCart\` | Add to cart |
 | \`CioAgentRecommendations.status.loading\` | Loading recommendations |
 | \`CioAgentRecommendations.status.done\` | Recommendations loaded |
-| \`CioAgent.skeleton.thinking\` | Finding products for you |
 | \`CioAgent.carousel.previous\` | Previous products |
 | \`CioAgent.carousel.next\` | Next products |
 `}
 </Markdown>
 
-The `CioAgent.` keys are the strings of the shared carousel and loading skeleton. `fallbackTitle` is shown when the agent returns no title, or a degraded response. An empty `badge` hides the label. `refinement.label`, the two `status` keys and the two carousel keys are read only by screen readers, and `addToCart` names a button, so an empty string falls back to the default. Content from the API, such as titles, options and product names, isn't translated.
+The `CioAgent.` keys are the strings of the shared carousel. `fallbackTitle` is shown when the agent returns no title, or a degraded response. An empty `badge` hides the label. `refinement.label`, the two `status` keys and the two carousel keys are read only by screen readers, and `addToCart` names a button, so an empty string falls back to the default. Content from the API, such as titles, options and product names, isn't translated.

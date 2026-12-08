@@ -131,11 +131,18 @@ describe('CioAgentRecommendations', () => {
     resetTracking();
   });
 
-  it('should show a skeleton, then the title, products and options', async () => {
+  it('should show its label over a placeholder, then the title, products and options', async () => {
     mockedFetch.mockResolvedValue(pod);
-    render(<CioAgentRecommendations {...props} />);
+    const { container } = render(<CioAgentRecommendations {...props} />);
 
-    expect(screen.getByText('Finding products for you')).toBeInTheDocument();
+    // Loading keeps the pod's one AI label, over a placeholder of the title and cards.
+    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
+    expect(container.querySelectorAll('.cio-agent-label')).toHaveLength(1);
+    expect(screen.getByText('AI picks')).toBeInTheDocument();
+    expect(
+      container.querySelector('.cio-agent-skeleton-recommendations')
+    ).toBeInTheDocument();
+    /* eslint-enable testing-library/no-container, testing-library/no-node-access */
 
     expect(
       await screen.findByRole('heading', { name: 'Everyday Carry' })

@@ -287,6 +287,26 @@ describe('useAgentOverview', () => {
       expect(onError).not.toHaveBeenCalled();
     });
 
+    it('should fail when it times out after text alone', async () => {
+      vi.useFakeTimers();
+      mockedStream.mockImplementation(
+        stalled(start, message('Here are a few picks:'))
+      );
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useAgentOverview(build({ callbacks: { onError } }))
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+
+      expect(result.current.status).toBe('error');
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 0, code: 'timeout' })
+      );
+    });
+
     it('should not time out while keep-alive comments arrive', async () => {
       vi.useFakeTimers();
       let activity: (() => void) | undefined;
@@ -388,7 +408,7 @@ describe('useAgentOverview', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('should keep a text-only answer on screen when the connection drops mid-stream', async () => {
+  it('should fail when the connection drops after text alone, as its products may never come', async () => {
     const onError = vi.fn();
     const controlled = controlledStream();
     mockedStream.mockReturnValue(controlled.stream);
@@ -398,13 +418,12 @@ describe('useAgentOverview', () => {
 
     act(() => {
       controlled.push(start);
-      controlled.push(message('Look for a gentle cleanser.'));
+      controlled.push(message('Here are a few picks:'));
       controlled.fail(new TypeError('network error'));
     });
 
-    await waitFor(() => expect(result.current.status).toBe('done'));
-    expect(result.current.message).toBe('Look for a gentle cleanser.');
-    expect(onError).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it('should be error on a server_error with no products', async () => {

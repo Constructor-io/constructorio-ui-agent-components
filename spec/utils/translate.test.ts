@@ -28,9 +28,7 @@ describe('translateLabel', () => {
 
 describe('translate', () => {
   it('returns default translation for known keys', () => {
-    expect(translate('CioAgent.skeleton.thinking')).toBe(
-      'Finding products for you'
-    );
+    expect(translate('CioAgentOverview.showMore')).toBe('Show more');
     expect(translate('CioAgent.carousel.label')).toBe('Products');
   });
 
@@ -45,22 +43,23 @@ describe('translate', () => {
       'CioAgentOverview.error.message',
       'CioAgentOverview.section.aiBadge',
       'CioAgentOverview.section.viewMore',
+      'CioAgent.skeleton.thinking',
     ].forEach((key) => expect(translate(key)).toBe(key));
   });
 
   it('returns custom translation when override is provided', () => {
     const translations = {
-      'CioAgent.skeleton.thinking': 'Working on it',
+      'CioAgentOverview.showMore': 'Working on it',
     } as const;
 
-    expect(translate('CioAgent.skeleton.thinking', translations)).toBe(
+    expect(translate('CioAgentOverview.showMore', translations)).toBe(
       'Working on it'
     );
   });
 
   it('falls back to default when override does not include the key', () => {
     const translations = {
-      'CioAgent.skeleton.thinking': 'Working on it',
+      'CioAgentOverview.showMore': 'Working on it',
     } as const;
 
     expect(translate('CioAgent.carousel.label', translations)).toBe('Products');
@@ -71,17 +70,15 @@ describe('translate', () => {
   });
 
   it('returns default when translations argument is undefined', () => {
-    expect(translate('CioAgent.skeleton.thinking', undefined)).toBe(
-      'Finding products for you'
-    );
+    expect(translate('CioAgentOverview.showMore', undefined)).toBe('Show more');
   });
 
   it('prefers custom translation over default', () => {
     const translations = {
-      'CioAgent.skeleton.thinking': 'Loading',
+      'CioAgentOverview.showMore': 'Loading',
     } as const;
 
-    expect(translate('CioAgent.skeleton.thinking', translations)).toBe(
+    expect(translate('CioAgentOverview.showMore', translations)).toBe(
       'Loading'
     );
   });

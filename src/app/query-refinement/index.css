@@ -83,8 +83,12 @@
 }
 
 .cio-query-refinement-skeleton {
+  font-size: var(--cio-font-size-sm);
+  line-height: var(--cio-line-height);
+}
+
+.cio-query-refinement-skeleton > .cio-agent-skeleton-bone {
   width: 60%;
-  height: 1em;
 }
 
 .cio-query-refinement-filters {

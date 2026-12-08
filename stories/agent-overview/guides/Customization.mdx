@@ -15,11 +15,11 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
 .cio-agent-overview-root
   .cio-agent-overview-section.cio-agent-overview-card   the AI Overview card, also .cio-agent-surface
     .cio-agent-overview-badge                           "AI Overview", also .cio-agent-label
-    .cio-agent-overview-title                           a single-category overview's heading
     .cio-agent-overview-answer-wrap                     the answer and its "Show more"
       .cio-agent-overview-answer                        the answer, two lines until expanded; four, with data-text-only, when it has no products
         .cio-agent-overview-message                     one per paragraph
       .cio-agent-overview-more                          "Show more" over the end of the second line, or "Show less" below, when the answer runs past two lines
+    .cio-agent-overview-title                           a single-category overview's heading, over its products
     .cio-agent-overview-products                        the products, one row that scrolls sideways when they don't fit
       .cio-agent-overview-product                       each compact card, its photo down the left side
         .cio-agent-overview-product-link                the product's link
@@ -31,7 +31,7 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
         .cio-agent-add-to-cart                          the round add-to-cart button beside the price, outside the link
 ```
 
-Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-section`, laid out like the answer (two lines of text, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-products`. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
+Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-products`. A single-category overview's heading arrives with its products, under the answer, so the text on screen stays put. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
 A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labeled with its category:
 
@@ -63,7 +63,8 @@ The overview fills its container's width:
 | \`accentColor\` | \`--cio-color-accent\` | The label's sparkle and category labels |
 | \`productNameColor\` | \`--cio-color-product-name\` | Product names |
 | \`borderColor\` | \`--cio-color-border\` | The add-to-cart button's border, and the loading placeholders |
-| \`background\` | \`--cio-color-background\` | Product cards, behind product photos, and the add-to-cart button |
+| \`background\` | \`--cio-color-background\` | Product cards, behind product photos unless \`imageBackground\` is set, and the add-to-cart button |
+| \`imageBackground\` | \`--cio-color-image-background\` | Behind product photos, which are multiplied onto it. A store with a dark \`background\` sets a light one |
 | \`backgroundMuted\` | \`--cio-color-background-muted\` | The overview's card, behind "Show more", and the loading shimmer |
 | \`radiusSm\` | \`--cio-radius-sm\` | Loading placeholders |
 | \`radiusLg\` | \`--cio-radius-lg\` | The overview's card and product cards |
@@ -71,7 +72,7 @@ The overview fills its container's width:
 `}
 </Markdown>
 
-`CioAgentTheme` also has `fontSizeLg`, `fontWeightNormal`, `fontWeightSemibold`, `fontWeightBold`, `radiusMd`, `secondaryColor`, `mutedColor`, `subtleColor`, `hoverAccentColor` and the `arrow…` properties. Agent Overview doesn't use them.
+`CioAgentTheme` also has `fontSizeLg`, `fontWeightNormal`, `fontWeightSemibold`, `fontWeightBold`, `radiusMd`, `chipRadius`, `secondaryColor`, `mutedColor`, `subtleColor` and the `arrow…` properties. Agent Overview doesn't use them.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
@@ -97,4 +98,4 @@ The overview fills its container's width:
 `}
 </Markdown>
 
-`CioAgent.carousel.label` names the row of products for screen readers. An empty string hides the label. The others are read only by screen readers, or name a button (`addToCart`, `showMore`, `showLess`), so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.
+An empty `CioAgentOverview.badge` hides the label. The others are read only by screen readers (`status.loading`, `status.done`, and `CioAgent.carousel.label`, which names the row of products), or name a button (`addToCart`, `showMore`, `showLess`), so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.

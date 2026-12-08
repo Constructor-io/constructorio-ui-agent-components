@@ -1,58 +1,40 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 
-import Skeleton, {
+import {
   SkeletonAnswer,
   SkeletonOverviewProducts,
+  SkeletonRecommendations,
 } from '@src/app/shared/components/Skeleton/Skeleton';
 
+/* eslint-disable testing-library/no-container, testing-library/no-node-access */
 describe('Skeleton', () => {
-  it('renders default 3 rows with 5 cards each', () => {
+  it("lays Agent Recommendations' pod out as the title's line and a row of cards, with no label of its own", () => {
     const { container } = render(
       <div>
-        <Skeleton />
+        <SkeletonRecommendations cards={4} />
       </div>
     );
-    expect(screen.getAllByText('Finding products for you').length).toBe(3);
-    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const products = container.querySelectorAll('.cio-agent-skeleton-product');
-    expect(products.length).toBe(15);
-  });
-
-  it('renders custom number of rows', () => {
-    render(<Skeleton rows={1} />);
-    expect(screen.getAllByText('Finding products for you').length).toBe(1);
-  });
-
-  it('renders custom number of cards per row', () => {
-    const { container } = render(
-      <div>
-        <Skeleton rows={1} cards={4} />
-      </div>
+    const placeholder = container.querySelector(
+      '.cio-agent-skeleton-recommendations'
     );
-    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const products = container.querySelectorAll('.cio-agent-skeleton-product');
-    expect(products.length).toBe(4);
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      container.querySelectorAll('.cio-agent-skeleton-recommendations-title')
+        .length
+    ).toBe(1);
+    expect(
+      container.querySelectorAll('.cio-agent-skeleton-product').length
+    ).toBe(4);
+    expect(container.querySelector('.cio-agent-label')).toBeNull();
+    expect(container.querySelector('svg')).toBeNull();
   });
 
-  it('hides title skeleton when showTitle is false', () => {
-    const { container } = render(
-      <div>
-        <Skeleton rows={1} showTitle={false} />
-      </div>
-    );
-    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const title = container.querySelector('.cio-agent-skeleton-title');
-    expect(title).toBeNull();
-  });
-
-  it("lays AI Overview's answer out as two lines, Show more's place and compact cards, with no label of its own", () => {
+  it("lays AI Overview's answer out as two lines and compact cards, with no label of its own", () => {
     const { container } = render(
       <div>
         <SkeletonAnswer cards={4} addToCart />
       </div>
     );
-    expect(screen.queryByText('Finding products for you')).toBeNull();
-    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
     expect(
       container.querySelectorAll('.cio-agent-skeleton-answer-line').length
     ).toBe(2);
@@ -65,9 +47,9 @@ describe('Skeleton', () => {
       tiles[0].querySelector('.cio-agent-skeleton-tile-button')
     ).toBeTruthy();
     expect(
-      container.querySelector('.cio-agent-skeleton-section')
+      container.querySelector('.cio-agent-skeleton-answer')
     ).toHaveAttribute('aria-hidden', 'true');
-    /* eslint-enable testing-library/no-container, testing-library/no-node-access */
+    expect(container.querySelector('.cio-agent-label')).toBeNull();
   });
 
   it('leaves the button out of compact card placeholders when the cards have none', () => {
@@ -76,22 +58,10 @@ describe('Skeleton', () => {
         <SkeletonOverviewProducts cards={1} />
       </div>
     );
-    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
     expect(container.querySelector('.cio-agent-skeleton-tile')).toBeTruthy();
     expect(
       container.querySelector('.cio-agent-skeleton-tile-button')
     ).toBeNull();
-    /* eslint-enable testing-library/no-container, testing-library/no-node-access */
-  });
-
-  it('shows title skeleton by default', () => {
-    const { container } = render(
-      <div>
-        <Skeleton rows={1} />
-      </div>
-    );
-    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const title = container.querySelector('.cio-agent-skeleton-title');
-    expect(title).toBeTruthy();
   });
 });
+/* eslint-enable testing-library/no-container, testing-library/no-node-access */

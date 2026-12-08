@@ -22,13 +22,14 @@ const themePropToCssVar: Record<keyof CioAgentTheme, string> = {
   borderColor: '--cio-color-border',
   background: '--cio-color-background',
   backgroundMuted: '--cio-color-background-muted',
-  hoverAccentColor: '--cio-color-hover-accent',
+  imageBackground: '--cio-color-image-background',
   accentColor: '--cio-color-accent',
 
   /* Corner radius */
   radiusSm: '--cio-radius-sm',
   radiusMd: '--cio-radius-md',
   radiusLg: '--cio-radius-lg',
+  chipRadius: '--cio-radius-chip',
 
   /* Carousel arrows */
   arrowSize: '--cio-arrow-size',

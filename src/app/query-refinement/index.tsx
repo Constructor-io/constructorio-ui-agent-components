@@ -11,10 +11,11 @@ import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
+import { SkeletonLine } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
 import defaultFilterLabel from './filterLabel';
-import { filterKey, toFilterList } from './queryRefinementClient';
+import { filterKey, listingKey, toFilterList } from './queryRefinementClient';
 import useQueryRefinement from './useQueryRefinement';
 
 import '../../styles.css';
@@ -63,9 +64,12 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
   // Whether the turn in flight is the shopper's: a typed refinement or a chip. A new listing from the
   // site starts a turn of its own, so it clears this.
   const [shopperAsked, setShopperAsked] = useState(false);
-  const [seenPageContext, setSeenPageContext] = useState(props.pageContext);
-  if (props.pageContext !== seenPageContext) {
-    setSeenPageContext(props.pageContext);
+  // Compared by content, as the data hook does: a site that re-renders with an equal listing written
+  // inline starts no turn.
+  const pageKey = listingKey(props.pageContext);
+  const [seenPageKey, setSeenPageKey] = useState(pageKey);
+  if (pageKey !== seenPageKey) {
+    setSeenPageKey(pageKey);
     setShopperAsked(false);
   }
   // A chip tap removes the chips, the focused one included: focus goes to the refine box instead.
@@ -93,7 +97,8 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    setShopperAsked(true);
+    // An empty box sends nothing, so it starts no turn of the shopper's.
+    if (text.trim()) setShopperAsked(true);
     refine(text);
   };
 
@@ -142,10 +147,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
         >
           <AgentLabel text={badge} className="cio-query-refinement-badge" />
           {paragraphs.length === 0 && status !== 'done' && (
-            <div
-              className="cio-agent-skeleton-bone cio-query-refinement-skeleton"
-              aria-hidden="true"
-            />
+            <SkeletonLine className="cio-query-refinement-skeleton" />
           )}
           {paragraphs.map((part, index) => (
             // Paragraphs only ever append, so the index is a stable key.

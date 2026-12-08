@@ -20,19 +20,12 @@ interface IProductCarouselProps {
   translations?: Translations;
   /** Builds a custom URL for each product card link. */
   getProductUrl?: (product: IProduct) => string;
-  /** Formats each card's price. Defaults to US dollars. */
-  formatPrice?: (product: IProduct) => string;
   /** Called when a product card is clicked, with the card's position in the carousel. */
   onProductClick?: (
     event: React.MouseEvent,
     product: IProduct,
     index: number
   ) => void;
-  /** An add-to-cart button on each card, when the site handles it. */
-  addToCart?: {
-    text: string;
-    onClick: (event: React.MouseEvent, product: IProduct) => void;
-  };
   /** Renders each card in place of the default ProductCard. */
   productCardOverride?: RenderPropsChildren<{
     product: IProduct;
@@ -46,9 +39,7 @@ export default function ProductCarousel({
   label,
   translations,
   getProductUrl,
-  formatPrice,
   onProductClick,
-  addToCart,
   productCardOverride,
 }: IProductCarouselProps) {
   const libraryProducts = products.map(toLibraryProduct);
@@ -89,20 +80,10 @@ export default function ProductCarousel({
                       <ProductCard
                         product={product}
                         href={getProductUrl?.(product)}
-                        formatPrice={formatPrice}
                         onClick={
                           onProductClick
                             ? (e: React.MouseEvent) =>
                                 onProductClick(e, product, index)
-                            : undefined
-                        }
-                        addToCart={
-                          addToCart
-                            ? {
-                                text: addToCart.text,
-                                onClick: (e: React.MouseEvent) =>
-                                  addToCart.onClick(e, product),
-                              }
                             : undefined
                         }
                       />

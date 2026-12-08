@@ -11,7 +11,8 @@
 }
 
 /* A suggested next step the agent offers: Query Refinement's chips and Agent Recommendations'
-   options. A pill, so it doesn't read as a form button like Refine; filled once selected. */
+   options. A pill unless the theme's chipRadius says otherwise, so it doesn't read as a form button
+   like Refine; filled once selected. */
 .cio-agent-chip {
   display: inline-flex;
   flex-shrink: 0;
@@ -20,7 +21,7 @@
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--cio-color-border);
-  border-radius: 999px;
+  border-radius: var(--cio-radius-chip);
   background: var(--cio-color-background);
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-sm);
@@ -50,4 +51,65 @@
 
 .cio-agent-chip[aria-disabled='true'] {
   cursor: default;
+}
+
+/* A category eyebrow above the name, in the accent colour; one line, so the cards in a row stay
+   level. */
+.cio-agent-product-label {
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-xs);
+  font-weight: var(--cio-font-weight-medium);
+  color: var(--cio-color-accent);
+  line-height: var(--cio-line-height);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An outline button, so it doesn't compete with the site's own buy buttons. */
+.cio-agent-add-to-cart {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--cio-color-border);
+  border-radius: var(--cio-radius-md);
+  background: var(--cio-color-background);
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-sm);
+  font-weight: var(--cio-font-weight-medium);
+  color: var(--cio-color-primary);
+  line-height: var(--cio-line-height);
+  cursor: pointer;
+}
+
+.cio-agent-add-to-cart:hover {
+  border-color: var(--cio-color-primary);
+}
+
+.cio-agent-add-to-cart:focus-visible {
+  outline: 2px solid var(--cio-color-primary);
+  outline-offset: 2px;
+}
+
+/* A loading placeholder's block. */
+@keyframes cio-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.cio-agent-skeleton-bone {
+  /* The border colour, a step darker than the muted surfaces the placeholders sit on, with the
+     shimmer passing over it in the lighter muted colour. */
+  background: linear-gradient(
+    90deg,
+    var(--cio-color-border) 25%,
+    var(--cio-color-background-muted) 37%,
+    var(--cio-color-border) 63%
+  );
+  background-size: 800px 100%;
+  animation: cio-shimmer 1.5s infinite linear;
+  border-radius: var(--cio-radius-sm);
 }

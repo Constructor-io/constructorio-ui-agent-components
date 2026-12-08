@@ -74,18 +74,28 @@ export interface CioAgentTheme {
   background?: React.CSSProperties['backgroundColor'];
   /** Muted background color for sections. Maps to `--cio-color-background-muted`. */
   backgroundMuted?: React.CSSProperties['backgroundColor'];
-  /** Accent color on hover states. Maps to `--cio-color-hover-accent`. */
-  hoverAccentColor?: React.CSSProperties['color'];
+  /**
+   * Background behind product photos, which are multiplied onto it so a photo on white blends in.
+   * A store with a dark background sets a light one, or the photos turn dark. Maps to
+   * `--cio-color-image-background`. @default the card's background (AI Overview) or backgroundMuted
+   * (Agent Recommendations)
+   */
+  imageBackground?: React.CSSProperties['backgroundColor'];
   /**
    * Color that marks a state, such as a filter a refinement added or a selected option. Maps to
    * `--cio-color-accent`. @default primaryColor
    */
   accentColor?: React.CSSProperties['color'];
 
-  /** Corner radius of labels and filter tags. Maps to `--cio-radius-sm`. @default 4px */
+  /** Corner radius of loading placeholders. Maps to `--cio-radius-sm`. @default 4px */
   radiusSm?: React.CSSProperties['borderRadius'];
-  /** Corner radius of buttons, the refine box's input and chips. Maps to `--cio-radius-md`. @default 8px */
+  /** Corner radius of buttons, the refine box's input and filter tags. Maps to `--cio-radius-md`. @default 8px */
   radiusMd?: React.CSSProperties['borderRadius'];
+  /**
+   * Corner radius of chips: Query Refinement's suggestions and Agent Recommendations' options. A
+   * square-cornered store sets `0`. Maps to `--cio-radius-chip`. @default 999px (a pill)
+   */
+  chipRadius?: React.CSSProperties['borderRadius'];
   /** Corner radius of surfaces and product cards. Maps to `--cio-radius-lg`. @default 12px */
   radiusLg?: React.CSSProperties['borderRadius'];
 
@@ -165,7 +175,6 @@ export type Translations = {
   'CioAgentOverview.addToCart'?: string;
   'CioAgentOverview.showMore'?: string;
   'CioAgentOverview.showLess'?: string;
-  'CioAgent.skeleton.thinking'?: string;
   'CioAgent.carousel.previous'?: string;
   'CioAgent.carousel.next'?: string;
   'CioAgent.carousel.label'?: string;

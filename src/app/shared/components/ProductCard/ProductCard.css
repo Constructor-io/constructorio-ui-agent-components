@@ -1,4 +1,4 @@
-/* Every image-on-top product card: no frame of its own, so it sits on whatever surface the site
+/* The image-on-top product card: no frame of its own, so it sits on whatever surface the site
    gives it. A rounded image, then the name and price, and an optional add-to-cart button. */
 .cio-agent-product {
   box-sizing: border-box;
@@ -40,7 +40,10 @@
   aspect-ratio: 3 / 4;
   min-height: 0;
   border-radius: var(--cio-radius-lg);
-  background: var(--cio-color-background-muted);
+  background: var(
+    --cio-color-image-background,
+    var(--cio-color-background-muted)
+  );
 }
 
 .cio-agent-product-card:hover .cio-product-card-title-section {
@@ -68,41 +71,4 @@
   font-weight: var(--cio-font-weight-semibold);
   color: var(--cio-color-primary);
   white-space: nowrap;
-}
-
-/* A category eyebrow above the name, in the accent colour; one line, so the cards in a row stay
-   level. */
-.cio-agent-product-label {
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-xs);
-  font-weight: var(--cio-font-weight-medium);
-  color: var(--cio-color-accent);
-  line-height: var(--cio-line-height);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* An outline button, so it doesn't compete with the site's own buy buttons. */
-.cio-agent-add-to-cart {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--cio-color-border);
-  border-radius: var(--cio-radius-md);
-  background: var(--cio-color-background);
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-sm);
-  font-weight: var(--cio-font-weight-medium);
-  color: var(--cio-color-primary);
-  line-height: var(--cio-line-height);
-  cursor: pointer;
-}
-
-.cio-agent-add-to-cart:hover {
-  border-color: var(--cio-color-primary);
-}
-
-.cio-agent-add-to-cart:focus-visible {
-  outline: 2px solid var(--cio-color-primary);
-  outline-offset: 2px;
 }

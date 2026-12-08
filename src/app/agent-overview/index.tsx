@@ -41,7 +41,7 @@ type SectionCallback = (
   section: IAgentOverviewSection
 ) => void;
 
-/** Adapts a callback that takes the product's set to the carousel's (event, product) handler. */
+/** Adapts a callback that takes the product's set to the cards' (event, product) handler. */
 function withSection(
   sectionOf: Map<IProduct, IAgentOverviewSection>,
   callback: SectionCallback | undefined
@@ -110,7 +110,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
     )
   );
   const { isOpen, hasContent, textOnly } = viewOf(status, paragraphs, products);
-  // Search's label for the overview, unless the site translates it. Blanking it hides the pill.
+  // Search's label for the overview, unless the site translates it. Blanking it hides the label.
   const badge =
     translations?.['CioAgentOverview.badge'] ??
     displayName ??
@@ -142,17 +142,19 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
           {!hasContent && (
             <SkeletonAnswer cards={4} addToCart={Boolean(addToCart)} />
           )}
-          {heading && (
-            <h2 className="cio-agent-overview-section-title cio-agent-overview-title">
-              {heading}
-            </h2>
-          )}
           {hasContent && (
             <OverviewAnswer
               paragraphs={paragraphs}
               translations={translations}
               textOnly={textOnly}
             />
+          )}
+          {/* Under the answer, over the row it heads, so text already on screen doesn't move when
+              the products arrive. */}
+          {heading && (
+            <h2 className="cio-agent-overview-section-title cio-agent-overview-title">
+              {heading}
+            </h2>
           )}
           {products.length > 0 && (
             <OverviewProducts
