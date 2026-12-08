@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 
 import {
@@ -115,28 +116,199 @@ describe('CioAgentOverview', () => {
     ).toBeInTheDocument();
   });
 
-  it("should render every section's products in one row of compact cards, in order", async () => {
+  function chips() {
+    const group = screen.getByRole('group', { name: 'Product categories' });
+    return within(group)
+      .getAllByRole('button')
+      .map(
+        (chip) =>
+          `${chip.textContent}${chip.getAttribute('aria-pressed') === 'true' ? '*' : ''}`
+      );
+  }
+
+  function productLinks() {
+    return screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+  }
+
+  function cardCategories(container: HTMLElement) {
+    return findAll(container, '.cio-agent-overview-product').map(
+      (card) =>
+        find(card as HTMLElement, '.cio-agent-product-label')?.textContent
+    );
+  }
+
+  it('should show a chip per category, the first selected, and only its products', async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
-        message('Casual looks.'),
-        itemResults('Casual Shirt', 's1', ['Shirt']),
-        itemResults('Casual Pants', 's2', ['Pants', 'Chinos']),
+        message('A routine for dry curls.'),
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Conditioner', 's2', ['c', 'd']),
         end
       )
     );
     const { container } = renderOverview();
-
-    await waitFor(() =>
-      expect(findAll(container, '.cio-agent-overview-products')).toHaveLength(1)
-    );
-    const names = screen
-      .getAllByRole('link')
-      .map((link) => link.getAttribute('href'));
-    expect(names).toEqual(['/p/Shirt', '/p/Pants', '/p/Chinos']);
+    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
+    expect(productLinks()).toEqual(['/p/a', '/p/b']);
+    expect(findAll(container, '.cio-agent-overview-products')).toHaveLength(1);
+    expect(cardCategories(container)).toEqual(['Shampoo', 'Shampoo']);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    // Under the answer, over the products.
+    const answer = find(container, '.cio-agent-overview-answer')!;
+    const row = find(container, '.cio-agent-overview-categories')!;
     expect(
-      find(container, '.cio-agent-skeleton-answer')
-    ).not.toBeInTheDocument();
+      answer.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      row.compareDocumentPosition(
+        find(container, '.cio-agent-overview-products')!
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it("should show a category's products when its chip is pressed", async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Conditioner', 's2', ['c', 'd']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    fireEvent.click(await screen.findByRole('button', { name: 'Conditioner' }));
+    expect(chips()).toEqual(['Shampoo', 'Conditioner*']);
+    expect(productLinks()).toEqual(['/p/c', '/p/d']);
+    expect(cardCategories(container)).toEqual(['Conditioner', 'Conditioner']);
+  });
+
+  it('should treat an answer with one category of several products, and others of one, as categories', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a']),
+        itemResults('Conditioner', 's2', ['b', 'c']),
+        end
+      )
+    );
+    renderOverview();
+    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
+    expect(productLinks()).toEqual(['/p/a']);
+  });
+
+  it('should show every product, each naming its category, for categories of one product each', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        itemResults('Casual Pants', 's2', ['Pants']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    await waitFor(() =>
+      expect(productLinks()).toEqual(['/p/Shirt', '/p/Pants'])
+    );
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(cardCategories(container)).toEqual(['Casual Shirt', 'Casual Pants']);
+  });
+
+  it('should show no chips, and its name on each card, for a single category', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(start, itemResults('Summer Shirts', 's1', ['a', 'b']), end)
+    );
+    const { container } = renderOverview();
+    await waitFor(() => expect(productLinks()).toEqual(['/p/a', '/p/b']));
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(cardCategories(container)).toEqual([
+      'Summer Shirts',
+      'Summer Shirts',
+    ]);
+  });
+
+  it('should show every product, without chips, when a category has no title', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a']),
+        itemResults('  ', 's2', ['b', 'c']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    await waitFor(() =>
+      expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c'])
+    );
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(cardCategories(container)).toEqual([
+      'Shampoo',
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('should keep the first category on screen as more categories stream in', async () => {
+    const controlled = controlledStream();
+    mockedStream.mockReturnValue(controlled.stream);
+    renderOverview();
+    act(() => {
+      controlled.push(start);
+      controlled.push(itemResults('Shampoo', 's1', ['a', 'b']));
+    });
+    await waitFor(() => expect(productLinks()).toEqual(['/p/a', '/p/b']));
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    act(() => {
+      controlled.push(itemResults('Conditioner', 's2', ['c']));
+      controlled.push(end);
+      controlled.finish();
+    });
+    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
+    expect(productLinks()).toEqual(['/p/a', '/p/b']);
+  });
+
+  it('should start on the first category again for a new search', async () => {
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Conditioner', 's2', ['c', 'd']),
+        end
+      )
+    );
+    const props = factories.agentOverviewProps.build();
+    const { rerender } = render(<CioAgentOverview {...props} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Conditioner' }));
+    expect(chips()).toEqual(['Shampoo', 'Conditioner*']);
+
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        start,
+        itemResults('Mask', 's3', ['e', 'f']),
+        itemResults('Oil', 's4', ['g']),
+        end
+      )
+    );
+    const next = factories.agentOverviewProps.build({
+      agenticPromises: [factories.aiOverviewPromise('shampoo for dry hair')],
+    });
+    rerender(<CioAgentOverview {...next} />);
+    await waitFor(() => expect(chips()).toEqual(['Mask*', 'Oil']));
+    expect(productLinks()).toEqual(['/p/e', '/p/f']);
+  });
+
+  it("should hold the chips' place while the answer and products load", async () => {
+    const controlled = controlledStream();
+    mockedStream.mockReturnValue(controlled.stream);
+    const { container } = renderOverview();
+    expect(
+      find(container, '.cio-agent-skeleton-answer .cio-agent-skeleton-chips')
+    ).toBeInTheDocument();
+    act(() => {
+      controlled.push(start);
+      controlled.push(message('A routine for dry curls.'));
+    });
+    await screen.findByText('A routine for dry curls.');
+    expect(find(container, '.cio-agent-skeleton-chips')).toBeInTheDocument();
   });
 
   // jsdom has no layout: give the answer a two-line box, and content that fits it or runs past it.
@@ -214,56 +386,6 @@ describe('CioAgentOverview', () => {
     ).toBeInTheDocument();
   });
 
-  it('should head a single-category overview with its set title', async () => {
-    mockedStream.mockReturnValue(
-      streamOf(
-        start,
-        message('Shirts.'),
-        itemResults('Summer Shirts', 's1', ['a', 'b']),
-        end
-      )
-    );
-    const { container } = renderOverview();
-    const heading = await screen.findByRole('heading', {
-      name: 'Summer Shirts',
-    });
-    expect(heading).toHaveClass('cio-agent-overview-section-title');
-    // Under the answer, over its products, so the text on screen doesn't move when they arrive.
-    const answer = find(container, '.cio-agent-overview-answer')!;
-    expect(
-      answer.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(
-      heading.compareDocumentPosition(
-        find(container, '.cio-agent-overview-products')!
-      ) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-  });
-
-  it('should head a single-category set even when filtering leaves one product', async () => {
-    const set = itemResults('Summer Shirts', 's1', ['a', 'b']);
-    if (set.type === 'item_results') delete set.results[1].data!.image_url;
-    mockedStream.mockReturnValue(streamOf(start, set, end));
-    renderOverview();
-    expect(
-      await screen.findByRole('heading', { name: 'Summer Shirts' })
-    ).toBeInTheDocument();
-  });
-
-  it('should not head a multi-category overview', async () => {
-    mockedStream.mockReturnValue(
-      streamOf(
-        start,
-        itemResults('Shirt', 's1', ['a']),
-        itemResults('Pants', 's2', ['b']),
-        end
-      )
-    );
-    renderOverview();
-    await screen.findAllByRole('link');
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-  });
-
   it("should label the card with the promise's display name", () => {
     mockedStream.mockReturnValue(controlledStream().stream);
     const promise = factories.aiOverviewPromise();
@@ -289,9 +411,8 @@ describe('CioAgentOverview', () => {
   });
 
   it('should render products that share a URL as separate cards', async () => {
-    const shared = itemResults('Shirt', 's1', ['Shirt']);
-    const again = itemResults('Shirts again', 's2', ['Shirt']);
-    mockedStream.mockReturnValue(streamOf(start, shared, again, end));
+    const shared = itemResults('Shirts', 's1', ['Shirt', 'Shirt']);
+    mockedStream.mockReturnValue(streamOf(start, shared, end));
     renderOverview();
     await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(2));
   });
@@ -317,24 +438,6 @@ describe('CioAgentOverview', () => {
       controlled.push(end);
     });
     await waitFor(() => expect(card()).toHaveAttribute('aria-busy', 'false'));
-  });
-
-  it('should show each category label in a multi-category answer', async () => {
-    mockedStream.mockReturnValue(
-      streamOf(
-        start,
-        itemResults('Casual Shirt', 's1', ['Shirt']),
-        itemResults('Casual Pants', 's2', ['Pants']),
-        end
-      )
-    );
-    renderOverview();
-    expect(await screen.findByText('Casual Shirt')).toHaveClass(
-      'cio-agent-product-label'
-    );
-    expect(screen.getByText('Casual Pants')).toHaveClass(
-      'cio-agent-product-label'
-    );
   });
 
   it('should show a text-only answer without a product row or its placeholder', async () => {
@@ -486,7 +589,7 @@ describe('CioAgentOverview', () => {
       )
     );
     const { unmount } = renderOverview();
-    await screen.findByText('Pants');
+    await screen.findByText('Shirt');
     expect(
       screen.queryByRole('button', { name: 'Add to cart' })
     ).not.toBeInTheDocument();
@@ -514,7 +617,7 @@ describe('CioAgentOverview', () => {
       expect.objectContaining({ itemName: 'Pants' }),
       expect.objectContaining({ title: 'Casual Pants', searchResultId: 's2' })
     );
-    expect(screen.getAllByRole('link')[1]).not.toContainElement(buttons[1]);
+    expect(screen.getAllByRole('link')[0]).not.toContainElement(buttons[0]);
     expect(onProductClick).not.toHaveBeenCalled();
   });
 

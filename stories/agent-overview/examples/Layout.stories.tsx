@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, waitFor } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { CioAgentOverview } from '@src/index';
 
@@ -9,6 +9,7 @@ import {
   demoArgs,
   singleCategorySearch,
 } from '../fixtures';
+import { multiCategoryPromise } from '../multiCategoryAnswer';
 
 function Demo({ search, ...props }: DemoArgs) {
   return (
@@ -73,7 +74,27 @@ export const SmallContainer: Story = {
   },
 };
 
+/** The demo answers this search with one product from each of several categories. */
 export const MultiCategory: Story = {};
+
+/**
+ * Several categories of several products each get a chip per category. A fixed answer, since the
+ * demo index gives one product per category.
+ */
+export const MultiCategoryChips: Story = {
+  render: ({ search: _search, ...args }) => (
+    <CioAgentOverview {...args} agenticPromises={[multiCategoryPromise]} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const shorts = await canvas.findByRole('button', { name: 'Shorts' });
+    await expect(
+      canvas.getByRole('button', { name: 'Casual Shirts' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(shorts);
+    await expect(shorts).toHaveAttribute('aria-pressed', 'true');
+  },
+};
 
 export const SingleCategory: Story = {
   args: { search: singleCategorySearch },

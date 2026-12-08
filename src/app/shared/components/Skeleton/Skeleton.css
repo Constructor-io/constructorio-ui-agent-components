@@ -84,7 +84,7 @@
   position: relative;
   box-sizing: border-box;
   display: flex;
-  flex: 1 0 var(--cio-agent-overview-card-width);
+  flex: 0 0 var(--cio-agent-overview-card-width);
   min-width: 0;
   min-height: var(--cio-agent-overview-card-height);
   overflow: hidden;
@@ -108,13 +108,18 @@
   font-family: var(--cio-font-family);
 }
 
-.cio-agent-skeleton-tile-label {
-  font-size: var(--cio-font-size-xs);
-  line-height: var(--cio-line-height);
+/* AI Overview's chips: the shared chip's height and shape. */
+.cio-agent-skeleton-chips {
+  display: flex;
+  gap: var(--cio-spacing-md);
+  overflow: hidden;
 }
 
-.cio-agent-skeleton-tile-label > .cio-agent-skeleton-bone {
-  width: 50%;
+.cio-agent-skeleton-chip {
+  flex-shrink: 0;
+  width: 88px;
+  height: 32px;
+  border-radius: var(--cio-radius-chip);
 }
 
 .cio-agent-skeleton-tile-name {

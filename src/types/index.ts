@@ -89,7 +89,7 @@ export interface CioAgentTheme {
 
   /** Corner radius of loading placeholders. Maps to `--cio-radius-sm`. @default 4px */
   radiusSm?: React.CSSProperties['borderRadius'];
-  /** Corner radius of buttons, the refine box's input and filter tags. Maps to `--cio-radius-md`. @default 8px */
+  /** Corner radius of buttons. Maps to `--cio-radius-md`. @default 8px */
   radiusMd?: React.CSSProperties['borderRadius'];
   /**
    * Corner radius of chips: Query Refinement's suggestions and Agent Recommendations' options. A
@@ -175,6 +175,7 @@ export type Translations = {
   'CioAgentOverview.addToCart'?: string;
   'CioAgentOverview.showMore'?: string;
   'CioAgentOverview.showLess'?: string;
+  'CioAgentOverview.categories.label'?: string;
   'CioAgent.carousel.previous'?: string;
   'CioAgent.carousel.next'?: string;
   'CioAgent.carousel.label'?: string;
@@ -194,8 +195,12 @@ export type Translations = {
   'CioQueryRefinement.badge.summary'?: string;
   'CioQueryRefinement.error'?: string;
   'CioQueryRefinement.filters.label'?: string;
+  /** @deprecated No longer used: an added filter shows no "New". Goes in the next major release. */
   'CioQueryRefinement.filters.added'?: string;
+  'CioQueryRefinement.filters.remove'?: string;
   'CioQueryRefinement.chips.label'?: string;
+  'CioQueryRefinement.other'?: string;
+  'CioQueryRefinement.close'?: string;
   'CioQueryRefinement.status.loading'?: string;
   'CioQueryRefinement.status.done'?: string;
 };

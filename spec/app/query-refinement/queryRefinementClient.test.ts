@@ -2,7 +2,9 @@ import {
   applyChoice,
   buildRequest,
   diffListings,
+  isEditable,
   listingKey,
+  removeFilter,
   sameScope,
   toFilterList,
 } from '@src/app/query-refinement/queryRefinementClient';
@@ -156,6 +158,50 @@ describe('queryRefinementClient', () => {
         { name: 'brand', value: ['X'], match_type: 'none' },
         { name: 'brand', value: ['Nike'] },
       ]);
+    });
+  });
+
+  describe('removeFilter', () => {
+    it('should drop the filter by value and keep the category and the other filters', () => {
+      expect(
+        removeFilter(sandals, { name: 'facet_color', value: ['black'] })
+      ).toEqual({
+        page_type: 'plp',
+        browse_filter: { name: 'group_id', value: 'women-sandals' },
+        filters: [{ name: 'facet_heel_height', value: ['flat'] }],
+      });
+    });
+
+    it('should drop it from an object-form listing', () => {
+      expect(
+        removeFilter(sneakers, { name: 'facet_gender', value: ['men'] }).filters
+      ).toEqual([]);
+    });
+
+    it('should never drop a fixed filter', () => {
+      const fixed: IListingPageContext = {
+        ...sandals,
+        filters: [{ name: 'brand', value: ['X'], match_type: 'none' }],
+      };
+      expect(
+        removeFilter(fixed, { name: 'brand', value: ['X'], match_type: 'none' })
+          .filters
+      ).toEqual([{ name: 'brand', value: ['X'], match_type: 'none' }]);
+    });
+  });
+
+  describe('isEditable', () => {
+    it('should be true for any-match filters and false for fixed ones', () => {
+      expect(isEditable({ name: 'brand', value: ['X'] })).toBe(true);
+      expect(
+        isEditable({ name: 'brand', value: ['X'], match_type: 'any' })
+      ).toBe(true);
+      expect(
+        isEditable({ name: 'brand', value: ['X'], match_type: 'all' })
+      ).toBe(false);
+      expect(
+        isEditable({ name: 'brand', value: ['X'], match_type: 'none' })
+      ).toBe(false);
     });
   });
 

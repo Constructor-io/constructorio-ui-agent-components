@@ -10,6 +10,8 @@ interface IOverviewProductsProps {
   products: IProduct[];
   /** Accessible name of the list. */
   label: string;
+  /** The category each card names above the product's name, when it has one. */
+  categoryOf?: (product: IProduct) => string | undefined;
   getProductUrl?: (product: IProduct) => string;
   formatPrice?: (product: IProduct) => string;
   onProductClick?: (event: React.MouseEvent, product: IProduct) => void;
@@ -22,12 +24,13 @@ interface IOverviewProductsProps {
 
 /**
  * The overview's products as compact cards: the photo fills the card's left side, beside the
- * label, name and price. The cards share the row's width, and the row scrolls sideways when they
+ * name and price. The cards share the row's width, and the row scrolls sideways when they
  * don't fit, so the overview stays one short row above the site's results.
  */
 export default function OverviewProducts({
   products,
   label,
+  categoryOf,
   getProductUrl,
   formatPrice,
   onProductClick,
@@ -44,6 +47,7 @@ export default function OverviewProducts({
         const href = getProductUrl?.(product) ?? product.url;
         const price = priceOf(product, formatPrice);
         const nameId = `${nameIdPrefix}-${index}`;
+        const category = categoryOf?.(product);
         return (
           // Two products can share a URL, so the position keeps keys unique.
           <li
@@ -62,12 +66,9 @@ export default function OverviewProducts({
                 <img src={product.imageUrl} alt="" loading="lazy" />
               </span>
               <span className="cio-agent-overview-product-text">
-                {product.label?.trim() && (
-                  <span
-                    className="cio-agent-product-label"
-                    title={product.label}
-                  >
-                    {product.label}
+                {category && (
+                  <span className="cio-agent-product-label" title={category}>
+                    {category}
                   </span>
                 )}
                 <span id={nameId} className="cio-agent-overview-product-name">

@@ -4,6 +4,7 @@ import type ConstructorIOClient from '@constructor-io/constructorio-client-javas
 
 import type {
   IAgentError,
+  IFilterExpression,
   IListingChange,
   IListingPageContext,
   IProduct,
@@ -29,6 +30,7 @@ import {
   buildRequest,
   diffListings,
   listingKey,
+  removeFilter,
   sameScope,
   streamQueryRefinement,
 } from './queryRefinementClient';
@@ -38,14 +40,14 @@ const COMPONENT = componentName('query-refinement');
 /** One refinement request. */
 interface Turn {
   id: number;
-  /** The listing sent: the one on screen, or with a chip's filter applied. */
+  /** The listing sent: the one on screen, or with a chip's filter applied or a filter removed. */
   pageContext: IListingPageContext;
   shopperInput?: string;
   /** The thread to continue, as it stood when the turn started. */
   threadId: string | null;
   /**
    * The listing on screen when the turn was sent. The turn changed the listing when its result
-   * differs from this one, which a chip tap's result always does though the API reports no change
+   * differs from this one, which a chip tap's or a removal's result always does though the API reports no change
    * against the request.
    */
   base: IListingPageContext;
@@ -77,6 +79,8 @@ export interface UseQueryRefinementReturn {
   refine: (text: string) => void;
   /** Applies a chip: replaces the filter with the same name, or adds it, with no shopper input. */
   selectChip: (choice: IRefinementChoice) => void;
+  /** Takes an editable filter off the listing, as a turn of its own with no shopper input. */
+  removeFilter: (filter: IFilterExpression) => void;
 }
 
 /** Reported listings remembered until the site passes them back; older ones are forgotten. */
@@ -86,7 +90,7 @@ type Listing = UseQueryRefinementReturn['listing'];
 
 interface State extends Omit<
   UseQueryRefinementReturn,
-  'refine' | 'selectChip'
+  'refine' | 'selectChip' | 'removeFilter'
 > {
   /** The conversation thread, once a turn has opened one. */
   threadId: string | null;
@@ -106,6 +110,7 @@ type Action =
   | { type: 'page'; pageContext: IListingPageContext | null; key: string }
   | { type: 'refine'; shopperInput: string }
   | { type: 'chip'; choice: IRefinementChoice }
+  | { type: 'remove'; filter: IFilterExpression }
   | { type: 'event'; turnId: number; event: AgentInsightsEvent }
   | {
       type: 'finish';
@@ -250,11 +255,14 @@ function reducer(state: State, action: Action): State {
       : state;
   }
 
-  if (action.type === 'chip') {
+  if (action.type === 'chip' || action.type === 'remove') {
     const { current } = state;
     return current
       ? startTurn(state, {
-          pageContext: applyChoice(current, action.choice),
+          pageContext:
+            action.type === 'chip'
+              ? applyChoice(current, action.choice)
+              : removeFilter(current, action.filter),
           base: current,
           fallback: current,
           fromSite: false,
@@ -305,7 +313,8 @@ function reducer(state: State, action: Action): State {
 /**
  * Runs Query Refinement on a product listing page. Pass the listing on screen as `pageContext`: the
  * hook sends it when the page opens and whenever it changes, sends the shopper's words through
- * `refine` and chip taps through `selectChip`, and reports a refined listing through
+ * `refine`, chip taps through `selectChip` and a filter the shopper takes off through
+ * `removeFilter`, and reports a refined listing through
  * `callbacks.onListingChange`. Pass that listing back as `pageContext` once your search has run;
  * the hook recognizes it and doesn't send it again. A new refinement aborts the one in flight.
  */
@@ -439,6 +448,11 @@ export default function useQueryRefinementData(
     []
   );
 
+  const removeFilterFromListing = useCallback(
+    (filter: IFilterExpression) => dispatch({ type: 'remove', filter }),
+    []
+  );
+
   return {
     status: state.status,
     message: state.message,
@@ -447,5 +461,6 @@ export default function useQueryRefinementData(
     error: state.error,
     refine,
     selectChip,
+    removeFilter: removeFilterFromListing,
   };
 }

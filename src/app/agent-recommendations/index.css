@@ -35,6 +35,7 @@
    padding keeps the focus ring clear of the row's clipped edge. */
 .cio-agent-recommendations-refinement {
   display: flex;
+  align-items: center;
   gap: var(--cio-spacing-md);
   overflow-x: auto;
   padding: 4px;

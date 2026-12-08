@@ -15,17 +15,7 @@
   --cio-agent-overview-button-inset: 10px;
 }
 
-/* The overview's section and its single-category row heading. The section's frame is the shared
-   surface (.cio-agent-surface). */
-.cio-agent-overview-section-title {
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-lg);
-  font-weight: var(--cio-font-weight-semibold);
-  color: var(--cio-color-primary);
-  margin: 0;
-  line-height: var(--cio-line-height);
-  letter-spacing: 0%;
-}
+/* The overview's section. Its frame is the shared surface (.cio-agent-surface). */
 
 /* The answer: two lines until the shopper asks for more, so the results stay in view. */
 .cio-agent-overview-answer {
@@ -111,12 +101,19 @@
   margin-bottom: var(--cio-spacing-xs);
 }
 
-.cio-agent-overview-title {
-  font-size: var(--cio-font-size-base);
-  font-weight: var(--cio-font-weight-medium);
+/* One chip per category, in a row that scrolls sideways on a narrow screen. The padding keeps the
+   chips' focus rings clear of the scroll box's edge. */
+.cio-agent-overview-categories {
+  display: flex;
+  gap: var(--cio-spacing-md);
+  overflow-x: auto;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: thin;
 }
 
-/* Compact cards that share the row's width and scroll sideways when they don't fit. */
+/* Compact cards of one width, in a row that scrolls sideways when they don't fit: a short answer
+   leaves the rest of the row empty rather than stretching its cards. */
 .cio-agent-overview-products {
   display: flex;
   gap: var(--cio-spacing-md);
@@ -133,7 +130,7 @@
   position: relative;
   box-sizing: border-box;
   display: flex;
-  flex: 1 0 var(--cio-agent-overview-card-width);
+  flex: 0 0 var(--cio-agent-overview-card-width);
   min-width: 0;
   min-height: var(--cio-agent-overview-card-height);
   overflow: hidden;
@@ -186,6 +183,12 @@
   min-width: 0;
   padding: var(--cio-agent-overview-card-padding);
   font-family: var(--cio-font-family);
+}
+
+/* The card's category, in the muted colour rather than the accent, so it reads as a note on the
+   product, not something to press. */
+.cio-agent-overview-product .cio-agent-product-label {
+  color: var(--cio-color-muted);
 }
 
 .cio-agent-overview-product-name {

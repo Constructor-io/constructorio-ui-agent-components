@@ -35,12 +35,15 @@ color still needs a non-visual equivalent.
 
 ## Constraints that shape the code
 
-- **The DOM structure is public API.** The classes each component's
-  Customization guide lists are what customers style against, and the docs
-  promise they change only in a major release (`spec/publicClassNames.test.ts`
-  fails if one stops being rendered). Adding, removing or reordering elements
-  can break their CSS even when our own rendering looks unchanged. A new
-  styling hook goes in the guide's list; an unlisted class can change freely.
+- **The listed classes are public API; the DOM structure is not.** The classes
+  each component's Customization guide lists are what customers style against:
+  the docs promise each stays, naming the same part, until a major release
+  (`spec/publicClassNames.test.ts` fails if one stops being rendered). Nesting,
+  order, HTML elements and the default look may change in a minor. To drop a
+  listed class, `theme` property or translation key, move it to the guide's
+  "Deprecated" list (and mark a type key `@deprecated`) and remove it in the
+  next major. A new styling hook goes in the guide's list; an unlisted class
+  can change freely.
 - **The stylesheet is optional.** `styles.css` is a separate import. Anything that
   must never be visible needs an inline style, not only a class.
 - **`translate()` returns an explicitly provided string as-is.** Blanking a

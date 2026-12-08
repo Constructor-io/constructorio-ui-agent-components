@@ -9,7 +9,7 @@ import * as LayoutStories from '../examples/Layout.stories';
 
 The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the product label, price and add-to-cart button, and the loading skeleton. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the chips, the product price and add-to-cart button, and the loading skeleton. The classes below are [the parts you can style](./?path=/docs/introduction--docs#every-component): each one stays, naming the same part, in every minor and patch release. The tree shows where each part sits today; its parent, its order and its HTML element can change, so style a part by its own class:
 
 ```
 .cio-agent-overview-root
@@ -19,27 +19,40 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
       .cio-agent-overview-answer                        the answer, two lines until expanded; four, with data-text-only, when it has no products
         .cio-agent-overview-message                     one per paragraph
       .cio-agent-overview-more                          "Show more" over the end of the second line, or "Show less" below, when the answer runs past two lines
-    .cio-agent-overview-title                           a single-category overview's heading, over its products
-    .cio-agent-overview-products                        the products, one row that scrolls sideways when they don't fit
+    .cio-agent-overview-categories                      the category chips, one row that scrolls sideways when they don't fit
+      .cio-agent-overview-category                      each chip, also .cio-agent-chip; aria-pressed on the selected one
+    .cio-agent-overview-products                        the products, or the selected category's, one row of fixed-width cards that scrolls sideways when they don't fit
       .cio-agent-overview-product                       each compact card, its photo down the left side
         .cio-agent-overview-product-link                the product's link
           .cio-agent-overview-product-image             the photo, filling the card's height
           .cio-agent-overview-product-text
-            .cio-agent-product-label                    a multi-category overview's category, above the name
+            .cio-agent-product-label                    the product's category, when it has a title
             .cio-agent-overview-product-name
             .cio-agent-product-price
         .cio-agent-add-to-cart                          the round add-to-cart button beside the price, outside the link
 ```
 
-Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-products`. A single-category overview's heading arrives with its products, under the answer, so the text on screen stays put. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
+Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, a row of chips, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-chips` and `.cio-agent-skeleton-products`. Chips are added as categories arrive, and the first stays selected. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
-A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labeled with its category:
+Each card names its category in muted text above the product's name, and cards keep one width, so a short answer leaves the rest of the row empty instead of stretching its cards. How the row fills depends on the answer's shape:
+
+- **One category**, such as a search for one kind of product: the row shows its products.
+- **Several categories with one product each**: the row shows every product.
+- **Several categories, some with several products**, such as a routine: a chip per category above the row, the first selected; the shopper picks another chip to see its products.
+
+When a category comes without a title, there's nothing to name it by: its cards carry no category, and the row shows every product, without chips.
 
 <Canvas of={LayoutStories.MultiCategory} />
+
+<Canvas of={LayoutStories.MultiCategoryChips} />
 
 The overview fills its container's width:
 
 <Canvas of={LayoutStories.SmallContainer} />
+
+### Deprecated
+
+- `.cio-agent-overview-title` is no longer rendered: each card names its category instead. It goes in the next major release.
 
 ## Theming
 
@@ -54,25 +67,26 @@ The overview fills its container's width:
 | Property | Variable | Used for |
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
-| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label and category labels |
-| \`fontSizeSm\` | \`--cio-font-size-sm\` | The answer, "Show more", product names and prices |
-| \`fontSizeBase\` | \`--cio-font-size-base\` | A single-category overview's heading |
-| \`lineHeight\` | \`--cio-line-height\` | The label, answer and category labels |
-| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, heading, "Show more", category labels and prices |
-| \`primaryColor\` | \`--cio-color-primary\` | The label, answer, heading, "Show more", prices, the focus rings and the add-to-cart button's icon |
-| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle and category labels |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label, and the category on a card |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | The answer, "Show more", chips, product names and prices |
+| \`lineHeight\` | \`--cio-line-height\` | The label, answer and chips |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, "Show more", chips, a card's category and prices |
+| \`primaryColor\` | \`--cio-color-primary\` | The label, answer, "Show more", chips' text and hover border, prices, the focus rings and the add-to-cart button's icon |
+| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle and the selected chip |
+| \`mutedColor\` | \`--cio-color-muted\` | The category on a card |
 | \`productNameColor\` | \`--cio-color-product-name\` | Product names |
-| \`borderColor\` | \`--cio-color-border\` | The add-to-cart button's border, and the loading placeholders |
-| \`background\` | \`--cio-color-background\` | Product cards, behind product photos unless \`imageBackground\` is set, and the add-to-cart button |
+| \`borderColor\` | \`--cio-color-border\` | The chips' and add-to-cart button's border, and the loading placeholders |
+| \`background\` | \`--cio-color-background\` | Chips (and the selected chip's text), product cards, behind product photos unless \`imageBackground\` is set, and the add-to-cart button |
 | \`imageBackground\` | \`--cio-color-image-background\` | Behind product photos, which are multiplied onto it. A store with a dark \`background\` sets a light one |
 | \`backgroundMuted\` | \`--cio-color-background-muted\` | The overview's card, behind "Show more", and the loading shimmer |
 | \`radiusSm\` | \`--cio-radius-sm\` | Loading placeholders |
 | \`radiusLg\` | \`--cio-radius-lg\` | The overview's card and product cards |
+| \`chipRadius\` | \`--cio-radius-chip\` | Chips and their loading placeholders. Pills by default; \`0\` for square corners |
 | \`spacingXs\` … \`spacing2xl\` | \`--cio-spacing-xs\` … \`--cio-spacing-2xl\` | Xs, Sm, Md, Lg, Xl, 2xl |
 `}
 </Markdown>
 
-`CioAgentTheme` also has `fontSizeLg`, `fontWeightNormal`, `fontWeightSemibold`, `fontWeightBold`, `radiusMd`, `chipRadius`, `secondaryColor`, `mutedColor`, `subtleColor` and the `arrow…` properties. Agent Overview doesn't use them.
+`CioAgentTheme` also has `fontSizeBase`, `fontSizeLg`, `fontWeightNormal`, `fontWeightSemibold`, `fontWeightBold`, `radiusMd`, `secondaryColor`, `subtleColor` and the `arrow…` properties. Agent Overview doesn't use them.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
@@ -92,10 +106,11 @@ The overview fills its container's width:
 | \`CioAgentOverview.addToCart\` | Add to cart |
 | \`CioAgentOverview.showMore\` | Show more |
 | \`CioAgentOverview.showLess\` | Show less |
+| \`CioAgentOverview.categories.label\` | Product categories |
 | \`CioAgentOverview.status.loading\` | Loading AI Overview |
 | \`CioAgentOverview.status.done\` | AI Overview loaded |
 | \`CioAgent.carousel.label\` | Products |
 `}
 </Markdown>
 
-An empty `CioAgentOverview.badge` hides the label. The others are read only by screen readers (`status.loading`, `status.done`, and `CioAgent.carousel.label`, which names the row of products), or name a button (`addToCart`, `showMore`, `showLess`), so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.
+An empty `CioAgentOverview.badge` hides the label. The others are read only by screen readers (`status.loading`, `status.done`, `categories.label`, which names the row of chips, and `CioAgent.carousel.label`, which names the row of products), or name a button (`addToCart`, `showMore`, `showLess`), so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.
