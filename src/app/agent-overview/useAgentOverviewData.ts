@@ -206,9 +206,12 @@ export default function useAgentOverviewData(
 
     // Outside run() so a stream that breaks off can still finish with what already arrived.
     const sections: IAgentOverviewSection[] = [];
+    const messages: string[] = [];
+    // An overview is its text, its products, or both: a text-only answer is an overview too.
+    const hasOverview = () =>
+      sections.length > 0 || messages.some((text) => text.trim() !== '');
 
     async function run() {
-      const messages: string[] = [];
       let serverError: IAgentError | null = null;
 
       timer.restart();
@@ -245,7 +248,7 @@ export default function useAgentOverviewData(
       if (serverError) {
         update({ status: 'error', error: serverError });
         notify(COMPONENT, () => callbacksRef.current?.onError?.(serverError));
-      } else if (sections.length > 0) {
+      } else if (hasOverview()) {
         update({ status: 'done' });
       } else {
         update({ status: 'no-overview' });
@@ -256,9 +259,9 @@ export default function useAgentOverviewData(
     run().catch((err: unknown) => {
       timer.clear();
       if (!isCurrent() || (isAbort(err) && !timer.timedOut())) return;
-      // The connection dropped after products were shown: keep them. Unlike a server_error, the
+      // The connection dropped after the overview was shown: keep it. Unlike a server_error, the
       // agent didn't say the overview failed.
-      if (sections.length > 0) {
+      if (hasOverview()) {
         update({ status: 'done' });
         return;
       }

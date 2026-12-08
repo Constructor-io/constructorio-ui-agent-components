@@ -33,6 +33,11 @@
   overflow: hidden;
 }
 
+/* A text-only answer is the whole overview, so it shows more before "Show more". */
+.cio-agent-overview-answer[data-text-only]:not([data-expanded]) {
+  max-height: 4lh;
+}
+
 .cio-agent-overview-message {
   margin: 0;
 }

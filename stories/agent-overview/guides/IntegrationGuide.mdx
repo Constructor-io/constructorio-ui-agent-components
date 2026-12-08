@@ -5,7 +5,7 @@ import * as OverviewStories from '../reference/CioAgentOverview.stories';
 
 # Integration Guide
 
-Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. When the agent has nothing to show for a search, it renders nothing.
+Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. The agent may also answer with the summary alone, and the overview then shows just the text. When the agent has nothing to show for a search, it renders nothing.
 
 **Before you start**, ask your Integration Engineer to turn AI Overview on for your index key.
 
@@ -58,7 +58,7 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
    - `pageContext` is the search term and active filters of your search request: the same filters, including any your search applied itself. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
    - A new search term or filter starts a new overview and stops the one still streaming.
    - Pass `parentResultId`, the `result_id` of your search response, once search returns: it joins the overview to its search in analytics. Adding it doesn't restart the overview. Without it, the overview's request carries no link to the search.
-   - Render your results as soon as search returns: the overview never holds them up. When the request fails or finds no products, the overview renders nothing, so the page looks as it did without it.
+   - Render your results as soon as search returns: the overview never holds them up. When the request fails or the agent has neither text nor products for the search, the overview renders nothing, so the page looks as it did without it.
 
    This is the overview with the stylesheet and no customization, live against a demo key:
 
@@ -80,7 +80,7 @@ Search a descriptive query, such as "gift for my dad who loves grilling". In the
 
 One of these happened:
 
-- **No products.** The agent found nothing to show for the search. The component calls `callbacks.onNoOverview`.
+- **No overview.** The agent had neither text nor products for the search. The component calls `callbacks.onNoOverview`. An answer with text and no products is still shown, as text alone.
 - **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
 - **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. The component calls `callbacks.onError`.
 

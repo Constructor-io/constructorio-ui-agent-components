@@ -181,10 +181,28 @@ describe('useAgentOverview', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('should be no-overview when the stream ends without products', async () => {
-    mockedStream.mockReturnValue(streamOf(start, message('Hmm.'), end));
-    const { result } = renderHook(() => useAgentOverview(build()));
+  it('should be done with the text alone when the stream ends without products', async () => {
+    const onNoOverview = vi.fn();
+    mockedStream.mockReturnValue(
+      streamOf(start, message('Look for a gentle cleanser.'), end)
+    );
+    const { result } = renderHook(() =>
+      useAgentOverview(build({ callbacks: { onNoOverview } }))
+    );
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.message).toBe('Look for a gentle cleanser.');
+    expect(result.current.sections).toHaveLength(0);
+    expect(onNoOverview).not.toHaveBeenCalled();
+  });
+
+  it('should be no-overview when the stream ends with neither text nor products', async () => {
+    const onNoOverview = vi.fn();
+    mockedStream.mockReturnValue(streamOf(start, message('  '), end));
+    const { result } = renderHook(() =>
+      useAgentOverview(build({ callbacks: { onNoOverview } }))
+    );
     await waitFor(() => expect(result.current.status).toBe('no-overview'));
+    expect(onNoOverview).toHaveBeenCalledTimes(1);
   });
 
   it('should be error on a 503 and call onError with status and code', async () => {
@@ -370,6 +388,25 @@ describe('useAgentOverview', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it('should keep a text-only answer on screen when the connection drops mid-stream', async () => {
+    const onError = vi.fn();
+    const controlled = controlledStream();
+    mockedStream.mockReturnValue(controlled.stream);
+    const { result } = renderHook(() =>
+      useAgentOverview(build({ callbacks: { onError } }))
+    );
+
+    act(() => {
+      controlled.push(start);
+      controlled.push(message('Look for a gentle cleanser.'));
+      controlled.fail(new TypeError('network error'));
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('done'));
+    expect(result.current.message).toBe('Look for a gentle cleanser.');
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('should be error on a server_error with no products', async () => {
     mockedStream.mockReturnValue(
       streamOf(
@@ -405,7 +442,7 @@ describe('useAgentOverview', () => {
         throw bug;
       });
       const onError = vi.fn();
-      mockedStream.mockReturnValue(streamOf(start, message('Hmm.'), end));
+      mockedStream.mockReturnValue(streamOf(start, end));
       const { result } = renderHook(() =>
         useAgentOverview(build({ callbacks: { onNoOverview, onError } }))
       );

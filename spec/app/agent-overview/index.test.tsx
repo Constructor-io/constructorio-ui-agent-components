@@ -306,6 +306,42 @@ describe('CioAgentOverview', () => {
     );
   });
 
+  it('should show a text-only answer without a product row or its placeholder', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(start, message('Look for a gentle cleanser.'), end)
+    );
+    const { container } = renderOverview();
+    const text = await screen.findByText('Look for a gentle cleanser.');
+    await waitFor(() =>
+      expect(find(container, '.cio-agent-overview-card')).toHaveAttribute(
+        'aria-busy',
+        'false'
+      )
+    );
+    expect(find(container, '.cio-agent-overview-products')).toBeNull();
+    expect(find(container, '.cio-agent-skeleton-products')).toBeNull();
+    expect(find(container, '.cio-agent-overview-answer')).toHaveAttribute(
+      'data-text-only',
+      'true'
+    );
+    expect(text).toHaveClass('cio-agent-overview-message');
+  });
+
+  it('should keep the product placeholder while a text answer streams', async () => {
+    const controlled = controlledStream();
+    mockedStream.mockReturnValue(controlled.stream);
+    const { container } = renderOverview();
+    act(() => {
+      controlled.push(start);
+      controlled.push(message('Look for a gentle cleanser.'));
+    });
+    await screen.findByText('Look for a gentle cleanser.');
+    expect(find(container, '.cio-agent-skeleton-products')).not.toBeNull();
+    expect(find(container, '.cio-agent-overview-answer')).not.toHaveAttribute(
+      'data-text-only'
+    );
+  });
+
   it('should split the message into paragraphs', async () => {
     mockedStream.mockReturnValue(
       streamOf(

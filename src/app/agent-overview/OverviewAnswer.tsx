@@ -42,16 +42,20 @@ function useOverflow(ref: React.RefObject<HTMLDivElement | null>): boolean {
 }
 
 /**
- * The overview's answer: two lines until the shopper asks for more, so the results stay in view.
+ * The overview's answer: two lines until the shopper asks for more, so the results stay in view, or
+ * four when the answer is text alone, since the text is then the whole overview.
  * When the two lines cut it off, "Show more" sits over the end of the second line, so it takes no
  * row of its own.
  */
 export default function OverviewAnswer({
   paragraphs,
   translations,
+  textOnly = false,
 }: {
   paragraphs: string[];
   translations?: Translations;
+  /** The agent answered with text and no products. */
+  textOnly?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [answerId] = useState(nextAnswerId);
@@ -65,6 +69,7 @@ export default function OverviewAnswer({
         id={answerId}
         className="cio-agent-overview-answer"
         data-expanded={expanded || undefined}
+        data-text-only={textOnly || undefined}
       >
         {paragraphs.map((text, index) => (
           // Paragraphs only ever append, so the index is a stable key.

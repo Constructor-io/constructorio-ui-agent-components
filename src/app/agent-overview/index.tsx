@@ -1,4 +1,5 @@
 import type {
+  AgentOverviewStatus,
   IAgentOverviewProps,
   IAgentOverviewSection,
   IProduct,
@@ -66,10 +67,28 @@ function addToCartOf(
 }
 
 /**
+ * What the overview shows for where its request is: whether the card is open, whether the answer
+ * has arrived, and whether it is text alone (done with no products: no product row, and the text
+ * gets more room).
+ */
+function viewOf(
+  status: AgentOverviewStatus,
+  paragraphs: string[],
+  products: IProduct[]
+) {
+  return {
+    isOpen: status === 'loading' || status === 'streaming' || status === 'done',
+    hasContent: paragraphs.length > 0 || products.length > 0,
+    textOnly: status === 'done' && products.length === 0,
+  };
+}
+
+/**
  * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
- * shopper's search, for the top of a search results page. Pass your Constructor client (or
- * `apiKey`) and the search on screen as `pageContext`. A search with no products and a failed
- * request render nothing.
+ * shopper's search, for the top of a search results page. The agent may answer with text alone,
+ * and the overview then shows just the text. Pass your Constructor client (or `apiKey`) and the
+ * search on screen as `pageContext`. A search with neither text nor products, and a failed request,
+ * render nothing.
  *
  * @example
  * ```tsx
@@ -90,9 +109,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
       section.products.map((product) => [product, section] as const)
     )
   );
-  const hasContent = paragraphs.length > 0 || products.length > 0;
-  const isOpen =
-    status === 'loading' || status === 'streaming' || status === 'done';
+  const { isOpen, hasContent, textOnly } = viewOf(status, paragraphs, products);
   // Search's label for the overview, unless the site translates it. Blanking it hides the pill.
   const badge =
     translations?.['CioAgentOverview.badge'] ??
@@ -134,6 +151,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
             <OverviewAnswer
               paragraphs={paragraphs}
               translations={translations}
+              textOnly={textOnly}
             />
           )}
           {products.length > 0 && (
@@ -146,7 +164,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
               addToCart={addToCart}
             />
           )}
-          {hasContent && products.length === 0 && (
+          {hasContent && products.length === 0 && !textOnly && (
             <SkeletonOverviewProducts
               cards={4}
               addToCart={Boolean(addToCart)}

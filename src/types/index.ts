@@ -144,8 +144,9 @@ export interface IAgentOverviewCallbacks {
   formatPrice?: (product: IProduct) => string;
   /**
    * Called when the agent gives no overview for the search: a 204, a 422 for a query it finds
-   * unsuitable, or a stream that ends without products. The page can collapse the space it kept for
-   * one. Not called when no request is made.
+   * unsuitable, or a stream that ends with neither text nor products. The page can collapse the
+   * space it kept for one. Not called when no request is made. An answer with text and no products
+   * is an overview: it shows the text alone.
    */
   onNoOverview?: () => void;
   /**
@@ -215,8 +216,8 @@ export interface IAgentError {
 export type AgentStatus = 'idle' | 'loading' | 'streaming' | 'done' | 'error';
 
 /**
- * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent found no
- * products for the search.
+ * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent gave neither text
+ * nor products for the search.
  */
 export type AgentOverviewStatus = AgentStatus | 'no-overview';
 
