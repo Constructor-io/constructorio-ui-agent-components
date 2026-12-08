@@ -81,8 +81,8 @@ describe('CioQueryRefinement', () => {
     ];
     expect(filters.map((f) => f.textContent)).toEqual([
       'men',
-      'white New',
-      '$0–$1,000 New',
+      'white',
+      '$0–$1,000',
     ]);
     expect(
       filters.map((f) =>

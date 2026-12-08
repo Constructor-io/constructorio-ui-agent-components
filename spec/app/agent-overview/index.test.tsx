@@ -130,7 +130,14 @@ describe('CioAgentOverview', () => {
     return screen.getAllByRole('link').map((link) => link.getAttribute('href'));
   }
 
-  it('should show a chip per category, the first selected, and only its products', async () => {
+  function cardCategories(container: HTMLElement) {
+    return findAll(container, '.cio-agent-overview-product').map(
+      (card) =>
+        find(card as HTMLElement, '.cio-agent-product-label')?.textContent
+    );
+  }
+
+  it('should show every product under a selected "All" chip, each card naming its category', async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -141,10 +148,17 @@ describe('CioAgentOverview', () => {
       )
     );
     const { container } = renderOverview();
-    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
-    expect(productLinks()).toEqual(['/p/a', '/p/b']);
+    await waitFor(() =>
+      expect(chips()).toEqual(['All*', 'Shampoo', 'Conditioner'])
+    );
+    expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c', '/p/d']);
     expect(findAll(container, '.cio-agent-overview-products')).toHaveLength(1);
-    expect(find(container, '.cio-agent-product-label')).toBeNull();
+    expect(cardCategories(container)).toEqual([
+      'Shampoo',
+      'Shampoo',
+      'Conditioner',
+      'Conditioner',
+    ]);
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     // Under the answer, over the products.
     const answer = find(container, '.cio-agent-overview-answer')!;
@@ -168,13 +182,19 @@ describe('CioAgentOverview', () => {
         end
       )
     );
-    renderOverview();
+    const { container } = renderOverview();
     fireEvent.click(await screen.findByRole('button', { name: 'Conditioner' }));
-    expect(chips()).toEqual(['Shampoo', 'Conditioner*']);
+    expect(chips()).toEqual(['All', 'Shampoo', 'Conditioner*']);
     expect(productLinks()).toEqual(['/p/c', '/p/d']);
+    // One category on screen: the chip names it, so the cards don't.
+    expect(cardCategories(container)).toEqual([undefined, undefined]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(chips()).toEqual(['All*', 'Shampoo', 'Conditioner']);
+    expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c', '/p/d']);
   });
 
-  it('should show one product at a time for categories of one product each', async () => {
+  it('should show every product at once for categories of one product each', async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -185,18 +205,19 @@ describe('CioAgentOverview', () => {
     );
     renderOverview();
     await waitFor(() =>
-      expect(chips()).toEqual(['Casual Shirt*', 'Casual Pants'])
+      expect(chips()).toEqual(['All*', 'Casual Shirt', 'Casual Pants'])
     );
-    expect(productLinks()).toEqual(['/p/Shirt']);
+    expect(productLinks()).toEqual(['/p/Shirt', '/p/Pants']);
   });
 
-  it('should show one selected chip for a single category', async () => {
+  it('should show no chips, nor card categories, for a single category', async () => {
     mockedStream.mockReturnValue(
       streamOf(start, itemResults('Summer Shirts', 's1', ['a', 'b']), end)
     );
-    renderOverview();
-    await waitFor(() => expect(chips()).toEqual(['Summer Shirts*']));
-    expect(productLinks()).toEqual(['/p/a', '/p/b']);
+    const { container } = renderOverview();
+    await waitFor(() => expect(productLinks()).toEqual(['/p/a', '/p/b']));
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(find(container, '.cio-agent-product-label')).toBeNull();
   });
 
   it('should show every product, without chips, when a category has no title', async () => {
@@ -213,7 +234,7 @@ describe('CioAgentOverview', () => {
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
   });
 
-  it('should keep the first category on screen as more categories stream in', async () => {
+  it('should add chips and products as more categories stream in', async () => {
     const controlled = controlledStream();
     mockedStream.mockReturnValue(controlled.stream);
     renderOverview();
@@ -221,17 +242,20 @@ describe('CioAgentOverview', () => {
       controlled.push(start);
       controlled.push(itemResults('Shampoo', 's1', ['a', 'b']));
     });
-    await waitFor(() => expect(chips()).toEqual(['Shampoo*']));
+    await waitFor(() => expect(productLinks()).toEqual(['/p/a', '/p/b']));
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
     act(() => {
       controlled.push(itemResults('Conditioner', 's2', ['c']));
       controlled.push(end);
       controlled.finish();
     });
-    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
-    expect(productLinks()).toEqual(['/p/a', '/p/b']);
+    await waitFor(() =>
+      expect(chips()).toEqual(['All*', 'Shampoo', 'Conditioner'])
+    );
+    expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c']);
   });
 
-  it('should start on the first category again for a new search', async () => {
+  it('should start on "All" again for a new search', async () => {
     mockedStream.mockReturnValueOnce(
       streamOf(
         start,
@@ -243,7 +267,7 @@ describe('CioAgentOverview', () => {
     const props = factories.agentOverviewProps.build();
     const { rerender } = render(<CioAgentOverview {...props} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Conditioner' }));
-    expect(chips()).toEqual(['Shampoo', 'Conditioner*']);
+    expect(chips()).toEqual(['All', 'Shampoo', 'Conditioner*']);
 
     mockedStream.mockReturnValueOnce(
       streamOf(
@@ -257,8 +281,8 @@ describe('CioAgentOverview', () => {
       agenticPromises: [factories.aiOverviewPromise('shampoo for dry hair')],
     });
     rerender(<CioAgentOverview {...next} />);
-    await waitFor(() => expect(chips()).toEqual(['Mask*', 'Oil']));
-    expect(productLinks()).toEqual(['/p/c']);
+    await waitFor(() => expect(chips()).toEqual(['All*', 'Mask', 'Oil']));
+    expect(productLinks()).toEqual(['/p/c', '/p/d']);
   });
 
   it("should hold the chips' place while the answer and products load", async () => {

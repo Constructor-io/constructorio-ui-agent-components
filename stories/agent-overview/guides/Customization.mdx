@@ -20,20 +20,21 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
         .cio-agent-overview-message                     one per paragraph
       .cio-agent-overview-more                          "Show more" over the end of the second line, or "Show less" below, when the answer runs past two lines
     .cio-agent-overview-categories                      the category chips, one row that scrolls sideways when they don't fit
-      .cio-agent-overview-category                      each chip, also .cio-agent-chip; aria-pressed on the selected one
-    .cio-agent-overview-products                        the selected category's products, one row that scrolls sideways when they don't fit
+      .cio-agent-overview-category                      each chip, "All" first, also .cio-agent-chip; aria-pressed on the selected one
+    .cio-agent-overview-products                        the products of every category, or of the selected one, one row that scrolls sideways when they don't fit
       .cio-agent-overview-product                       each compact card, its photo down the left side
         .cio-agent-overview-product-link                the product's link
           .cio-agent-overview-product-image             the photo, filling the card's height
           .cio-agent-overview-product-text
+            .cio-agent-product-label                    the product's category, under "All" when the answer has several
             .cio-agent-overview-product-name
             .cio-agent-product-price
         .cio-agent-add-to-cart                          the round add-to-cart button beside the price, outside the link
 ```
 
-Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, a row of chips, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-chips` and `.cio-agent-skeleton-products`. Chips are added as categories arrive, and the first stays selected. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
+Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, a row of chips, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-chips` and `.cio-agent-skeleton-products`. Chips are added as categories arrive, and "All" stays selected. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
-Every answer shows a chip per category above one row of products, with the first category selected; the shopper picks another chip to see its products. A search for one kind of product gets one chip. A search that spans several, such as a gift or a routine, gets a chip for each category, whether the agent picked one product or several for it. When a category comes without a title, there are no chips and the row shows every product:
+The row shows every product the agent picked. A search that spans several categories, such as a gift or a routine, also gets chips above the row: "All", selected, and one per category to narrow the row to it; under "All", each card names its category. A search for one kind of product, or an answer with a category that has no title, gets no chips. Cards keep to about their own width, up to half as wide again, so one or two products don't stretch across the row:
 
 <Canvas of={LayoutStories.MultiCategory} />
 
@@ -54,12 +55,12 @@ The overview fills its container's width:
 | Property | Variable | Used for |
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
-| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label, and the category on a card |
 | \`fontSizeSm\` | \`--cio-font-size-sm\` | The answer, "Show more", chips, product names and prices |
 | \`lineHeight\` | \`--cio-line-height\` | The label, answer and chips |
-| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, "Show more", chips and prices |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, "Show more", chips, a card's category and prices |
 | \`primaryColor\` | \`--cio-color-primary\` | The label, answer, "Show more", chips' text and hover border, prices, the focus rings and the add-to-cart button's icon |
-| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle and the selected chip |
+| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle, the selected chip and a card's category |
 | \`productNameColor\` | \`--cio-color-product-name\` | Product names |
 | \`borderColor\` | \`--cio-color-border\` | The chips' and add-to-cart button's border, and the loading placeholders |
 | \`background\` | \`--cio-color-background\` | Chips (and the selected chip's text), product cards, behind product photos unless \`imageBackground\` is set, and the add-to-cart button |
@@ -93,6 +94,7 @@ The overview fills its container's width:
 | \`CioAgentOverview.showMore\` | Show more |
 | \`CioAgentOverview.showLess\` | Show less |
 | \`CioAgentOverview.categories.label\` | Product categories |
+| \`CioAgentOverview.categories.all\` | All |
 | \`CioAgentOverview.status.loading\` | Loading AI Overview |
 | \`CioAgentOverview.status.done\` | AI Overview loaded |
 | \`CioAgent.carousel.label\` | Products |

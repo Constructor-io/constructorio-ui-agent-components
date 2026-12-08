@@ -17,7 +17,6 @@ The component is scoped to `.cio-query-refinement-root`, and every element has a
     .cio-query-refinement-summary             one per paragraph
     .cio-query-refinement-filters             the active filters, as the chips the shopper has chosen
       .cio-query-refinement-filter            each one; .cio-query-refinement-filter-added if the refinement added it
-        .cio-query-refinement-filter-new      "New", on an added filter
         .cio-query-refinement-filter-remove   takes the filter off; not on a fixed filter
     .cio-query-refinement-chips
       .cio-query-refinement-question          "Any brand in mind?"
@@ -46,11 +45,11 @@ Until the summary arrives, the answer holds the label and a `.cio-query-refineme
 | Property | Variable | Used for |
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
-| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label, and "New" on added filters |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label |
 | \`fontSizeSm\` | \`--cio-font-size-sm\` | The summary, filters, question, chips, the box for the shopper's words and the error message |
 | \`lineHeight\` | \`--cio-line-height\` | All text |
 | \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, filters and chips |
-| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The question, and "New" |
+| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The question |
 | \`primaryColor\` | \`--cio-color-primary\` | Text, a hovered chip's border, the send button, and the focus rings |
 | \`accentColor\` | \`--cio-color-accent\` | The label's sparkle, and the active filters' fill |
 | \`mutedColor\` | \`--cio-color-muted\` | The placeholder, and the dashed border of "Something else" |
@@ -90,7 +89,6 @@ Query Refinement doesn't use the other properties: `fontSizeBase`, `fontSizeLg`,
 | \`CioQueryRefinement.close\` | Close |
 | \`CioQueryRefinement.input.label\` | Refine these results |
 | \`CioQueryRefinement.filters.label\` | Active filters |
-| \`CioQueryRefinement.filters.added\` | New |
 | \`CioQueryRefinement.filters.remove\` | Remove |
 | \`CioQueryRefinement.chips.label\` | Suggested refinements |
 | \`CioQueryRefinement.status.loading\` | Refining results |

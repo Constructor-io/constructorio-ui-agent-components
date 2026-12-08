@@ -59,12 +59,6 @@
   overflow-wrap: anywhere;
 }
 
-/* "New" marks a filter the refinement added in words, not only by colour. */
-.cio-query-refinement-filter-new {
-  font-size: var(--cio-font-size-xs);
-  font-weight: var(--cio-font-weight-semibold);
-}
-
 .cio-query-refinement-filter-remove {
   display: inline-flex;
   flex-shrink: 0;

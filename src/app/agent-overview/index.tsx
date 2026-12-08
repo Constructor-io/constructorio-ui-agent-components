@@ -27,39 +27,49 @@ import '../shared/agent.css';
 import './index.css';
 
 /**
- * The categories the overview offers as chips: every product set, when each has a title to put on
- * its chip. Without one, there are no chips and the row shows every product.
+ * The categories the overview offers as chips: every product set, when there are several and each
+ * has a title to put on its chip. One category offers no choice, and a set without a title has
+ * nothing to name it by: then there are no chips and the row shows every product.
  */
 function chipsOf(sections: IAgentOverviewSection[]): IAgentOverviewSection[] {
-  return sections.every((section) => section.title) ? sections : [];
+  return sections.length > 1 && sections.every((section) => section.title)
+    ? sections
+    : [];
 }
 
+/** The "All" chip's place in `selected`: the categories' chips count from 0. */
+const ALL = -1;
+
 /**
- * The category on screen: the first until the shopper picks another, and the first again for a new
- * search. Gives the chips, the selected one, and the products to show.
+ * The category on screen: every product until the shopper picks a category, and every product
+ * again for a new search. Gives the chips, the selected category (none for all), and the products
+ * to show.
  */
 function useCategory(sections: IAgentOverviewSection[]) {
-  const [selected, setSelected] = useState(0);
-  if (sections.length === 0 && selected !== 0) setSelected(0);
+  const [selected, setSelected] = useState(ALL);
+  if (sections.length === 0 && selected !== ALL) setSelected(ALL);
   const chips = chipsOf(sections);
-  const current = chips[Math.min(selected, chips.length - 1)];
+  const current: IAgentOverviewSection | undefined = chips[selected];
   const shown = current
     ? current.products
     : sections.flatMap((section) => section.products);
   return { chips, current, shown, select: setSelected };
 }
 
-/** One chip per category; the selected one is pressed. */
+/** "All", then one chip per category; the selected one is pressed. */
 function OverviewCategories({
   chips,
   current,
   label,
+  allLabel,
   onSelect,
 }: {
   chips: IAgentOverviewSection[];
   current: IAgentOverviewSection | undefined;
   /** Accessible name of the row of chips. */
   label: string;
+  /** The text of the chip that shows every product. */
+  allLabel: string;
   onSelect: (index: number) => void;
 }) {
   return (
@@ -68,6 +78,14 @@ function OverviewCategories({
       role="group"
       aria-label={label}
     >
+      <button
+        type="button"
+        className="cio-agent-chip cio-agent-overview-category"
+        aria-pressed={!current}
+        onClick={() => onSelect(ALL)}
+      >
+        {allLabel}
+      </button>
       {chips.map((section, index) => (
         <button
           // Two categories can share a title, so the position keeps keys unique.
@@ -198,14 +216,17 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
               textOnly={textOnly}
             />
           )}
-          {/* One chip per category, the first selected; the row shows the selected category, so
-              the overview stays one row high whatever the answer's shape. */}
+          {/* "All", selected, then one chip per category to narrow the row to it. */}
           {chips.length > 0 && (
             <OverviewCategories
               chips={chips}
               current={current}
               label={translateLabel(
                 'CioAgentOverview.categories.label',
+                translations
+              )}
+              allLabel={translateLabel(
+                'CioAgentOverview.categories.all',
                 translations
               )}
               onSelect={select}
@@ -216,6 +237,12 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
               // A new category starts its row at its first product.
               key={current ? chips.indexOf(current) : 'all'}
               products={shown}
+              // Every category's products in one row: each card says which category it's from.
+              categoryOf={
+                chips.length > 0 && !current
+                  ? (product) => sectionOf.get(product)?.title
+                  : undefined
+              }
               label={translateLabel('CioAgent.carousel.label', translations)}
               getProductUrl={callbacks?.getProductUrl}
               formatPrice={callbacks?.formatPrice}

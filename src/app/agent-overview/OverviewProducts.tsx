@@ -10,6 +10,8 @@ interface IOverviewProductsProps {
   products: IProduct[];
   /** Accessible name of the list. */
   label: string;
+  /** The category a card names above the product's name, when the row mixes categories. */
+  categoryOf?: (product: IProduct) => string | undefined;
   getProductUrl?: (product: IProduct) => string;
   formatPrice?: (product: IProduct) => string;
   onProductClick?: (event: React.MouseEvent, product: IProduct) => void;
@@ -28,6 +30,7 @@ interface IOverviewProductsProps {
 export default function OverviewProducts({
   products,
   label,
+  categoryOf,
   getProductUrl,
   formatPrice,
   onProductClick,
@@ -44,6 +47,7 @@ export default function OverviewProducts({
         const href = getProductUrl?.(product) ?? product.url;
         const price = priceOf(product, formatPrice);
         const nameId = `${nameIdPrefix}-${index}`;
+        const category = categoryOf?.(product);
         return (
           // Two products can share a URL, so the position keeps keys unique.
           <li
@@ -62,6 +66,11 @@ export default function OverviewProducts({
                 <img src={product.imageUrl} alt="" loading="lazy" />
               </span>
               <span className="cio-agent-overview-product-text">
+                {category && (
+                  <span className="cio-agent-product-label" title={category}>
+                    {category}
+                  </span>
+                )}
                 <span id={nameId} className="cio-agent-overview-product-name">
                   {product.itemName}
                 </span>

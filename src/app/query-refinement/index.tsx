@@ -163,10 +163,6 @@ function Filters({
   onRemove?: (filter: IFilterExpression) => void;
   translations?: Translations;
 }) {
-  const newLabel = translateLabel(
-    'CioQueryRefinement.filters.added',
-    translations
-  );
   const removeLabel = translateLabel(
     'CioQueryRefinement.filters.remove',
     translations
@@ -188,14 +184,6 @@ function Filters({
             className={`cio-query-refinement-filter${added ? ' cio-query-refinement-filter-added' : ''}`}
           >
             {label}
-            {added && (
-              <>
-                {' '}
-                <span className="cio-query-refinement-filter-new">
-                  {newLabel}
-                </span>
-              </>
-            )}
             {/* A fixed filter is the site's: the shopper can't take it off. */}
             {onRemove && isEditable(filter) && (
               <button

@@ -112,7 +112,8 @@
   scrollbar-width: thin;
 }
 
-/* Compact cards that share the row's width and scroll sideways when they don't fit. */
+/* Compact cards that share the row's width, up to half again their own, and scroll sideways when
+   they don't fit: one or two cards keep a card's shape instead of stretching across the row. */
 .cio-agent-overview-products {
   display: flex;
   gap: var(--cio-spacing-md);
@@ -130,6 +131,7 @@
   box-sizing: border-box;
   display: flex;
   flex: 1 0 var(--cio-agent-overview-card-width);
+  max-width: calc(var(--cio-agent-overview-card-width) * 1.5);
   min-width: 0;
   min-height: var(--cio-agent-overview-card-height);
   overflow: hidden;
