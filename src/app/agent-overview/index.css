@@ -43,14 +43,18 @@
   margin-top: var(--cio-spacing-md);
 }
 
-/* "Show more", as a line of text; its place is held while there's nothing more. */
-.cio-agent-overview-more,
-.cio-agent-overview-more-space {
-  height: calc(var(--cio-font-size-sm) * 1.5);
+.cio-agent-overview-answer-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cio-spacing-xs);
 }
 
+/* "Show more", as a line of text. Collapsed, it covers the end of the second line, and the text
+   fades out under it. */
 .cio-agent-overview-more {
   align-self: flex-start;
+  height: calc(var(--cio-font-size-sm) * 1.5);
   padding: 0;
   border: 0;
   background: none;
@@ -60,6 +64,18 @@
   color: var(--cio-color-primary);
   line-height: 1.5;
   cursor: pointer;
+}
+
+.cio-agent-overview-answer:not([data-expanded]) + .cio-agent-overview-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding-left: 2em;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--cio-color-background-muted) 2em
+  );
 }
 
 .cio-agent-overview-more:hover {
@@ -133,7 +149,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   mix-blend-mode: multiply;
 }
 
@@ -180,8 +196,13 @@
   line-height: var(--cio-line-height);
 }
 
+/* Sized to its text, so the card stays compact. */
 .cio-agent-overview-product .cio-agent-add-to-cart {
+  align-self: flex-start;
+  min-height: 28px;
   margin-top: auto;
+  padding: 0 10px;
+  font-size: var(--cio-font-size-xs);
 }
 
 /* The loading placeholder sits inside the card, which already pads and frames it. */

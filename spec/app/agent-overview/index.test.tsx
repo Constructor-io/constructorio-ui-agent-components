@@ -139,7 +139,7 @@ describe('CioAgentOverview', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('should hold the place of "Show more" while the answer fits in two lines', async () => {
+  it('should not offer "Show more" while the answer fits in two lines', async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -151,9 +151,7 @@ describe('CioAgentOverview', () => {
     const { container } = renderOverview();
     await screen.findByText('Casual looks.');
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
-    expect(
-      find(container, '.cio-agent-overview-more-space')
-    ).toBeInTheDocument();
+    expect(find(container, '.cio-agent-overview-answer')).toBeInTheDocument();
   });
 
   it('should offer "Show more" when the answer runs past two lines, and expand it', async () => {

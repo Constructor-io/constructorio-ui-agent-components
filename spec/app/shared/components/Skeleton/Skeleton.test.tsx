@@ -56,9 +56,6 @@ describe('Skeleton', () => {
     expect(
       container.querySelectorAll('.cio-agent-skeleton-answer-line').length
     ).toBe(2);
-    expect(
-      container.querySelector('.cio-agent-skeleton-answer-more')
-    ).toBeTruthy();
     const tiles = container.querySelectorAll('.cio-agent-skeleton-tile');
     expect(tiles.length).toBe(4);
     expect(

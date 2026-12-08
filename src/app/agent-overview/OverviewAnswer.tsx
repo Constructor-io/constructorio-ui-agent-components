@@ -42,8 +42,9 @@ function useOverflow(ref: React.RefObject<HTMLDivElement | null>): boolean {
 }
 
 /**
- * The overview's answer: two lines until the shopper asks for more, so the results stay in view,
- * then "Show more" or, while there's nothing more, the room it takes.
+ * The overview's answer: two lines until the shopper asks for more, so the results stay in view.
+ * When the two lines cut it off, "Show more" sits over the end of the second line, so it takes no
+ * row of its own.
  */
 export default function OverviewAnswer({
   paragraphs,
@@ -58,7 +59,7 @@ export default function OverviewAnswer({
   const overflowing = useOverflow(answerRef);
 
   return (
-    <>
+    <div className="cio-agent-overview-answer-wrap">
       <div
         ref={answerRef}
         id={answerId}
@@ -72,7 +73,7 @@ export default function OverviewAnswer({
           </p>
         ))}
       </div>
-      {overflowing || expanded ? (
+      {(overflowing || expanded) && (
         <button
           type="button"
           className="cio-agent-overview-more"
@@ -87,10 +88,7 @@ export default function OverviewAnswer({
             translations
           )}
         </button>
-      ) : (
-        // Holds the button's place, so the cards don't move when it appears.
-        <div className="cio-agent-overview-more-space" aria-hidden="true" />
       )}
-    </>
+    </div>
   );
 }

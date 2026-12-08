@@ -131,11 +131,6 @@
   width: 60%;
 }
 
-/* Show more's place: as tall as the button. */
-.cio-agent-skeleton-answer-more {
-  height: calc(var(--cio-font-size-sm) * 1.5);
-}
-
 .cio-agent-skeleton-tiles {
   gap: var(--cio-spacing-md);
 }
@@ -203,7 +198,8 @@
 /* The add-to-cart button's box, as an outline. */
 .cio-agent-skeleton-tile-button {
   box-sizing: border-box;
-  height: 32px;
+  width: 96px;
+  height: 28px;
   border: 1px solid var(--cio-color-border);
   border-radius: var(--cio-radius-md);
 }
