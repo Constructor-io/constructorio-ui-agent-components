@@ -92,17 +92,9 @@ jobs:
       version: ${{ needs.update_package_version.outputs.version }}
     secrets: inherit
 
-  # Starts Deploy Storybook as its own run: called from here, its Pages deploy can't find the uploaded site.
   deploy_storybook:
     needs: publish_to_npm
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - name: Start Deploy Storybook
-        run: gh workflow run deploy-storybook.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
-        env:
-          GH_TOKEN: ${{ github.token }}
+    uses: ./.github/workflows/deploy-storybook.yml
 
   final_deployment_notification:
     if: always()
