@@ -49,6 +49,13 @@
   color: var(--cio-color-muted);
 }
 
+/* In the column the narrow form becomes, flex: 1 would size the field's height from its text. */
+@container (max-width: 480px) {
+  .cio-query-refinement-input {
+    flex: none;
+  }
+}
+
 .cio-query-refinement-submit {
   flex-shrink: 0;
   height: 36px;
