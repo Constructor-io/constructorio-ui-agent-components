@@ -42,3 +42,34 @@ export const SmallContainer: Story = {
     await expect(Math.round(submit.height)).toBe(36);
   },
 };
+
+export const LongChip: Story = {
+  // A chip's label comes from the agent and can be longer than the screen is wide: the chip wraps
+  // inside the container rather than pushing the page sideways.
+  render: (args) => (
+    <div data-testid="container" style={{ width: 360 }}>
+      <CioQueryRefinement {...args} pageContext={demoPageContext} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const chip = await waitFor(
+      () => {
+        const element = canvasElement.querySelector(
+          '.cio-query-refinement-chip'
+        );
+        if (!element) throw new Error('The chips have not arrived yet');
+        return element as HTMLElement;
+      },
+      { timeout: 60_000 }
+    );
+    chip.textContent =
+      'Lightweight breathable linen-blend options for hot summer weather';
+    const container = canvasElement.querySelector(
+      '[data-testid="container"]'
+    ) as HTMLElement;
+    await expect(container.scrollWidth).toBe(container.clientWidth);
+    await expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(
+      container.getBoundingClientRect().right
+    );
+  },
+};
