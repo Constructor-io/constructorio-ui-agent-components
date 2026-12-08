@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { CioQueryRefinement } from '@src/index';
 
@@ -23,23 +23,36 @@ export default meta;
 type Story = StoryObj<DemoArgs>;
 
 export const SmallContainer: Story = {
-  // Below 480px the Refine button goes under the field, and both keep their full height.
+  // On a phone-sized container, the box "Something else" opens keeps its height and its buttons
+  // stay inside the container, beside the field.
+  render: (args) => (
+    <div data-testid="container" style={{ width: 360 }}>
+      <CioQueryRefinement {...args} pageContext={demoPageContext} />
+    </div>
+  ),
   play: async ({ canvasElement }) => {
-    const input = await waitFor(() => {
-      const element = canvasElement.querySelector(
-        '.cio-query-refinement-input'
-      );
-      if (!element) throw new Error('The refine field has not rendered yet');
-      return element as HTMLElement;
-    });
-    const button = canvasElement.querySelector(
-      '.cio-query-refinement-submit'
+    const other = await within(canvasElement).findByRole(
+      'button',
+      { name: 'Something else' },
+      { timeout: 60_000 }
+    );
+    await userEvent.click(other);
+    const form = canvasElement.querySelector(
+      '.cio-query-refinement-form'
     ) as HTMLElement;
-    const field = input.getBoundingClientRect();
-    const submit = button.getBoundingClientRect();
-    await expect(submit.top).toBeGreaterThanOrEqual(field.bottom);
-    await expect(Math.round(field.height)).toBe(36);
-    await expect(Math.round(submit.height)).toBe(36);
+    const close = canvasElement.querySelector(
+      '.cio-query-refinement-close'
+    ) as HTMLElement;
+    const container = canvasElement.querySelector(
+      '[data-testid="container"]'
+    ) as HTMLElement;
+    const field = form.getBoundingClientRect();
+    await expect(Math.round(field.height)).toBe(40);
+    await expect(close.getBoundingClientRect().top).toBeLessThan(field.bottom);
+    await expect(close.getBoundingClientRect().right).toBeLessThanOrEqual(
+      container.getBoundingClientRect().right
+    );
+    await expect(container.scrollWidth).toBe(container.clientWidth);
   },
 };
 

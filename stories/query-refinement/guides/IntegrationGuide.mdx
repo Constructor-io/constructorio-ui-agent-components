@@ -5,7 +5,7 @@ import * as CioQueryRefinementStories from '../reference/CioQueryRefinement.stor
 
 # Integration Guide
 
-Query Refinement is a refine box for a product listing page (PLP): shoppers narrow the listing in their own words ("under $200", "only in black") or by tapping a chip. The agent rewrites the listing's filters, and the component shows a short summary, the active filters with the new ones marked, and chips for the next refinement. Your page keeps rendering the products.
+Query Refinement narrows a product listing page (PLP) with the agent: shoppers tap a chip, or tap "Something else" to say it in their own words ("under $200", "only in black"). The agent rewrites the listing's filters, and the component shows a short summary, the active filters as chips the shopper can remove, and chips for the next refinement. Your page keeps rendering the products.
 
 **Before you start**, ask your Integration Engineer to turn Query Refinement on for your index key. Until it's on, every refinement fails with a 400 saying "Mode 'query_refinement' is not configured for this index key".
 
@@ -64,7 +64,7 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
 
    <Canvas of={CioQueryRefinementStories.Default} />
 
-4. **Run your search with the refined listing.** `callbacks.onListingChange(pageContext, { added, removed })` fires when the shopper's words or a chip change the listing. Run your normal search or browse call with its filters, so sorting, pagination and your facet panel work as today, and pass the new listing back as `pageContext`. The component recognizes it and doesn't send it again, whichever form you pass its filters in.
+4. **Run your search with the refined listing.** `callbacks.onListingChange(pageContext, { added, removed })` fires when the shopper's words, a chip or a removed filter change the listing. Run your normal search or browse call with its filters, so sorting, pagination and your facet panel work as today, and pass the new listing back as `pageContext`. The component recognizes it and doesn't send it again, whichever form you pass its filters in.
 
    The reported `filters` is usually a list of expressions, `{ name, value }` or `{ name, range }`. To send them as the JavaScript client's `filters` object:
 
@@ -96,11 +96,11 @@ Query Refinement is a refine box for a product listing page (PLP): shoppers narr
 
 ### Checking it works
 
-Search for something, then type "under 100" in the refine box. In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters.
+Search for something, tap "Something else" and type "under 100". In the network tab, filter on `query_refinement`: a `POST` answers 200 with an event stream, the summary and chips appear, and `onListingChange` fires with the new filters.
 
 ### Nothing is sent
 
-Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either: the refine box shows, but the shopper's words aren't sent until there's a listing. The control arm of an A/B test (`abTest.isControl`) sends nothing and shows nothing.
+Without a key nothing is sent: pass `cioJsClient` or `apiKey`. A `null` `pageContext` sends nothing either, and shows nothing until there's a listing. The control arm of an A/B test (`abTest.isControl`) sends nothing and shows nothing.
 
 ### Requests fail with a 400
 

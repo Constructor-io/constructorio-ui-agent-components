@@ -59,9 +59,14 @@ export function toFilterList(
   });
 }
 
+/** Whether the shopper may change a filter: a fixed one (`match_type` `all` or `none`) is the site's. */
+export function isEditable(filter: IFilterExpression): boolean {
+  return !filter.match_type || filter.match_type === 'any';
+}
+
 /**
  * The listing after a chip tap: the chip's filter replaces the editable filter with the same name,
- * or is added. A fixed filter (`match_type` `all` or `none`) is never changed.
+ * or is added. A fixed filter is never changed.
  */
 export function applyChoice(
   pageContext: IListingPageContext,
@@ -70,15 +75,26 @@ export function applyChoice(
   const { filters, filter_match_types: matchTypes, ...rest } = pageContext;
   const list = toFilterList(filters, matchTypes);
   const index = list.findIndex(
-    (filter) =>
-      filter.name === choice.filter.name &&
-      (!filter.match_type || filter.match_type === 'any')
+    (filter) => filter.name === choice.filter.name && isEditable(filter)
   );
   const next =
     index === -1
       ? [...list, choice.filter]
       : list.map((filter, i) => (i === index ? choice.filter : filter));
   return { ...rest, filters: next };
+}
+
+/** The listing without one of its editable filters, matched by value. A fixed filter stays. */
+export function removeFilter(
+  pageContext: IListingPageContext,
+  filter: IFilterExpression
+): IListingPageContext {
+  const { filters, filter_match_types: matchTypes, ...rest } = pageContext;
+  const key = filterKey(filter);
+  const list = toFilterList(filters, matchTypes).filter(
+    (each) => !isEditable(each) || filterKey(each) !== key
+  );
+  return { ...rest, filters: list };
 }
 
 /** A filter's identity by value: the same whatever the order of its values. */

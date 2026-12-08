@@ -25,7 +25,10 @@ const defaultTranslations: Translations = {
   'CioQueryRefinement.error': "We couldn't refine these results. Try again.",
   'CioQueryRefinement.filters.label': 'Active filters',
   'CioQueryRefinement.filters.added': 'New',
+  'CioQueryRefinement.filters.remove': 'Remove',
   'CioQueryRefinement.chips.label': 'Suggested refinements',
+  'CioQueryRefinement.other': 'Something else',
+  'CioQueryRefinement.close': 'Close',
   'CioQueryRefinement.status.loading': 'Refining results',
   'CioQueryRefinement.status.done': 'Results refined',
 };

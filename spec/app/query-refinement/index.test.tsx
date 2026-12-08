@@ -11,6 +11,7 @@ import {
   qrItemResults,
   qrMessage,
   qrStart,
+  refinedSneakers,
   refinedTurn,
   sneakers,
 } from '@spec/__tests__/queryRefinementEvents';
@@ -95,30 +96,66 @@ describe('CioQueryRefinement', () => {
     const chips = screen.getByRole('group', { name: 'Any brand in mind?' });
     expect(
       [...chips.querySelectorAll('button')].map((b) => b.textContent)
-    ).toEqual(['Nike', 'Adidas', 'New Balance']);
+    ).toEqual(['Nike', 'Adidas', 'New Balance', 'Something else']);
+    // The shopper's own words wait behind "Something else" while there are chips to lead with.
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    // Each active filter the shopper may change can be taken off.
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Remove / })
+        .map((b) => b.ariaLabel)
+    ).toEqual(['Remove men', 'Remove white', 'Remove $0–$1,000']);
     // The sparkle marks the AI label only, not the chips.
     expect(chips.querySelector('svg')).toBeNull();
     // A turn the page started shows the listing; it never reports one back.
     expect(onListingChange).not.toHaveBeenCalled();
   });
 
-  it("should send the shopper's words when they submit, by button or Enter", async () => {
+  it("should send the shopper's words from the box Something else opens, by button or Enter", async () => {
     const user = userEvent.setup();
-    mockedStream.mockReturnValue(controlledStream().stream);
+    mockedStream.mockImplementation(() => streamOf(...refinedTurn()));
     renderRefinement();
 
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
     const input = screen.getByRole('textbox', { name: 'Refine these results' });
+    expect(input).toHaveFocus();
     expect(input).toHaveAttribute(
       'placeholder',
       'Try "for summer" or "in blue"'
     );
+    // The chips stay, so the shopper can still tap one instead.
+    expect(screen.getByRole('button', { name: 'Nike' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Something else' })
+    ).not.toBeInTheDocument();
     await user.type(input, 'white ones under 1000');
     await user.click(screen.getByRole('button', { name: 'Refine' }));
     expect(bodyOf(1).shopper_input).toBe('white ones under 1000');
 
-    await user.clear(input);
-    await user.type(input, 'black ones{Enter}');
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
+    await user.clear(screen.getByRole('textbox'));
+    await user.type(screen.getByRole('textbox'), 'black ones{Enter}');
     expect(bodyOf(2).shopper_input).toBe('black ones');
+  });
+
+  it('should close the box and return focus to Something else', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValue(streamOf(...refinedTurn()));
+    renderRefinement();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Something else' })
+    ).toHaveFocus();
+    expect(mockedStream).toHaveBeenCalledTimes(1);
   });
 
   it('should reach and apply a chip with the keyboard, sending no shopper input', async () => {
@@ -128,25 +165,75 @@ describe('CioQueryRefinement', () => {
     await screen.findByRole('button', { name: 'Nike' });
     mockedStream.mockReturnValue(controlledStream().stream);
 
-    screen.getByRole('textbox').focus();
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'Refine' })).toHaveFocus();
+    screen.getByRole('button', { name: 'Remove $0–$1,000' }).focus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Nike' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(bodyOf(1)).not.toHaveProperty('shopper_input');
   });
 
-  it('should move focus to the refine box after a chip tap, as the chips go', async () => {
+  it('should move focus to the answer after a chip tap, as the chips go', async () => {
     const user = userEvent.setup();
     mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
-    renderRefinement();
+    const { container } = renderRefinement();
     const nike = await screen.findByRole('button', { name: 'Nike' });
     mockedStream.mockReturnValue(controlledStream().stream);
     await user.click(nike);
     expect(
-      screen.getByRole('textbox', { name: 'Refine these results' })
+      container.querySelector('.cio-query-refinement-answer')
     ).toHaveFocus();
+  });
+
+  it('should take a filter off as a turn of its own, with no shopper input', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
+    // The site shows the refined listing, so its filters are the ones on screen.
+    const { container } = renderRefinement({ pageContext: refinedSneakers });
+    const remove = await screen.findByRole('button', { name: 'Remove white' });
+    mockedStream.mockReturnValue(controlledStream().stream);
+
+    await user.click(remove);
+    const body = mockedStream.mock.calls[1][0].body as {
+      shopper_input?: string;
+      page_context: { filters: { name: string }[] };
+    };
+    expect(body).not.toHaveProperty('shopper_input');
+    expect(body.page_context.filters.map((f) => f.name)).toEqual([
+      'facet_gender',
+      'price',
+    ]);
+    expect(screen.getByText('Refining with AI')).toBeInTheDocument();
+    // No filter can be taken off while the turn runs.
+    expect(
+      screen.queryByRole('button', { name: /^Remove / })
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector('.cio-query-refinement-answer')
+    ).toHaveFocus();
+  });
+
+  it("should not offer to remove a fixed filter, which is the site's", async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        qrStart,
+        qrMessage('Sneakers, never from X.'),
+        qrItemResults({
+          ...sneakers,
+          filters: [
+            { name: 'facet_gender', value: ['men'] },
+            { name: 'brand', value: ['X'], match_type: 'none' },
+          ],
+        }),
+        qrEnd
+      )
+    );
+    renderRefinement();
+    await screen.findByText('Sneakers, never from X.');
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Remove / })
+        .map((b) => b.ariaLabel)
+    ).toEqual(['Remove men']);
   });
 
   it('should apply a chip with Space', async () => {
@@ -174,6 +261,13 @@ describe('CioQueryRefinement', () => {
     expect(screen.queryByText('Refined by AI')).not.toBeInTheDocument();
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(container.querySelector('.cio-query-refinement-filters')).toBeNull();
+    // With no chips to lead with, the box for the shopper's own words shows at once, with no close.
+    expect(
+      screen.getByRole('textbox', { name: 'Refine these results' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Close' })
+    ).not.toBeInTheDocument();
   });
 
   it('should show the summary and chips when nothing matches, and keep the listing', async () => {
@@ -318,12 +412,18 @@ describe('CioQueryRefinement', () => {
     const { container } = renderRefinement({
       translations: {
         'CioQueryRefinement.badge': 'Narrowed by AI',
-        'CioQueryRefinement.submit': 'Narrow',
+        'CioQueryRefinement.other': 'Anything else',
+        'CioQueryRefinement.filters.remove': 'Take off',
       },
       callbacks: { formatFilter: (f) => `${f.name}: ${f.value?.join('/')}` },
     });
     await screen.findByText('Narrowed by AI');
-    expect(screen.getByRole('button', { name: 'Narrow' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Anything else' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Take off facet_gender: men' })
+    ).toBeInTheDocument();
     expect(
       container.querySelector('.cio-query-refinement-filter')?.textContent
     ).toBe('facet_gender: men');

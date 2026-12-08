@@ -210,6 +210,34 @@ describe('useQueryRefinement', () => {
     ]);
   });
 
+  it('should remove a filter as a turn of its own, and report the listing without it', async () => {
+    const { result, onListingChange } = await settled({
+      pageContext: refinedSneakers,
+    });
+    const without: IListingPageContext = {
+      page_type: 'plp',
+      search_term: 'sneakers',
+      filters: [
+        { name: 'facet_gender', value: ['men'] },
+        { name: 'price', value: ['0-1000'] },
+      ],
+    };
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('Any color.'), qrItemResults(without), qrEnd)
+    );
+
+    act(() =>
+      result.current.removeFilter({ name: 'facet_color', value: ['white'] })
+    );
+    expect(call(1).body).toEqual({ page_context: without });
+    await waitFor(() => expect(result.current.status).toBe('done'));
+
+    expect(onListingChange).toHaveBeenCalledWith(without, {
+      added: [],
+      removed: [{ name: 'facet_color', value: ['white'] }],
+    });
+  });
+
   it('should refine the listing the site changed by hand, and not report it back', async () => {
     const { result, rerender, onListingChange } = await settled();
     const women: IListingPageContext = {
