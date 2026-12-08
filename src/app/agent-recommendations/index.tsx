@@ -5,7 +5,6 @@ import buildThemeStyles from '@src/utils/theme';
 import translate, { translateLabel } from '@src/utils/translate';
 
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
-import SparkleSVG from '../shared/components/icons/SparkleSVG';
 import ProductCard from '../shared/components/ProductCard/ProductCard';
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
 import Skeleton from '../shared/components/Skeleton/Skeleton';
@@ -147,7 +146,6 @@ export default function CioAgentRecommendations(
                     }
                   }}
                 >
-                  <SparkleSVG />
                   {option}
                 </button>
               ))}

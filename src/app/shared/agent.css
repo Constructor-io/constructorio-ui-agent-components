@@ -12,7 +12,7 @@
 }
 
 /* A suggested next step the agent offers: Query Refinement's chips and Agent Recommendations'
-   options. */
+   options. A pill, so it doesn't read as a form button like Refine; filled once selected. */
 .cio-agent-chip {
   display: inline-flex;
   flex-shrink: 0;
@@ -21,7 +21,7 @@
   min-height: 36px;
   padding: var(--cio-spacing-sm) var(--cio-spacing-lg);
   border: 1px solid var(--cio-color-border);
-  border-radius: var(--cio-radius-md);
+  border-radius: 999px;
   background: var(--cio-color-background);
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-sm);
@@ -30,13 +30,6 @@
   line-height: var(--cio-line-height);
   white-space: nowrap;
   cursor: pointer;
-}
-
-.cio-agent-chip svg {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  color: var(--cio-color-muted);
 }
 
 .cio-agent-chip:hover:not([aria-disabled='true']) {
@@ -48,10 +41,11 @@
   outline-offset: 2px;
 }
 
-/* A 1px border plus a 1px inset ring, so selecting a chip does not shift the row. */
+/* Selected: filled in the accent colour. aria-pressed says it without relying on colour. */
 .cio-agent-chip[aria-pressed='true'] {
   border-color: var(--cio-color-accent);
-  box-shadow: inset 0 0 0 1px var(--cio-color-accent);
+  background: var(--cio-color-accent);
+  color: var(--cio-color-background);
   cursor: default;
 }
 

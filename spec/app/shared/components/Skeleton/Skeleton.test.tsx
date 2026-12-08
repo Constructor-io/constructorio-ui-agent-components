@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 
-import Skeleton from '@src/app/shared/components/Skeleton/Skeleton';
+import Skeleton, {
+  SkeletonAnswer,
+  SkeletonProducts,
+} from '@src/app/shared/components/Skeleton/Skeleton';
 
 describe('Skeleton', () => {
   it('renders default 3 rows with 5 cards each', () => {
@@ -40,6 +43,44 @@ describe('Skeleton', () => {
     // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
     const title = container.querySelector('.cio-agent-skeleton-title');
     expect(title).toBeNull();
+  });
+
+  it('lays an answer out as lines of text and framed cards, with no label of its own', () => {
+    const { container } = render(
+      <div>
+        <SkeletonAnswer lines={2} cards={4} />
+      </div>
+    );
+    expect(screen.queryByText('Finding products for you')).toBeNull();
+    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
+    expect(
+      container.querySelectorAll('.cio-agent-skeleton-answer-line').length
+    ).toBe(2);
+    expect(
+      container.querySelectorAll(
+        '.cio-agent-skeleton-products-framed .cio-agent-skeleton-card'
+      ).length
+    ).toBe(4);
+    expect(
+      container.querySelector('.cio-agent-skeleton-section')
+    ).toHaveAttribute('aria-hidden', 'true');
+    /* eslint-enable testing-library/no-container, testing-library/no-node-access */
+  });
+
+  it('renders framed cards with the image, label, two name lines and price', () => {
+    const { container } = render(
+      <div>
+        <SkeletonProducts cards={1} framed />
+      </div>
+    );
+    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
+    const card = container.querySelector('.cio-agent-skeleton-card');
+    expect(card?.querySelector('.cio-agent-skeleton-card-image')).toBeTruthy();
+    expect(card?.querySelectorAll('.cio-agent-skeleton-card-name').length).toBe(
+      2
+    );
+    expect(card?.querySelector('.cio-agent-skeleton-card-price')).toBeTruthy();
+    /* eslint-enable testing-library/no-container, testing-library/no-node-access */
   });
 
   it('shows title skeleton by default', () => {

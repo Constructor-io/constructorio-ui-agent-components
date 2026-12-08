@@ -169,6 +169,10 @@ describe('CioAgentRecommendations', () => {
     expect(
       screen.getByRole('button', { name: 'Slim cardholders' })
     ).toHaveAttribute('aria-pressed', 'true');
+    // The sparkle marks the AI label only, not the options.
+    const pressed = screen.getByRole('button', { name: 'Slim cardholders' });
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(pressed.querySelector('svg')).toBeNull();
     expect(mockedFetch).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({

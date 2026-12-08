@@ -103,3 +103,128 @@
   width: 60px;
   height: 14px;
 }
+
+/* A placeholder line: as tall as one line of the text it stands for, with the bone inside. */
+.cio-agent-skeleton-line {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+
+.cio-agent-skeleton-line > .cio-agent-skeleton-bone {
+  width: 100%;
+  height: 0.75em;
+}
+
+/* An answer's placeholder: the same gaps as the answer's message and carousel. */
+.cio-agent-skeleton-answer {
+  gap: var(--cio-spacing-md);
+}
+
+.cio-agent-skeleton-answer-text {
+  margin-bottom: var(--cio-spacing-lg);
+}
+
+.cio-agent-skeleton-answer-line {
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-base);
+  line-height: var(--cio-line-height);
+}
+
+.cio-agent-skeleton-answer-line:last-child > .cio-agent-skeleton-bone {
+  width: 60%;
+}
+
+/* Cards sized like the carousel's: the same count across, gap and peek at each width, and the
+   same 12px of room above and below the row. */
+.cio-agent-skeleton-products-framed {
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.cio-agent-skeleton-products-framed > .cio-agent-skeleton-card {
+  flex: 0 0 calc(50% - 2%);
+}
+
+@media (min-width: 640px) {
+  .cio-agent-skeleton-products-framed {
+    gap: 14px;
+  }
+
+  .cio-agent-skeleton-products-framed > .cio-agent-skeleton-card {
+    flex-basis: calc(33.333% - 1.33%);
+  }
+}
+
+@media (min-width: 920px) {
+  .cio-agent-skeleton-products-framed {
+    gap: 16px;
+  }
+
+  .cio-agent-skeleton-products-framed > .cio-agent-skeleton-card {
+    flex-basis: calc(25% - 1%);
+  }
+}
+
+@media (min-width: 1200px) {
+  .cio-agent-skeleton-products-framed {
+    gap: 24px;
+  }
+
+  .cio-agent-skeleton-products-framed > .cio-agent-skeleton-card {
+    flex-basis: calc(16.667% - 0.67%);
+  }
+}
+
+/* The product card's frame (.cio-agent-product) and its content's spacing. */
+.cio-agent-skeleton-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 176px;
+  max-width: 256px;
+  overflow: hidden;
+  border: 1px solid var(--cio-color-border);
+  border-radius: var(--cio-radius-lg);
+  background: var(--cio-color-background);
+}
+
+.cio-agent-skeleton-card-image {
+  aspect-ratio: 3 / 4;
+  border-radius: 0;
+}
+
+.cio-agent-skeleton-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cio-spacing-xs);
+  padding: var(--cio-spacing-md) 12px 12px;
+  font-family: var(--cio-font-family);
+}
+
+.cio-agent-skeleton-card-label {
+  font-size: var(--cio-font-size-xs);
+  line-height: var(--cio-line-height);
+}
+
+.cio-agent-skeleton-card-label > .cio-agent-skeleton-bone {
+  width: 50%;
+}
+
+.cio-agent-skeleton-card-name {
+  font-size: var(--cio-font-size-sm);
+  line-height: 1.4;
+}
+
+.cio-agent-skeleton-card-name:last-child > .cio-agent-skeleton-bone {
+  width: 70%;
+}
+
+.cio-agent-skeleton-card-price {
+  font-size: var(--cio-font-size-sm);
+  line-height: normal;
+}
+
+.cio-agent-skeleton-card-price > .cio-agent-skeleton-bone {
+  width: 30%;
+}

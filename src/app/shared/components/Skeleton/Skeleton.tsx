@@ -8,34 +8,91 @@ import './Skeleton.css';
 const DEFAULT_ROWS = 3;
 const DEFAULT_CARDS = 5;
 
-function SkeletonProduct({ imageOnly }: { imageOnly: boolean }) {
+function SkeletonProduct() {
   return (
     <div className="cio-agent-skeleton-product">
       <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-image" />
-      {!imageOnly && (
-        <>
-          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
-          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
-        </>
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
+    </div>
+  );
+}
+
+/** One line of placeholder text, as tall as a line of the text it stands for. */
+function SkeletonLine({ className }: { className: string }) {
+  return (
+    <div className={`cio-agent-skeleton-line ${className}`}>
+      <div className="cio-agent-skeleton-bone" />
+    </div>
+  );
+}
+
+/**
+ * A product card's placeholder in the card's own frame: the 3:4 image, then the label, a
+ * two-line name and the price, each line as tall as the text it stands for.
+ */
+function SkeletonCard() {
+  return (
+    <div className="cio-agent-skeleton-card">
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-card-image" />
+      <div className="cio-agent-skeleton-card-content">
+        <SkeletonLine className="cio-agent-skeleton-card-label" />
+        <div>
+          <SkeletonLine className="cio-agent-skeleton-card-name" />
+          <SkeletonLine className="cio-agent-skeleton-card-name" />
+        </div>
+        <SkeletonLine className="cio-agent-skeleton-card-price" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A row of product card placeholders, for products still on their way. Decorative. `framed`
+ * cards take the carousel's card size and frame, so the row is as tall as the products it
+ * stands for.
+ */
+export function SkeletonProducts({
+  cards = DEFAULT_CARDS,
+  framed = false,
+}: {
+  cards?: number;
+  framed?: boolean;
+}) {
+  return (
+    <div
+      className={`cio-agent-skeleton-products${framed ? ' cio-agent-skeleton-products-framed' : ''}`}
+      aria-hidden="true"
+    >
+      {Array.from({ length: cards }, (_, i) =>
+        framed ? <SkeletonCard key={i} /> : <SkeletonProduct key={i} />
       )}
     </div>
   );
 }
 
-/** A row of product card placeholders, for products still on their way. Decorative. */
-export function SkeletonProducts({
+/**
+ * An answer's placeholder, laid out like the answer: lines of text, then a row of product cards.
+ * The component's own label stays above it, so it has none of its own. Decorative.
+ */
+export function SkeletonAnswer({
+  lines = 2,
   cards = DEFAULT_CARDS,
-  imageOnly = false,
 }: {
+  lines?: number;
   cards?: number;
-  /** Show only each card's image placeholder. */
-  imageOnly?: boolean;
 }) {
   return (
-    <div className="cio-agent-skeleton-products" aria-hidden="true">
-      {Array.from({ length: cards }, (_, i) => (
-        <SkeletonProduct key={i} imageOnly={imageOnly} />
-      ))}
+    <div
+      className="cio-agent-skeleton-section cio-agent-skeleton-answer"
+      aria-hidden="true"
+    >
+      <div className="cio-agent-skeleton-answer-text">
+        {Array.from({ length: lines }, (_, i) => (
+          <SkeletonLine key={i} className="cio-agent-skeleton-answer-line" />
+        ))}
+      </div>
+      <SkeletonProducts cards={cards} framed />
     </div>
   );
 }

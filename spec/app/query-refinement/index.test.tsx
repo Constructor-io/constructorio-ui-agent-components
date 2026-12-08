@@ -94,6 +94,8 @@ describe('CioQueryRefinement', () => {
     expect(
       [...chips.querySelectorAll('button')].map((b) => b.textContent)
     ).toEqual(['Nike', 'Adidas', 'New Balance']);
+    // The sparkle marks the AI label only, not the chips.
+    expect(chips.querySelector('svg')).toBeNull();
     // A turn the page started shows the listing; it never reports one back.
     expect(onListingChange).not.toHaveBeenCalled();
   });

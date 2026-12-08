@@ -105,17 +105,12 @@
   line-height: var(--cio-line-height);
 }
 
-/* A filter the refinement added: a stronger border, and a visible "New" that says it without
-   relying on colour. */
-.cio-query-refinement-filter-added {
-  border-color: var(--cio-color-accent);
-  font-weight: var(--cio-font-weight-semibold);
-}
-
+/* A filter the refinement added keeps the plain tag (.cio-query-refinement-filter-added stays as
+   a hook); its visible "New", in the accent colour, says it without relying on colour. */
 .cio-query-refinement-filter-new {
   font-size: var(--cio-font-size-xs);
-  font-weight: var(--cio-font-weight-medium);
-  color: var(--cio-color-muted);
+  font-weight: var(--cio-font-weight-semibold);
+  color: var(--cio-color-accent);
 }
 
 .cio-query-refinement-error {
@@ -142,4 +137,3 @@
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
 }
-

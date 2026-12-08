@@ -11,7 +11,6 @@ import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
-import SparkleSVG from '../shared/components/icons/SparkleSVG';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
 import defaultFilterLabel from './filterLabel';
@@ -208,7 +207,6 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
                     inputRef.current?.focus();
                   }}
                 >
-                  <SparkleSVG />
                   {choice.label}
                 </button>
               ))}

@@ -80,6 +80,16 @@ describe('CioAgentOverview', () => {
     expect(find(container, '.cio-agent-skeleton-section')).toBeInTheDocument();
   });
 
+  it("should hold the answer's place while loading, under the one AI label", () => {
+    mockedStream.mockReturnValue(controlledStream().stream);
+    const { container } = renderOverview();
+    expect(screen.getAllByText('AI Overview')).toHaveLength(1);
+    expect(screen.queryByText('Finding products for you')).toBeNull();
+    expect(
+      find(container, '.cio-agent-skeleton-answer .cio-agent-skeleton-card')
+    ).toBeInTheDocument();
+  });
+
   it('should show the badge and message as soon as the message arrives', async () => {
     const controlled = controlledStream();
     mockedStream.mockReturnValue(controlled.stream);

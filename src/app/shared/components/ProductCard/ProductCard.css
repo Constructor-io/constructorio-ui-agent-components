@@ -1,6 +1,7 @@
 /* Every product card: a white frame, the image edge to edge, then the name and price, and an
    optional add-to-cart button. */
 .cio-agent-product {
+  box-sizing: border-box;
   display: flex;
   height: 100%;
   flex-direction: column;
@@ -36,7 +37,9 @@
   background: transparent;
 }
 
+/* Block, so the image leaves no line gap under it. */
 .cio-agent-product .cio-product-card-image {
+  display: block;
   aspect-ratio: 3 / 4;
   min-height: 0;
   border-radius: 0;

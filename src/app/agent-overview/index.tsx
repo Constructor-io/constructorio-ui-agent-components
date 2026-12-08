@@ -9,7 +9,8 @@ import translate, { translateLabel } from '@src/utils/translate';
 
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
 import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
-import Skeleton, {
+import {
+  SkeletonAnswer,
   SkeletonProducts,
 } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
@@ -117,14 +118,9 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
           aria-busy={status !== 'done'}
         >
           <AgentLabel text={badge} className="cio-agent-overview-badge" />
-          {!hasContent && (
-            <Skeleton
-              rows={1}
-              showTitle={false}
-              cards={4}
-              translations={translations}
-            />
-          )}
+          {/* Laid out like the answer, so the page below moves as little as possible when it
+              arrives. */}
+          {!hasContent && <SkeletonAnswer cards={4} />}
           {paragraphs.map((text, index) => (
             // Paragraphs only ever append, so the index is a stable key.
             <p key={index} className="cio-agent-overview-message">
@@ -148,7 +144,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
             />
           )}
           {hasContent && products.length === 0 && (
-            <SkeletonProducts cards={4} imageOnly />
+            <SkeletonProducts cards={4} framed />
           )}
         </div>
       )}
