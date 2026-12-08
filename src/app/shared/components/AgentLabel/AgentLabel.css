@@ -1,0 +1,21 @@
+/* The AI label: a sparkle in the accent colour and a short name, as plain text, so it marks the
+   content without reading as a button or a tag. */
+.cio-agent-label {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-xs);
+  font-weight: var(--cio-font-weight-medium);
+  color: var(--cio-color-primary);
+  line-height: var(--cio-line-height);
+}
+
+.cio-agent-label svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--cio-color-accent);
+}

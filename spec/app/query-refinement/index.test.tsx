@@ -1,5 +1,7 @@
 /* eslint-disable testing-library/no-node-access, testing-library/no-container --
    the DOM classes are public API (customers style against them), so tests find elements by class */
+import { useState } from 'react';
+
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -78,8 +80,8 @@ describe('CioQueryRefinement', () => {
     ];
     expect(filters.map((f) => f.textContent)).toEqual([
       'men',
-      'white, new',
-      '0-1000, new',
+      'white New',
+      '$0–$1,000 New',
     ]);
     expect(
       filters.map((f) =>
@@ -94,6 +96,8 @@ describe('CioQueryRefinement', () => {
     expect(
       [...chips.querySelectorAll('button')].map((b) => b.textContent)
     ).toEqual(['Nike', 'Adidas', 'New Balance']);
+    // The sparkle marks the AI label only, not the chips.
+    expect(chips.querySelector('svg')).toBeNull();
     // A turn the page started shows the listing; it never reports one back.
     expect(onListingChange).not.toHaveBeenCalled();
   });
@@ -104,7 +108,10 @@ describe('CioQueryRefinement', () => {
     renderRefinement();
 
     const input = screen.getByRole('textbox', { name: 'Refine these results' });
-    expect(input).toHaveAttribute('placeholder', 'Refine these results…');
+    expect(input).toHaveAttribute(
+      'placeholder',
+      'Try "for summer" or "in blue"'
+    );
     await user.type(input, 'white ones under 1000');
     await user.click(screen.getByRole('button', { name: 'Refine' }));
     expect(bodyOf(1).shopper_input).toBe('white ones under 1000');
@@ -162,6 +169,9 @@ describe('CioQueryRefinement', () => {
     );
     const { container } = renderRefinement();
     await screen.findByText('These are all the same style.');
+    // The page's opening turn summarizes; nothing was refined yet.
+    expect(screen.getByText('AI summary')).toBeInTheDocument();
+    expect(screen.queryByText('Refined by AI')).not.toBeInTheDocument();
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(container.querySelector('.cio-query-refinement-filters')).toBeNull();
   });
@@ -192,7 +202,7 @@ describe('CioQueryRefinement', () => {
     expect(onListingChange).not.toHaveBeenCalled();
   });
 
-  it('should show nothing but the refine box when the refinement fails', async () => {
+  it('should show nothing but the refine box when a turn the page started fails', async () => {
     mockedStream.mockReturnValue(
       // eslint-disable-next-line require-yield
       (async function* () {
@@ -205,7 +215,84 @@ describe('CioQueryRefinement', () => {
     await waitFor(() => expect(onError).toHaveBeenCalled());
     expect(container.querySelector('.cio-query-refinement-answer')).toBeNull();
     expect(status(container)).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
+
+    // An empty box sends nothing, so there is still no refinement of the shopper's to fail.
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Refine' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(mockedStream).toHaveBeenCalledTimes(1);
+  });
+
+  it("should still report the shopper's failed refinement when the site re-renders with an equal listing written inline", async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('All sneakers.'), qrEnd)
+    );
+    // A site whose onError sets state, and which writes its pageContext inline: each render passes
+    // a new object for the same listing.
+    function Site() {
+      const [, setFailures] = useState(0);
+      return (
+        <CioQueryRefinement
+          cioJsClient={client}
+          pageContext={{ ...sneakers }}
+          callbacks={{
+            onListingChange: vi.fn(),
+            onError: () => setFailures((n) => n + 1),
+          }}
+        />
+      );
+    }
+    render(<Site />);
+    await screen.findByText('All sneakers.');
+    mockedStream.mockReturnValue(
+      // eslint-disable-next-line require-yield
+      (async function* () {
+        await Promise.resolve();
+        throw new AgentInsightsRequestError(500, 'down');
+      })()
+    );
+
+    await user.type(screen.getByRole('textbox'), 'white ones{Enter}');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it("should label the shopper's refinement while it runs", async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('All sneakers.'), qrEnd)
+    );
+    renderRefinement();
+    await screen.findByText('All sneakers.');
+    mockedStream.mockReturnValue(controlledStream().stream);
+
+    await user.type(screen.getByRole('textbox'), 'white ones{Enter}');
+    expect(await screen.findByText('Refining with AI')).toBeInTheDocument();
+  });
+
+  it("should say so when the shopper's refinement fails, keeping their words", async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('All sneakers.'), qrEnd)
+    );
+    renderRefinement();
+    await screen.findByText('All sneakers.');
+    mockedStream.mockReturnValue(
+      // eslint-disable-next-line require-yield
+      (async function* () {
+        await Promise.resolve();
+        throw new AgentInsightsRequestError(500, 'down');
+      })()
+    );
+
+    await user.type(screen.getByRole('textbox'), 'white ones{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "We couldn't refine these results. Try again."
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('white ones');
   });
 
   it('should announce loading and done from a status region outside the busy answer', async () => {

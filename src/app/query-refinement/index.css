@@ -1,6 +1,7 @@
 /* Query Refinement sits between the search header and the product grid, so it stays compact: the
    grid should stay visible above the fold. */
 .cio-query-refinement-root {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--cio-spacing-lg);
@@ -8,35 +9,38 @@
   min-width: 0;
 }
 
+/* A bordered field and, beside it, an outline Refine button. */
 .cio-query-refinement-form {
   display: flex;
   align-items: center;
   gap: var(--cio-spacing-md);
-  padding: var(--cio-spacing-md) var(--cio-spacing-md) var(--cio-spacing-md) var(--cio-spacing-lg);
-  border: 1px solid var(--cio-color-border);
-  border-radius: 12px;
-  background: var(--cio-color-background);
+  max-width: 576px;
+}
+
+/* On a narrow page the button goes under the field, full width. */
+@container (max-width: 480px) {
+  .cio-query-refinement-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .cio-query-refinement-input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--cio-color-border);
+  border-radius: var(--cio-radius-md);
+  background: var(--cio-color-background);
   font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-base);
+  font-size: var(--cio-font-size-sm);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
 }
 
-.cio-query-refinement-input:focus {
-  outline: none;
-}
-
-/* The focus ring goes on the whole box, so the input and its button read as one control. */
-.cio-query-refinement-form:focus-within {
+.cio-query-refinement-input:focus-visible {
   outline: 2px solid var(--cio-color-primary);
   outline-offset: 2px;
 }
@@ -45,12 +49,12 @@
   color: var(--cio-color-muted);
 }
 
-.cio-query-refinement-submit,
-.cio-query-refinement-chip {
-  min-height: 32px;
-  padding: var(--cio-spacing-sm) var(--cio-spacing-lg);
+.cio-query-refinement-submit {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 var(--cio-spacing-lg);
   border: 1px solid var(--cio-color-border);
-  border-radius: 999px;
+  border-radius: var(--cio-radius-md);
   background: var(--cio-color-background);
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-sm);
@@ -60,48 +64,31 @@
   cursor: pointer;
 }
 
-.cio-query-refinement-submit {
-  border-radius: 8px;
+.cio-query-refinement-submit:hover {
+  border-color: var(--cio-color-primary);
 }
 
-.cio-query-refinement-submit:hover,
-.cio-query-refinement-chip:hover {
-  border-color: var(--cio-color-subtle);
-}
-
-.cio-query-refinement-submit:focus-visible,
-.cio-query-refinement-chip:focus-visible {
+.cio-query-refinement-submit:focus-visible {
   outline: 2px solid var(--cio-color-primary);
   outline-offset: 2px;
 }
 
-.cio-query-refinement-answer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cio-spacing-md);
-}
-
-.cio-query-refinement-badge {
-  margin: 0;
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-xs);
-  color: var(--cio-color-muted);
-  line-height: var(--cio-line-height);
-}
-
+/* The answer's frame is the shared surface (.cio-agent-surface); its label, the shared label. */
 .cio-query-refinement-summary {
   margin: 0;
   font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-base);
+  font-size: var(--cio-font-size-sm);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
 }
 
 .cio-query-refinement-skeleton {
+  font-size: var(--cio-font-size-sm);
+  line-height: var(--cio-line-height);
+}
+
+.cio-query-refinement-skeleton > .cio-agent-skeleton-bone {
   width: 60%;
-  height: 1em;
-  border-radius: 4px;
-  background: var(--cio-color-background-muted);
 }
 
 .cio-query-refinement-filters {
@@ -114,21 +101,38 @@
 }
 
 .cio-query-refinement-filter {
-  padding: var(--cio-spacing-sm) var(--cio-spacing-lg);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cio-spacing-md);
+  padding: var(--cio-spacing-xs) var(--cio-spacing-md);
   border: 1px solid var(--cio-color-border);
-  border-radius: 999px;
+  border-radius: var(--cio-radius-md);
+  background: var(--cio-color-background);
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-sm);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
 }
 
-/* A filter the refinement added. Its ", new" text says so to screen readers; the heavier border
-   and weight say it without relying on colour. */
-.cio-query-refinement-filter-added {
-  border: 2px solid var(--cio-color-hover-accent);
-  background: var(--cio-color-background-muted);
+/* A filter the refinement added keeps the plain tag (.cio-query-refinement-filter-added stays as
+   a hook); its visible "New", in the accent colour, says it without relying on colour. */
+.cio-query-refinement-filter-new {
+  font-size: var(--cio-font-size-xs);
   font-weight: var(--cio-font-weight-semibold);
+  color: var(--cio-color-accent);
+}
+
+/* A bordered notice, apart from the refine box it refers to. */
+.cio-query-refinement-error {
+  margin: 0;
+  padding: 12px var(--cio-spacing-lg);
+  border: 1px solid var(--cio-color-border);
+  border-radius: var(--cio-radius-lg);
+  background: var(--cio-color-background-muted);
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-sm);
+  color: var(--cio-color-primary);
+  line-height: var(--cio-line-height);
 }
 
 .cio-query-refinement-chips {
@@ -140,11 +144,10 @@
 
 .cio-query-refinement-question {
   flex-basis: 100%;
-  margin: var(--cio-spacing-md) 0 0;
+  margin: var(--cio-spacing-xs) 0 0;
   font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-base);
-  font-weight: var(--cio-font-weight-semibold);
+  font-size: var(--cio-font-size-sm);
+  font-weight: var(--cio-font-weight-medium);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
 }
-

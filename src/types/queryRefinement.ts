@@ -36,13 +36,14 @@ export interface IQueryRefinementCallbacks {
   ) => void;
   /**
    * Called when a refinement fails: any status but 200, a network failure (`status` 0), a
-   * `server_error` while it streams, or no event for 30 seconds. The summary and chips are hidden;
-   * the listing stays as it was.
+   * `server_error` while it streams, or no event for 30 seconds. The summary and chips are hidden
+   * and the listing stays as it was. If the shopper asked, an error message says so.
    */
   onError?: (error: IAgentError) => void;
   /**
    * The label of an active filter. By default its values, joined with commas, or `min–max` for a
-   * range. Filter values are the catalog's, so map them to display names here.
+   * range, in dollars for a price filter. Filter values are the catalog's, so map them to display
+   * names here.
    */
   formatFilter?: (filter: IFilterExpression) => string;
 }

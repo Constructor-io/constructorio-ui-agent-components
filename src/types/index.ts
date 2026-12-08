@@ -74,8 +74,30 @@ export interface CioAgentTheme {
   background?: React.CSSProperties['backgroundColor'];
   /** Muted background color for sections. Maps to `--cio-color-background-muted`. */
   backgroundMuted?: React.CSSProperties['backgroundColor'];
-  /** Accent color on hover states. Maps to `--cio-color-hover-accent`. */
-  hoverAccentColor?: React.CSSProperties['color'];
+  /**
+   * Background behind product photos, which are multiplied onto it so a photo on white blends in.
+   * A store with a dark background sets a light one, or the photos turn dark. Maps to
+   * `--cio-color-image-background`. @default the card's background (AI Overview) or backgroundMuted
+   * (Agent Recommendations)
+   */
+  imageBackground?: React.CSSProperties['backgroundColor'];
+  /**
+   * Color that marks a state, such as a filter a refinement added or a selected option. Maps to
+   * `--cio-color-accent`. @default primaryColor
+   */
+  accentColor?: React.CSSProperties['color'];
+
+  /** Corner radius of loading placeholders. Maps to `--cio-radius-sm`. @default 4px */
+  radiusSm?: React.CSSProperties['borderRadius'];
+  /** Corner radius of buttons, the refine box's input and filter tags. Maps to `--cio-radius-md`. @default 8px */
+  radiusMd?: React.CSSProperties['borderRadius'];
+  /**
+   * Corner radius of chips: Query Refinement's suggestions and Agent Recommendations' options. A
+   * square-cornered store sets `0`. Maps to `--cio-radius-chip`. @default 999px (a pill)
+   */
+  chipRadius?: React.CSSProperties['borderRadius'];
+  /** Corner radius of surfaces and product cards. Maps to `--cio-radius-lg`. @default 12px */
+  radiusLg?: React.CSSProperties['borderRadius'];
 
   /** Size of carousel navigation arrows. Maps to `--cio-arrow-size`. */
   arrowSize?: React.CSSProperties['width'];
@@ -114,12 +136,27 @@ export interface IAgentOverviewCallbacks {
     product: IProduct,
     section: IAgentOverviewSection
   ) => void;
+  /**
+   * Called when a user clicks a card's add-to-cart button, with the product set the product came
+   * from. Cards show the button only when it is set.
+   */
+  onAddToCart?: (
+    event: React.MouseEvent,
+    product: IProduct,
+    section: IAgentOverviewSection
+  ) => void;
   /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
   getProductUrl?: (product: IProduct) => string;
   /**
+   * Formats a card's price, such as in the store's currency and locale. By default, US dollars:
+   * `$79.00`.
+   */
+  formatPrice?: (product: IProduct) => string;
+  /**
    * Called when the agent gives no overview for the search: a 204, a 422 for a query it finds
-   * unsuitable, or a stream that ends without products. The page can collapse the space it kept for
-   * one. Not called when no request is made.
+   * unsuitable, or a stream that ends with neither text nor products. The page can collapse the
+   * space it kept for one. Not called when no request is made. An answer with text and no products
+   * is an overview: it shows the text alone.
    */
   onNoOverview?: () => void;
   /**
@@ -135,7 +172,9 @@ export interface IAgentOverviewCallbacks {
  */
 export type Translations = {
   'CioAgentOverview.badge'?: string;
-  'CioAgent.skeleton.thinking'?: string;
+  'CioAgentOverview.addToCart'?: string;
+  'CioAgentOverview.showMore'?: string;
+  'CioAgentOverview.showLess'?: string;
   'CioAgent.carousel.previous'?: string;
   'CioAgent.carousel.next'?: string;
   'CioAgent.carousel.label'?: string;
@@ -143,6 +182,7 @@ export type Translations = {
   'CioAgentOverview.status.done'?: string;
   'CioAgentRecommendations.fallbackTitle'?: string;
   'CioAgentRecommendations.refinement.label'?: string;
+  'CioAgentRecommendations.badge'?: string;
   'CioAgentRecommendations.addToCart'?: string;
   'CioAgentRecommendations.status.loading'?: string;
   'CioAgentRecommendations.status.done'?: string;
@@ -150,6 +190,9 @@ export type Translations = {
   'CioQueryRefinement.input.placeholder'?: string;
   'CioQueryRefinement.submit'?: string;
   'CioQueryRefinement.badge'?: string;
+  'CioQueryRefinement.badge.loading'?: string;
+  'CioQueryRefinement.badge.summary'?: string;
+  'CioQueryRefinement.error'?: string;
   'CioQueryRefinement.filters.label'?: string;
   'CioQueryRefinement.filters.added'?: string;
   'CioQueryRefinement.chips.label'?: string;
@@ -182,8 +225,8 @@ export interface IAgentError {
 export type AgentStatus = 'idle' | 'loading' | 'streaming' | 'done' | 'error';
 
 /**
- * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent found no
- * products for the search.
+ * Where an overview request is: an `AgentStatus`, or `no-overview` when the agent gave neither text
+ * nor products for the search.
  */
 export type AgentOverviewStatus = AgentStatus | 'no-overview';
 
@@ -291,6 +334,11 @@ export interface IAgentRecommendationsCallbacks {
   onAddToCart?: (event: React.MouseEvent, product: IProduct) => void;
   /** Builds a URL for a product card link. If not provided, the product's default URL is used. */
   getProductUrl?: (product: IProduct) => string;
+  /**
+   * Formats a card's price, such as in the store's currency and locale. By default, US dollars:
+   * `$79.00`.
+   */
+  formatPrice?: (product: IProduct) => string;
 }
 
 /** Props for the CioAgentRecommendations component. */

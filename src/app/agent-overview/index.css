@@ -6,16 +6,17 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
+  /* The compact card's box, shared with its loading placeholder so the two stay the same size. */
+  --cio-agent-overview-card-width: 240px;
+  --cio-agent-overview-card-height: 112px;
+  --cio-agent-overview-image-width: 92px;
+  --cio-agent-overview-card-padding: 10px 12px;
+  --cio-agent-overview-button-size: 28px;
+  --cio-agent-overview-button-inset: 10px;
 }
 
-/* The overview's section and its single-category row heading. */
-.cio-agent-overview-section {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: var(--cio-spacing-xl);
-  border-bottom: 1px solid var(--cio-color-border);
-}
-
+/* The overview's section and its single-category row heading. The section's frame is the shared
+   surface (.cio-agent-surface). */
 .cio-agent-overview-section-title {
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-lg);
@@ -26,52 +27,203 @@
   letter-spacing: 0%;
 }
 
+/* The answer: two lines until the shopper asks for more, so the results stay in view. */
+.cio-agent-overview-answer {
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-sm);
+  line-height: var(--cio-line-height);
+  color: var(--cio-color-primary);
+}
+
+.cio-agent-overview-answer:not([data-expanded]) {
+  max-height: calc(2em * var(--cio-line-height));
+  max-height: 2lh;
+  overflow: hidden;
+}
+
+/* A text-only answer is the whole overview, so it shows more before "Show more". */
+.cio-agent-overview-answer[data-text-only]:not([data-expanded]) {
+  max-height: calc(4em * var(--cio-line-height));
+  max-height: 4lh;
+}
+
 .cio-agent-overview-message {
-  font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-base);
-  font-weight: var(--cio-font-weight-normal);
-  color: var(--cio-color-primary);
-  line-height: var(--cio-line-height);
-  margin: 0 0 var(--cio-spacing-lg);
+  margin: 0;
 }
 
-/* The overview card, set apart from the results in neutral colours that suit any site. */
-.cio-agent-overview-section.cio-agent-overview-card {
-  padding: var(--cio-spacing-lg);
-  border: 1px solid var(--cio-color-border);
-  border-radius: 12px;
-  background: var(--cio-color-background-muted);
+.cio-agent-overview-message + .cio-agent-overview-message {
+  margin-top: var(--cio-spacing-md);
 }
 
-.cio-agent-overview-badge {
+/* Collapsed, the paragraphs sit line on line, so the clamp and "Show more" fall on a line's edge. */
+.cio-agent-overview-answer:not([data-expanded])
+  .cio-agent-overview-message
+  + .cio-agent-overview-message {
+  margin-top: 0;
+}
+
+.cio-agent-overview-answer-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cio-spacing-xs);
+}
+
+/* "Show more", as a line of text. Collapsed, it covers the end of the second line, and the text
+   fades out under it. */
+.cio-agent-overview-more {
   align-self: flex-start;
-  margin-bottom: var(--cio-spacing-lg);
-  padding: var(--cio-spacing-xs) 10px;
-  border: 1px solid var(--cio-color-border);
-  border-radius: 999px;
-  background: var(--cio-color-background);
+  height: calc(1em * var(--cio-line-height));
+  padding: 0;
+  border: 0;
+  background: none;
   font-family: var(--cio-font-family);
-  font-size: var(--cio-font-size-xs);
-  font-weight: var(--cio-font-weight-semibold);
+  font-size: var(--cio-font-size-sm);
+  font-weight: var(--cio-font-weight-medium);
   color: var(--cio-color-primary);
   line-height: var(--cio-line-height);
+  cursor: pointer;
+}
+
+.cio-agent-overview-answer:not([data-expanded]) + .cio-agent-overview-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding-left: 2em;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--cio-color-background-muted) 2em
+  );
+}
+
+.cio-agent-overview-more:hover {
+  text-decoration: underline;
+}
+
+.cio-agent-overview-more:focus-visible {
+  outline: 2px solid var(--cio-color-primary);
+  outline-offset: 2px;
+}
+
+/* The label sits apart from the copy below it. */
+.cio-agent-overview-badge {
+  margin-bottom: var(--cio-spacing-xs);
 }
 
 .cio-agent-overview-title {
-  margin-bottom: var(--cio-spacing-md);
+  font-size: var(--cio-font-size-base);
+  font-weight: var(--cio-font-weight-medium);
 }
 
-/* The carousel injects padding-left equal to its slide gap on the track, which insets the
-   first card from the copy and the title. Three selectors outrank its two (four once the
-   build prefixes the root class). */
-.cio-agent-overview-card
-  .cio-agent-carousel
-  [data-slot='carousel-track'] {
-  padding-left: 0;
-}
-
-/* The loading placeholder sits inside the card, which already pads and frames it. */
-.cio-agent-overview-card .cio-agent-skeleton-section {
+/* Compact cards that share the row's width and scroll sideways when they don't fit. */
+.cio-agent-overview-products {
+  display: flex;
+  gap: var(--cio-spacing-md);
+  margin: 0;
   padding: 0;
-  border-bottom: 0;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  /* Thin but shown: without it, a mouse has no way to reach the cards that don't fit. */
+  scrollbar-width: thin;
+}
+
+.cio-agent-overview-product {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 0 var(--cio-agent-overview-card-width);
+  min-width: 0;
+  min-height: var(--cio-agent-overview-card-height);
+  overflow: hidden;
+  border-radius: var(--cio-radius-lg);
+  background: var(--cio-color-background);
+  scroll-snap-align: start;
+}
+
+.cio-agent-overview-product-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--cio-radius-lg);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Inside, since the card clips what falls outside it. */
+.cio-agent-overview-product-link:focus-visible {
+  outline: 2px solid var(--cio-color-primary);
+  outline-offset: -2px;
+}
+
+/* The photo fills the card's left side, edge to edge, on the card's own colour unless the theme's
+   imageBackground says otherwise, so a packshot on white reads as part of the card. A dark store
+   sets imageBackground, since the photo is multiplied onto it. */
+.cio-agent-overview-product-image {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--cio-agent-overview-image-width);
+  background: var(--cio-color-image-background, var(--cio-color-background));
+}
+
+/* Out of the flow, so a tall photo fills the card instead of setting its height. */
+.cio-agent-overview-product-image img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
+.cio-agent-overview-product-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--cio-spacing-xs);
+  min-width: 0;
+  padding: var(--cio-agent-overview-card-padding);
+  font-family: var(--cio-font-family);
+}
+
+.cio-agent-overview-product-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--cio-font-size-sm);
+  color: var(--cio-color-product-name);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cio-agent-overview-product-link:hover .cio-agent-overview-product-name {
+  text-decoration: underline;
+}
+
+/* At the card's foot, as tall as the add-to-cart button beside it, with room for that button. */
+.cio-agent-overview-product .cio-agent-product-price {
+  margin: auto 0 0;
+  padding-right: calc(
+    var(--cio-agent-overview-button-size) + var(--cio-spacing-md)
+  );
+  font-size: var(--cio-font-size-sm);
+  font-weight: var(--cio-font-weight-medium);
+  color: var(--cio-color-primary);
+  line-height: var(--cio-agent-overview-button-size);
+}
+
+.cio-agent-overview-product .cio-agent-add-to-cart {
+  position: absolute;
+  right: var(--cio-agent-overview-button-inset);
+  bottom: var(--cio-agent-overview-button-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cio-agent-overview-button-size);
+  height: var(--cio-agent-overview-button-size);
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
 }

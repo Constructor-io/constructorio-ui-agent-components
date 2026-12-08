@@ -1,4 +1,5 @@
 import type {
+  AgentOverviewStatus,
   IAgentOverviewProps,
   IAgentOverviewSection,
   IProduct,
@@ -7,15 +8,19 @@ import buildThemeStyles from '@src/utils/theme';
 import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
-import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
-import Skeleton, {
-  SkeletonProducts,
+import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
+import {
+  SkeletonAnswer,
+  SkeletonOverviewProducts,
 } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
+import OverviewAnswer from './OverviewAnswer';
+import OverviewProducts from './OverviewProducts';
 import useAgentOverview from './useAgentOverview';
 
 import '../../styles.css';
+import '../shared/agent.css';
 import './index.css';
 
 /**
@@ -30,11 +35,60 @@ function headingOf(sections: IAgentOverviewSection[]): string {
     : '';
 }
 
+type SectionCallback = (
+  event: React.MouseEvent,
+  product: IProduct,
+  section: IAgentOverviewSection
+) => void;
+
+/** Adapts a callback that takes the product's set to the cards' (event, product) handler. */
+function withSection(
+  sectionOf: Map<IProduct, IAgentOverviewSection>,
+  callback: SectionCallback | undefined
+) {
+  if (!callback) return undefined;
+  return (event: React.MouseEvent, product: IProduct) => {
+    const section = sectionOf.get(product);
+    if (section) callback(event, product, section);
+  };
+}
+
+/** The cards' add-to-cart button, shown only when the site handles it. */
+function addToCartOf(
+  sectionOf: Map<IProduct, IAgentOverviewSection>,
+  { callbacks, translations }: IAgentOverviewProps
+) {
+  const onClick = withSection(sectionOf, callbacks?.onAddToCart);
+  if (!onClick) return undefined;
+  return {
+    text: translateLabel('CioAgentOverview.addToCart', translations),
+    onClick,
+  };
+}
+
+/**
+ * What the overview shows for where its request is: whether the card is open, whether the answer
+ * has arrived, and whether it is text alone (done with no products: no product row, and the text
+ * gets more room).
+ */
+function viewOf(
+  status: AgentOverviewStatus,
+  paragraphs: string[],
+  products: IProduct[]
+) {
+  return {
+    isOpen: status === 'loading' || status === 'streaming' || status === 'done',
+    hasContent: paragraphs.length > 0 || products.length > 0,
+    textOnly: status === 'done' && products.length === 0,
+  };
+}
+
 /**
  * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
- * shopper's search, for the top of a search results page. Pass your Constructor client (or
- * `apiKey`) and the search on screen as `pageContext`. A search with no products and a failed
- * request render nothing.
+ * shopper's search, for the top of a search results page. The agent may answer with text alone,
+ * and the overview then shows just the text. Pass your Constructor client (or `apiKey`) and the
+ * search on screen as `pageContext`. A search with neither text nor products, and a failed request,
+ * render nothing.
  *
  * @example
  * ```tsx
@@ -55,15 +109,14 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
       section.products.map((product) => [product, section] as const)
     )
   );
-  const hasContent = paragraphs.length > 0 || products.length > 0;
-  const isOpen =
-    status === 'loading' || status === 'streaming' || status === 'done';
-  // Search's label for the overview, unless the site translates it. Blanking it hides the pill.
+  const { isOpen, hasContent, textOnly } = viewOf(status, paragraphs, products);
+  // Search's label for the overview, unless the site translates it. Blanking it hides the label.
   const badge =
     translations?.['CioAgentOverview.badge'] ??
     displayName ??
     translate('CioAgentOverview.badge');
   const heading = headingOf(sections);
+  const addToCart = addToCartOf(sectionOf, props);
   // The control arm of an A/B test sees the page without Agent Overview.
   if (props.abTest?.isControl) return null;
 
@@ -80,49 +133,44 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
       />
       {isOpen && (
         <div
-          className="cio-agent-overview-section cio-agent-overview-card"
+          className="cio-agent-surface cio-agent-overview-section cio-agent-overview-card"
           aria-busy={status !== 'done'}
         >
-          {badge && <span className="cio-agent-overview-badge">{badge}</span>}
+          <AgentLabel text={badge} className="cio-agent-overview-badge" />
+          {/* Laid out like the answer, so the page below moves as little as possible when it
+              arrives. */}
           {!hasContent && (
-            <Skeleton
-              rows={1}
-              showTitle={false}
-              cards={4}
+            <SkeletonAnswer cards={4} addToCart={Boolean(addToCart)} />
+          )}
+          {hasContent && (
+            <OverviewAnswer
+              paragraphs={paragraphs}
               translations={translations}
+              textOnly={textOnly}
             />
           )}
-          {paragraphs.map((text, index) => (
-            // Paragraphs only ever append, so the index is a stable key.
-            <p key={index} className="cio-agent-overview-message">
-              {text}
-            </p>
-          ))}
+          {/* Under the answer, over the row it heads, so text already on screen doesn't move when
+              the products arrive. */}
           {heading && (
             <h2 className="cio-agent-overview-section-title cio-agent-overview-title">
               {heading}
             </h2>
           )}
           {products.length > 0 && (
-            <ProductCarousel
+            <OverviewProducts
               products={products}
               label={translateLabel('CioAgent.carousel.label', translations)}
-              translations={translations}
               getProductUrl={callbacks?.getProductUrl}
-              onProductClick={
-                callbacks?.onProductClick
-                  ? (event, product) => {
-                      const section = sectionOf.get(product);
-                      if (section) {
-                        callbacks.onProductClick!(event, product, section);
-                      }
-                    }
-                  : undefined
-              }
+              formatPrice={callbacks?.formatPrice}
+              onProductClick={withSection(sectionOf, callbacks?.onProductClick)}
+              addToCart={addToCart}
             />
           )}
-          {hasContent && products.length === 0 && (
-            <SkeletonProducts cards={4} imageOnly />
+          {hasContent && products.length === 0 && !textOnly && (
+            <SkeletonOverviewProducts
+              cards={4}
+              addToCart={Boolean(addToCart)}
+            />
           )}
         </div>
       )}

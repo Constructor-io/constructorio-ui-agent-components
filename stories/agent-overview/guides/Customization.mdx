@@ -9,21 +9,29 @@ import * as LayoutStories from '../examples/Layout.stories';
 
 The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts Agent Overview and Agent Recommendations share: the carousel, its default product card (Agent Recommendations shows its own card) and the loading skeleton. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the product label, price and add-to-cart button, and the loading skeleton. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
 
 ```
 .cio-agent-overview-root
-  .cio-agent-overview-section.cio-agent-overview-card   the AI Overview card
-    .cio-agent-overview-badge                           "AI Overview"
-    .cio-agent-overview-message                         one per paragraph
-    .cio-agent-overview-title                           a single-category overview's row heading
-    .cio-agent-carousel                                 the products
-      .cio-agent-product-card                           each product's link
-        .cio-agent-product-label                        a multi-category overview's category title
-        .cio-product-card                               the card
+  .cio-agent-overview-section.cio-agent-overview-card   the AI Overview card, also .cio-agent-surface
+    .cio-agent-overview-badge                           "AI Overview", also .cio-agent-label
+    .cio-agent-overview-answer-wrap                     the answer and its "Show more"
+      .cio-agent-overview-answer                        the answer, two lines until expanded; four, with data-text-only, when it has no products
+        .cio-agent-overview-message                     one per paragraph
+      .cio-agent-overview-more                          "Show more" over the end of the second line, or "Show less" below, when the answer runs past two lines
+    .cio-agent-overview-title                           a single-category overview's heading, over its products
+    .cio-agent-overview-products                        the products, one row that scrolls sideways when they don't fit
+      .cio-agent-overview-product                       each compact card, its photo down the left side
+        .cio-agent-overview-product-link                the product's link
+          .cio-agent-overview-product-image             the photo, filling the card's height
+          .cio-agent-overview-product-text
+            .cio-agent-product-label                    a multi-category overview's category, above the name
+            .cio-agent-overview-product-name
+            .cio-agent-product-price
+        .cio-agent-add-to-cart                          the round add-to-cart button beside the price, outside the link
 ```
 
-Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-section`; until the first products arrive, the message is followed by `.cio-agent-skeleton-products`. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
+Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-products`. A single-category overview's heading arrives with its products, under the answer, so the text on screen stays put. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
 A search for one kind of product gets one row of products under a heading. A search that spans several, such as a gift or a routine, gets one product per category, each card labeled with its category:
 
@@ -45,26 +53,26 @@ The overview fills its container's width:
   {`
 | Property | Variable | Used for |
 |---|---|---|
-| \`fontFamily\` | \`--cio-font-family\` | The badge, copy, row heading and category labels |
-| \`fontSizeXs\` | \`--cio-font-size-xs\` | The badge |
-| \`fontSizeSm\` | \`--cio-font-size-sm\` | The "Thinking" line while it loads |
-| \`fontSizeBase\` | \`--cio-font-size-base\` | The overview copy and category labels |
-| \`fontSizeLg\` | \`--cio-font-size-lg\` | A single-category overview's row heading |
-| \`lineHeight\` | \`--cio-line-height\` | The badge, copy, row heading and category labels |
-| \`fontWeightNormal\` | \`--cio-font-weight-normal\` | The overview copy |
-| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | Product names |
-| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The badge, row heading and category labels |
-| \`fontWeightBold\` | \`--cio-font-weight-bold\` | Prices |
-| \`primaryColor\` | \`--cio-color-primary\` | The badge, copy, row heading and category labels |
-| \`subtleColor\` | \`--cio-color-subtle\` | The "Thinking" line |
-| \`borderColor\` | \`--cio-color-border\` | The card's and the badge's border |
-| \`background\` | \`--cio-color-background\` | The badge, and the overview behind the card |
-| \`backgroundMuted\` | \`--cio-color-background-muted\` | The card |
+| \`fontFamily\` | \`--cio-font-family\` | All text |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label and category labels |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | The answer, "Show more", product names and prices |
+| \`fontSizeBase\` | \`--cio-font-size-base\` | A single-category overview's heading |
+| \`lineHeight\` | \`--cio-line-height\` | The label, answer and category labels |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, heading, "Show more", category labels and prices |
+| \`primaryColor\` | \`--cio-color-primary\` | The label, answer, heading, "Show more", prices, the focus rings and the add-to-cart button's icon |
+| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle and category labels |
+| \`productNameColor\` | \`--cio-color-product-name\` | Product names |
+| \`borderColor\` | \`--cio-color-border\` | The add-to-cart button's border, and the loading placeholders |
+| \`background\` | \`--cio-color-background\` | Product cards, behind product photos unless \`imageBackground\` is set, and the add-to-cart button |
+| \`imageBackground\` | \`--cio-color-image-background\` | Behind product photos, which are multiplied onto it. A store with a dark \`background\` sets a light one |
+| \`backgroundMuted\` | \`--cio-color-background-muted\` | The overview's card, behind "Show more", and the loading shimmer |
+| \`radiusSm\` | \`--cio-radius-sm\` | Loading placeholders |
+| \`radiusLg\` | \`--cio-radius-lg\` | The overview's card and product cards |
 | \`spacingXs\` … \`spacing2xl\` | \`--cio-spacing-xs\` … \`--cio-spacing-2xl\` | Xs, Sm, Md, Lg, Xl, 2xl |
 `}
 </Markdown>
 
-`CioAgentTheme` also has `secondaryColor`, `mutedColor`, `productNameColor`, `hoverAccentColor` and the `arrow…` properties. Agent Overview doesn't use them. Apart from the weights above, product cards and carousel arrows take their styles from Constructor's UI components, so product names and prices keep their own font, size and color.
+`CioAgentTheme` also has `fontSizeLg`, `fontWeightNormal`, `fontWeightSemibold`, `fontWeightBold`, `radiusMd`, `chipRadius`, `secondaryColor`, `mutedColor`, `subtleColor` and the `arrow…` properties. Agent Overview doesn't use them.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 
@@ -81,13 +89,13 @@ The overview fills its container's width:
 | Key | Default |
 |---|---|
 | \`CioAgentOverview.badge\` | AI Overview |
+| \`CioAgentOverview.addToCart\` | Add to cart |
+| \`CioAgentOverview.showMore\` | Show more |
+| \`CioAgentOverview.showLess\` | Show less |
 | \`CioAgentOverview.status.loading\` | Loading AI Overview |
 | \`CioAgentOverview.status.done\` | AI Overview loaded |
-| \`CioAgent.skeleton.thinking\` | Thinking |
-| \`CioAgent.carousel.previous\` | Show previous items |
-| \`CioAgent.carousel.next\` | Show next items |
 | \`CioAgent.carousel.label\` | Products |
 `}
 </Markdown>
 
-The `CioAgent.` keys are the strings of the shared carousel and loading skeleton. An empty string hides a visible string: the badge or the "Thinking" line. The others are read only by screen readers, so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.
+An empty `CioAgentOverview.badge` hides the label. The others are read only by screen readers (`status.loading`, `status.done`, and `CioAgent.carousel.label`, which names the row of products), or name a button (`addToCart`, `showMore`, `showLess`), so an empty string falls back to the default. Content from the API, such as titles and product names, isn't translated.

@@ -1,23 +1,13 @@
-import type { Translations } from '@src/types';
-import translate from '@src/utils/translate';
-
-import SparkleSVG from '../icons/SparkleSVG';
-
 import './Skeleton.css';
 
-const DEFAULT_ROWS = 3;
 const DEFAULT_CARDS = 5;
 
-function SkeletonProduct({ imageOnly }: { imageOnly: boolean }) {
+function SkeletonProduct() {
   return (
     <div className="cio-agent-skeleton-product">
       <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-image" />
-      {!imageOnly && (
-        <>
-          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
-          <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
-        </>
-      )}
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-name" />
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-product-price" />
     </div>
   );
 }
@@ -25,76 +15,107 @@ function SkeletonProduct({ imageOnly }: { imageOnly: boolean }) {
 /** A row of product card placeholders, for products still on their way. Decorative. */
 export function SkeletonProducts({
   cards = DEFAULT_CARDS,
-  imageOnly = false,
 }: {
   cards?: number;
-  /** Show only each card's image placeholder. */
-  imageOnly?: boolean;
 }) {
   return (
     <div className="cio-agent-skeleton-products" aria-hidden="true">
       {Array.from({ length: cards }, (_, i) => (
-        <SkeletonProduct key={i} imageOnly={imageOnly} />
+        <SkeletonProduct key={i} />
       ))}
     </div>
   );
 }
 
-function SkeletonSection({
-  showTitle = true,
+/** One line of placeholder text, as tall as a line of the text it stands for. Decorative. */
+export function SkeletonLine({ className }: { className: string }) {
+  return (
+    <div className={`cio-agent-skeleton-line ${className}`} aria-hidden="true">
+      <div className="cio-agent-skeleton-bone" />
+    </div>
+  );
+}
+
+/**
+ * A compact product card's placeholder, in the card's own box: the photo down its left side, its
+ * lines, and the add-to-cart button's circle.
+ */
+function SkeletonTile({ addToCart }: { addToCart: boolean }) {
+  return (
+    <div className="cio-agent-skeleton-tile">
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-tile-image" />
+      <div className="cio-agent-skeleton-tile-text">
+        <SkeletonLine className="cio-agent-skeleton-tile-label" />
+        <div>
+          <SkeletonLine className="cio-agent-skeleton-tile-name" />
+          <SkeletonLine className="cio-agent-skeleton-tile-name" />
+        </div>
+        <SkeletonLine className="cio-agent-skeleton-tile-price" />
+      </div>
+      {addToCart && <div className="cio-agent-skeleton-tile-button" />}
+    </div>
+  );
+}
+
+/**
+ * A row of AI Overview's compact cards, for products still on their way. Each placeholder is the
+ * card's size, so the row is as tall as the products it stands for. Decorative.
+ */
+export function SkeletonOverviewProducts({
   cards = DEFAULT_CARDS,
-  translations,
+  addToCart = false,
 }: {
-  showTitle?: boolean;
   cards?: number;
-  translations?: Translations;
+  /** Whether the cards will have an add-to-cart button. */
+  addToCart?: boolean;
 }) {
   return (
-    // Placeholders are decorative; the component's status message announces loading.
-    <div className="cio-agent-skeleton-section" aria-hidden="true">
-      <div className="cio-agent-skeleton-badge">
-        <SparkleSVG />
-        <span>
-          {translate('CioAgent.skeleton.thinking', translations)}
-          <span className="cio-agent-skeleton-thinking-dots" />
-        </span>
-      </div>
-      {showTitle && (
-        <div className="cio-agent-skeleton-bone cio-agent-skeleton-title" />
-      )}
-      <div className="cio-agent-skeleton-bone cio-agent-skeleton-description" />
-      <SkeletonProducts cards={cards} />
+    <div
+      className="cio-agent-skeleton-products cio-agent-skeleton-tiles"
+      aria-hidden="true"
+    >
+      {Array.from({ length: cards }, (_, i) => (
+        <SkeletonTile key={i} addToCart={addToCart} />
+      ))}
     </div>
   );
 }
 
-interface SkeletonProps {
-  /** Number of skeleton section rows to render. @default 3 */
-  rows?: number;
-  /** Whether to show a title placeholder in each section. @default true */
-  showTitle?: boolean;
-  /** Number of product card placeholders per row. @default 5 */
+/**
+ * AI Overview's placeholder, laid out like its answer: two lines of text, then the row of compact
+ * cards. The overview's own label stays above it. Decorative.
+ */
+export function SkeletonAnswer({
+  cards = DEFAULT_CARDS,
+  addToCart = false,
+}: {
   cards?: number;
-  /** Translation overrides for UI strings. */
-  translations?: Translations;
+  addToCart?: boolean;
+}) {
+  return (
+    <div className="cio-agent-skeleton-answer" aria-hidden="true">
+      <div className="cio-agent-skeleton-answer-text">
+        <SkeletonLine className="cio-agent-skeleton-answer-line" />
+        <SkeletonLine className="cio-agent-skeleton-answer-line" />
+      </div>
+      <SkeletonOverviewProducts cards={cards} addToCart={addToCart} />
+    </div>
+  );
 }
 
-export default function Skeleton({
-  rows = DEFAULT_ROWS,
-  showTitle = true,
+/**
+ * Agent Recommendations' placeholder, laid out like its pod under the label: the title's line, then
+ * the row of cards. Decorative; the pod's status message announces loading.
+ */
+export function SkeletonRecommendations({
   cards = DEFAULT_CARDS,
-  translations,
-}: SkeletonProps) {
+}: {
+  cards?: number;
+}) {
   return (
-    <>
-      {Array.from({ length: rows }, (_, i) => (
-        <SkeletonSection
-          key={i}
-          showTitle={showTitle}
-          cards={cards}
-          translations={translations}
-        />
-      ))}
-    </>
+    <div className="cio-agent-skeleton-recommendations" aria-hidden="true">
+      <SkeletonLine className="cio-agent-skeleton-recommendations-title" />
+      <SkeletonProducts cards={cards} />
+    </div>
   );
 }

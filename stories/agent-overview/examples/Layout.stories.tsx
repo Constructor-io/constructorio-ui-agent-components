@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 
 import { CioAgentOverview } from '@src/index';
 
@@ -34,29 +34,42 @@ export default meta;
 type Story = StoryObj<DemoArgs>;
 
 export const SmallContainer: Story = {
+  // With add to cart, so the accessibility check reaches the cards' round buttons.
+  args: { callbacks: { onAddToCart: fn() } },
   render: (args) => (
     <div className="small-container-example-wrapper">
       <div className="small-container-example">
         <Demo {...args} />
       </div>
     </div>
-  ), // The carousel clips its products at the edge of the copy, not inside the card's padding, so a
-  // card scrolled almost out of view doesn't leave a faded sliver there.
+  ),
+  // In a narrow container the cards keep their width and the products scroll sideways inside the
+  // card, ending where the answer ends rather than spilling into the card's padding.
   play: async ({ canvasElement }) => {
-    const viewport = await waitFor(
+    const row = await waitFor(
       () => {
         const element = canvasElement.querySelector(
-          '.cio-agent-carousel-content'
+          '.cio-agent-overview-products'
         );
         if (!element) throw new Error('The products have not rendered yet');
         return element as HTMLElement;
       },
       { timeout: 60_000 }
     );
-    const carousel = canvasElement.querySelector('.cio-agent-carousel');
-    const clipEdge = viewport.getBoundingClientRect().right;
-    const contentEdge = (carousel as HTMLElement).getBoundingClientRect().right;
-    await expect(Math.round(clipEdge)).toBe(Math.round(contentEdge));
+    const answer = canvasElement.querySelector('.cio-agent-overview-answer');
+    const rowEdge = row.getBoundingClientRect().right;
+    const answerEdge = (answer as HTMLElement).getBoundingClientRect().right;
+    await expect(Math.round(rowEdge)).toBe(Math.round(answerEdge));
+    const cards = [
+      ...row.querySelectorAll<HTMLElement>('.cio-agent-overview-product'),
+    ];
+    const narrowest = Math.min(
+      ...cards.map((card) => card.getBoundingClientRect().width)
+    );
+    await expect(narrowest).toBeGreaterThanOrEqual(240);
+    if (cards.length * 240 > row.clientWidth) {
+      await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+    }
   },
 };
 

@@ -13,6 +13,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
       event.preventDefault();
       router.push(`/products/${product.itemId}`);
     },
+    onAddToCart: (event, product, section) => cart.add(product.itemId),
     getProductUrl: (product) => `${product.url}?ref=ai-overview`,
     onNoOverview: () => setOverviewSlotVisible(false),
     onError: (error) => myLogger.warn('AI Overview failed', error),
@@ -25,8 +26,10 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 | Callback | Called |
 |---|---|
 | \`onProductClick(event, product, section)\` | When a product card is clicked, with the product set it came from. The card is a link: call \`event.preventDefault()\` to navigate yourself |
+| \`onAddToCart(event, product, section)\` | When a card's add-to-cart button is clicked, with the product set it came from. Cards show the button only when it is set. The button sits beside the card's link, so the click is not a product click |
 | \`getProductUrl(product)\` | For each product card's link. Default \`product.url\` |
-| \`onNoOverview()\` | When the agent finds no products to show for the search. Nothing renders. Not for a search that makes no request: no key or no search term. See [when nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders) |
+| \`formatPrice(product)\` | For each product card's price, such as in your store's currency and locale. Default US dollars, \`$79.00\` |
+| \`onNoOverview()\` | When the agent has neither text nor products for the search. Nothing renders. An answer with text and no products is shown and doesn't call it. Not for a search that makes no request: no key or no search term. See [when nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders) |
 | \`onError(error)\` | When the overview fails, with \`{ status, code, message }\`. \`status\` is 0 when there was no response. Nothing renders |
 `}
 </Markdown>

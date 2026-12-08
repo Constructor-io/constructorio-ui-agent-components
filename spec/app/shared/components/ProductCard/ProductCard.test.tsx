@@ -28,16 +28,15 @@ describe('ProductCard', () => {
     );
   });
 
-  it('places the label above the card, outside it', () => {
-    const { container } = render(
-      <ProductCard product={{ ...product, label: 'Running shoes' }} />
-    );
+  it('places the label under the image, just above the name', () => {
+    render(<ProductCard product={{ ...product, label: 'Running shoes' }} />);
     const label = screen.getByText('Running shoes');
-    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-    const card = container.querySelector('.cio-product-card');
-    expect(card).not.toContainElement(label);
+    expect(
+      screen.getByAltText('Test Shoe').compareDocumentPosition(label) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     // eslint-disable-next-line testing-library/no-node-access
-    expect(label.nextElementSibling).toBe(card);
+    expect(label.nextElementSibling).toHaveTextContent('Test Shoe');
   });
 
   it('gives the label its full text as a tooltip, since long labels are cut short', () => {

@@ -131,11 +131,18 @@ describe('CioAgentRecommendations', () => {
     resetTracking();
   });
 
-  it('should show a skeleton, then the title, products and options', async () => {
+  it('should show its label over a placeholder, then the title, products and options', async () => {
     mockedFetch.mockResolvedValue(pod);
-    render(<CioAgentRecommendations {...props} />);
+    const { container } = render(<CioAgentRecommendations {...props} />);
 
-    expect(screen.getByText('Thinking')).toBeInTheDocument();
+    // Loading keeps the pod's one AI label, over a placeholder of the title and cards.
+    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
+    expect(container.querySelectorAll('.cio-agent-label')).toHaveLength(1);
+    expect(screen.getByText('AI picks')).toBeInTheDocument();
+    expect(
+      container.querySelector('.cio-agent-skeleton-recommendations')
+    ).toBeInTheDocument();
+    /* eslint-enable testing-library/no-container, testing-library/no-node-access */
 
     expect(
       await screen.findByRole('heading', { name: 'Everyday Carry' })
@@ -169,6 +176,10 @@ describe('CioAgentRecommendations', () => {
     expect(
       screen.getByRole('button', { name: 'Slim cardholders' })
     ).toHaveAttribute('aria-pressed', 'true');
+    // The sparkle marks the AI label only, not the options.
+    const pressed = screen.getByRole('button', { name: 'Slim cardholders' });
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(pressed.querySelector('svg')).toBeNull();
     expect(mockedFetch).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -244,12 +255,12 @@ describe('CioAgentRecommendations', () => {
     expect(mockedFetch).toHaveBeenCalledTimes(2);
   });
 
-  it('should show add to cart only with onAddToCart, without navigating or tracking a product click', async () => {
+  it('should show add to cart only with onAddToCart, outside the product link, without tracking a product click', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { unmount } = render(<CioAgentRecommendations {...props} />);
     await screen.findByText('Card Holder');
     expect(
-      screen.queryByRole('button', { name: 'Add to bag' })
+      screen.queryByRole('button', { name: 'Add to cart' })
     ).not.toBeInTheDocument();
     unmount();
 
@@ -262,7 +273,7 @@ describe('CioAgentRecommendations', () => {
       />
     );
     const [button] = await screen.findAllByRole('button', {
-      name: 'Add to bag',
+      name: 'Add to cart',
     });
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     fireEvent(button, click);
@@ -271,9 +282,42 @@ describe('CioAgentRecommendations', () => {
       expect.anything(),
       pod.products[0]
     );
-    expect(click.defaultPrevented).toBe(true);
+    // The button sits beside the product link, not inside it, so a click never reaches the link.
+    expect(screen.getAllByRole('link')[0]).not.toContainElement(button);
     expect(onProductClick).not.toHaveBeenCalled();
     expect(tracker.trackRecommendationClick).not.toHaveBeenCalled();
+  });
+
+  it('should label the pod as AI picks, and hide the label when its translation is blank', async () => {
+    mockedFetch.mockResolvedValue(pod);
+    const { unmount } = render(<CioAgentRecommendations {...props} />);
+    await screen.findByText('Card Holder');
+    expect(screen.getByText('AI picks')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <CioAgentRecommendations
+        {...props}
+        translations={{ 'CioAgentRecommendations.badge': '' }}
+      />
+    );
+    await screen.findByText('Card Holder');
+    expect(screen.queryByText('AI picks')).not.toBeInTheDocument();
+  });
+
+  it('should show prices in dollars, or as callbacks.formatPrice formats them', async () => {
+    mockedFetch.mockResolvedValue(pod);
+    const { unmount } = render(<CioAgentRecommendations {...props} />);
+    expect(await screen.findByText('$15.00')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <CioAgentRecommendations
+        {...props}
+        callbacks={{ formatPrice: (product) => `£${product.price}` }}
+      />
+    );
+    expect(await screen.findByText('£15')).toBeInTheDocument();
   });
 
   it('should render nothing when the pod has no products', async () => {

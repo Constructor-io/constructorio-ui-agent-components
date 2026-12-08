@@ -36,4 +36,11 @@ export default meta;
 
 type Story = StoryObj<DemoArgs>;
 
-export const Default: Story = { args: demoArgs };
+export const Default: Story = {
+  args: {
+    ...demoArgs,
+    callbacks: {
+      onAddToCart: (_event, product) => console.log('Add to cart', product),
+    },
+  },
+};

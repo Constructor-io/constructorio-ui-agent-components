@@ -73,10 +73,10 @@ describe('ProductCarousel', () => {
         />
       );
       expect(
-        screen.getByRole('button', { name: 'Show previous items' })
+        screen.getByRole('button', { name: 'Previous products' })
       ).toBeTruthy();
       expect(
-        screen.getByRole('button', { name: 'Show next items' })
+        screen.getByRole('button', { name: 'Next products' })
       ).toBeTruthy();
     });
 
@@ -88,10 +88,10 @@ describe('ProductCarousel', () => {
     it('uses the default arrow labels', () => {
       render(<ProductCarousel products={products} />);
       expect(
-        screen.getByRole('button', { name: 'Show previous items' })
+        screen.getByRole('button', { name: 'Previous products' })
       ).toBeTruthy();
       expect(
-        screen.getByRole('button', { name: 'Show next items' })
+        screen.getByRole('button', { name: 'Next products' })
       ).toBeTruthy();
     });
   });

@@ -77,7 +77,17 @@ describe('CioAgentOverview', () => {
   it('should show the skeleton while loading', () => {
     mockedStream.mockReturnValue(controlledStream().stream);
     const { container } = renderOverview();
-    expect(find(container, '.cio-agent-skeleton-section')).toBeInTheDocument();
+    expect(find(container, '.cio-agent-skeleton-answer')).toBeInTheDocument();
+  });
+
+  it("should hold the answer's place while loading, under the one AI label", () => {
+    mockedStream.mockReturnValue(controlledStream().stream);
+    const { container } = renderOverview();
+    expect(screen.getAllByText('AI Overview')).toHaveLength(1);
+    expect(screen.queryByText('Finding products for you')).toBeNull();
+    expect(
+      find(container, '.cio-agent-skeleton-answer .cio-agent-skeleton-tile')
+    ).toBeInTheDocument();
   });
 
   it('should show the badge and message as soon as the message arrives', async () => {
@@ -105,7 +115,7 @@ describe('CioAgentOverview', () => {
     ).toBeInTheDocument();
   });
 
-  it("should render every section's products in one carousel, in order", async () => {
+  it("should render every section's products in one row of compact cards, in order", async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -118,15 +128,77 @@ describe('CioAgentOverview', () => {
     const { container } = renderOverview();
 
     await waitFor(() =>
-      expect(findAll(container, '.cio-agent-carousel')).toHaveLength(1)
+      expect(findAll(container, '.cio-agent-overview-products')).toHaveLength(1)
     );
     const names = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
     expect(names).toEqual(['/p/Shirt', '/p/Pants', '/p/Chinos']);
     expect(
-      find(container, '.cio-agent-skeleton-section')
+      find(container, '.cio-agent-skeleton-answer')
     ).not.toBeInTheDocument();
+  });
+
+  // jsdom has no layout: give the answer a two-line box, and content that fits it or runs past it.
+  // Expanded, the box grows to fit its content.
+  function mockAnswerHeights(content: number) {
+    const box = 42;
+    const spies = [
+      vi
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(content),
+      vi
+        .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+        .mockImplementation(function height(this: HTMLElement) {
+          return this.hasAttribute('data-expanded') ? content : box;
+        }),
+    ];
+    return () => spies.forEach((spy) => spy.mockRestore());
+  }
+
+  it('should not offer "Show more" while the answer fits in two lines', async () => {
+    const restore = mockAnswerHeights(42);
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        message('Casual looks.'),
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    await screen.findByText('Casual looks.');
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    expect(find(container, '.cio-agent-overview-answer')).toBeInTheDocument();
+    restore();
+  });
+
+  it('should offer "Show more" when the answer runs past two lines, and expand and collapse it', async () => {
+    const restore = mockAnswerHeights(120);
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        message('A long answer.'),
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    const more = await screen.findByRole('button', { name: 'Show more' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    const answer = find(container, '.cio-agent-overview-answer');
+    expect(more).toHaveAttribute('aria-controls', answer?.id);
+
+    more.focus();
+    fireEvent.click(more);
+    const less = screen.getByRole('button', { name: 'Show less' });
+    expect(less).toHaveAttribute('aria-expanded', 'true');
+
+    // Collapsing keeps the same button, so keyboard focus stays on it.
+    fireEvent.click(less);
+    expect(screen.getByRole('button', { name: 'Show more' })).toBe(more);
+    expect(more).toHaveFocus();
+    restore();
   });
 
   it('should show the loading state inside the overview card with its badge', () => {
@@ -138,7 +210,7 @@ describe('CioAgentOverview', () => {
     );
     expect(card).toContainElement(screen.getByText('AI Overview'));
     expect(
-      find(container, '.cio-agent-overview-section .cio-agent-skeleton-section')
+      find(container, '.cio-agent-overview-section .cio-agent-skeleton-answer')
     ).toBeInTheDocument();
   });
 
@@ -151,10 +223,21 @@ describe('CioAgentOverview', () => {
         end
       )
     );
-    renderOverview();
+    const { container } = renderOverview();
+    const heading = await screen.findByRole('heading', {
+      name: 'Summer Shirts',
+    });
+    expect(heading).toHaveClass('cio-agent-overview-section-title');
+    // Under the answer, over its products, so the text on screen doesn't move when they arrive.
+    const answer = find(container, '.cio-agent-overview-answer')!;
     expect(
-      await screen.findByRole('heading', { name: 'Summer Shirts' })
-    ).toHaveClass('cio-agent-overview-section-title');
+      answer.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      heading.compareDocumentPosition(
+        find(container, '.cio-agent-overview-products')!
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('should head a single-category set even when filtering leaves one product', async () => {
@@ -254,6 +337,42 @@ describe('CioAgentOverview', () => {
     );
   });
 
+  it('should show a text-only answer without a product row or its placeholder', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(start, message('Look for a gentle cleanser.'), end)
+    );
+    const { container } = renderOverview();
+    const text = await screen.findByText('Look for a gentle cleanser.');
+    await waitFor(() =>
+      expect(find(container, '.cio-agent-overview-card')).toHaveAttribute(
+        'aria-busy',
+        'false'
+      )
+    );
+    expect(find(container, '.cio-agent-overview-products')).toBeNull();
+    expect(find(container, '.cio-agent-skeleton-products')).toBeNull();
+    expect(find(container, '.cio-agent-overview-answer')).toHaveAttribute(
+      'data-text-only',
+      'true'
+    );
+    expect(text).toHaveClass('cio-agent-overview-message');
+  });
+
+  it('should keep the product placeholder while a text answer streams', async () => {
+    const controlled = controlledStream();
+    mockedStream.mockReturnValue(controlled.stream);
+    const { container } = renderOverview();
+    act(() => {
+      controlled.push(start);
+      controlled.push(message('Look for a gentle cleanser.'));
+    });
+    await screen.findByText('Look for a gentle cleanser.');
+    expect(find(container, '.cio-agent-skeleton-products')).not.toBeNull();
+    expect(find(container, '.cio-agent-overview-answer')).not.toHaveAttribute(
+      'data-text-only'
+    );
+  });
+
   it('should split the message into paragraphs', async () => {
     mockedStream.mockReturnValue(
       streamOf(
@@ -343,16 +462,80 @@ describe('CioAgentOverview', () => {
 
     await waitFor(() =>
       expect(
-        find(container, '.cio-agent-carousel a[href="/p/Pants"]')
+        find(container, '.cio-agent-overview-products a[href="/p/Pants"]')
       ).toBeInTheDocument()
     );
-    fireEvent.click(find(container, '.cio-agent-carousel a[href="/p/Pants"]')!);
+    fireEvent.click(
+      find(container, '.cio-agent-overview-products a[href="/p/Pants"]')!
+    );
 
     expect(onProductClick).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ itemName: 'Pants' }),
       expect.objectContaining({ title: 'Casual Pants', searchResultId: 's2' })
     );
+  });
+
+  it("should show add to cart only with onAddToCart, with the product's section, outside the link", async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        itemResults('Casual Pants', 's2', ['Pants']),
+        end
+      )
+    );
+    const { unmount } = renderOverview();
+    await screen.findByText('Pants');
+    expect(
+      screen.queryByRole('button', { name: 'Add to cart' })
+    ).not.toBeInTheDocument();
+    unmount();
+
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        itemResults('Casual Pants', 's2', ['Pants']),
+        end
+      )
+    );
+    const onAddToCart = vi.fn();
+    const onProductClick = vi.fn();
+    renderOverview({ callbacks: { onAddToCart, onProductClick } });
+    await screen.findByText('Pants');
+    const buttons = screen.getAllByRole('button', { name: 'Add to cart' });
+    // Every button has the same name; its product's name tells them apart.
+    expect(buttons[1]).toHaveAccessibleDescription('Pants');
+    fireEvent.click(buttons[1]);
+
+    expect(onAddToCart).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ itemName: 'Pants' }),
+      expect.objectContaining({ title: 'Casual Pants', searchResultId: 's2' })
+    );
+    expect(screen.getAllByRole('link')[1]).not.toContainElement(buttons[1]);
+    expect(onProductClick).not.toHaveBeenCalled();
+  });
+
+  it('should show prices in dollars, or as callbacks.formatPrice formats them', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(start, itemResults('A', 's1', ['Shirt']), end)
+    );
+    const { container, unmount } = renderOverview();
+    await screen.findByText('Shirt');
+    const price = find(container, '.cio-agent-product-price')!;
+    expect(price).toHaveTextContent('$10.00');
+    unmount();
+
+    mockedStream.mockReturnValue(
+      streamOf(start, itemResults('A', 's1', ['Shirt']), end)
+    );
+    renderOverview({
+      callbacks: { formatPrice: (product) => `£${product.price}` },
+    });
+    await screen.findByText('Shirt');
+    expect(screen.getByText(/^£/)).toHaveClass('cio-agent-product-price');
   });
 
   it('should use getProductUrl for card links', async () => {
