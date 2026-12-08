@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import type {
   AgentOverviewStatus,
   IAgentOverviewProps,
@@ -11,6 +13,7 @@ import translate, { translateLabel } from '@src/utils/translate';
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
 import {
   SkeletonAnswer,
+  SkeletonChips,
   SkeletonOverviewProducts,
 } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
@@ -24,15 +27,61 @@ import '../shared/agent.css';
 import './index.css';
 
 /**
- * The row heading of a single-category overview: one set, sent with several products, headed by its
- * title. Otherwise the cards carry their sets' titles as labels, and the row has no heading.
+ * The categories the overview offers as chips: every product set, when each has a title to put on
+ * its chip. Without one, there are no chips and the row shows every product.
  */
-function headingOf(sections: IAgentOverviewSection[]): string {
-  const [first] = sections;
-  return sections.length === 1 &&
-    !first.products.some((product) => product.label)
-    ? first.title
-    : '';
+function chipsOf(sections: IAgentOverviewSection[]): IAgentOverviewSection[] {
+  return sections.every((section) => section.title) ? sections : [];
+}
+
+/**
+ * The category on screen: the first until the shopper picks another, and the first again for a new
+ * search. Gives the chips, the selected one, and the products to show.
+ */
+function useCategory(sections: IAgentOverviewSection[]) {
+  const [selected, setSelected] = useState(0);
+  if (sections.length === 0 && selected !== 0) setSelected(0);
+  const chips = chipsOf(sections);
+  const current = chips[Math.min(selected, chips.length - 1)];
+  const shown = current
+    ? current.products
+    : sections.flatMap((section) => section.products);
+  return { chips, current, shown, select: setSelected };
+}
+
+/** One chip per category; the selected one is pressed. */
+function OverviewCategories({
+  chips,
+  current,
+  label,
+  onSelect,
+}: {
+  chips: IAgentOverviewSection[];
+  current: IAgentOverviewSection | undefined;
+  /** Accessible name of the row of chips. */
+  label: string;
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <div
+      className="cio-agent-overview-categories"
+      role="group"
+      aria-label={label}
+    >
+      {chips.map((section, index) => (
+        <button
+          // Two categories can share a title, so the position keeps keys unique.
+          key={`${index}-${section.title}`}
+          type="button"
+          className="cio-agent-chip cio-agent-overview-category"
+          aria-pressed={section === current}
+          onClick={() => onSelect(index)}
+        >
+          {section.title}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 type SectionCallback = (
@@ -115,9 +164,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
     translations?.['CioAgentOverview.badge'] ??
     displayName ??
     translate('CioAgentOverview.badge');
-  // Until the answer ends, a lone set may be the first of several, which share a row of labelled
-  // cards: a heading shown now could be wrong when the next set arrives.
-  const heading = status === 'done' ? headingOf(sections) : '';
+  const { chips, current, shown, select } = useCategory(sections);
   const addToCart = addToCartOf(sectionOf, props);
   // The control arm of an A/B test sees the page without Agent Overview.
   if (props.abTest?.isControl) return null;
@@ -151,16 +198,24 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
               textOnly={textOnly}
             />
           )}
-          {/* Under the answer, over the row it heads, so text already on screen doesn't move when
-              it arrives. */}
-          {heading && (
-            <h2 className="cio-agent-overview-section-title cio-agent-overview-title">
-              {heading}
-            </h2>
+          {/* One chip per category, the first selected; the row shows the selected category, so
+              the overview stays one row high whatever the answer's shape. */}
+          {chips.length > 0 && (
+            <OverviewCategories
+              chips={chips}
+              current={current}
+              label={translateLabel(
+                'CioAgentOverview.categories.label',
+                translations
+              )}
+              onSelect={select}
+            />
           )}
-          {products.length > 0 && (
+          {shown.length > 0 && (
             <OverviewProducts
-              products={products}
+              // A new category starts its row at its first product.
+              key={current ? chips.indexOf(current) : 'all'}
+              products={shown}
               label={translateLabel('CioAgent.carousel.label', translations)}
               getProductUrl={callbacks?.getProductUrl}
               formatPrice={callbacks?.formatPrice}
@@ -169,10 +224,13 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
             />
           )}
           {hasContent && products.length === 0 && !textOnly && (
-            <SkeletonOverviewProducts
-              cards={4}
-              addToCart={Boolean(addToCart)}
-            />
+            <>
+              <SkeletonChips />
+              <SkeletonOverviewProducts
+                cards={4}
+                addToCart={Boolean(addToCart)}
+              />
+            </>
           )}
         </div>
       )}

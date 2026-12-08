@@ -175,6 +175,7 @@ export type Translations = {
   'CioAgentOverview.addToCart'?: string;
   'CioAgentOverview.showMore'?: string;
   'CioAgentOverview.showLess'?: string;
+  'CioAgentOverview.categories.label'?: string;
   'CioAgent.carousel.previous'?: string;
   'CioAgent.carousel.next'?: string;
   'CioAgent.carousel.label'?: string;

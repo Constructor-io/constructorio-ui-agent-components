@@ -125,49 +125,19 @@ function requestKey(sent: AgentInsightsRequest | null): string {
   return `${url}\n${JSON.stringify(sent.body)}`;
 }
 
-/** A product set as one `item_results` event sent it, before its cards are labelled. */
-interface ReceivedSet {
-  section: IAgentOverviewSection;
-  /** Whether the API sent the set as one product, before filtering. */
-  sentAsOne: boolean;
-}
-
 /** A product set from one `item_results` event, or null when none of its products can be shown. */
-function toSet(
+function toSection(
   event: Extract<AgentInsightsEvent, { type: 'item_results' }>
-): ReceivedSet | null {
+): IAgentOverviewSection | null {
   const products = event.results
     .map(toProduct)
     .filter((product): product is IProduct => product !== null);
   if (products.length === 0) return null;
   return {
-    section: {
-      title: event.title.trim(),
-      ...(event.searchResultId && { searchResultId: event.searchResultId }),
-      products,
-    },
-    sentAsOne: event.results.length === 1,
+    title: event.title.trim(),
+    ...(event.searchResultId && { searchResultId: event.searchResultId }),
+    products,
   };
-}
-
-/**
- * The sections to show. An overview of several sets shares one row of cards, so each card is
- * labelled with its set's title. A lone set sent as one product is one category of a multi-category
- * overview, labelled too; a lone set of several products is headed by its title instead.
- */
-function toSections(sets: ReceivedSet[]): IAgentOverviewSection[] {
-  const labelled = sets.length > 1 || sets[0]?.sentAsOne;
-  return sets.map(({ section }) =>
-    labelled && section.title
-      ? {
-          ...section,
-          products: section.products.map((product) => ({
-            ...product,
-            label: section.title,
-          })),
-        }
-      : section
-  );
 }
 
 /**
@@ -228,11 +198,11 @@ export default function useAgentOverviewData(
     };
 
     // Outside run() so a stream that breaks off can still finish with what already arrived.
-    const sets: ReceivedSet[] = [];
+    const sections: IAgentOverviewSection[] = [];
     const messages: string[] = [];
     // An overview is its text, its products, or both: a text-only answer is an overview too.
     const hasOverview = () =>
-      sets.length > 0 || messages.some((text) => text.trim() !== '');
+      sections.length > 0 || messages.some((text) => text.trim() !== '');
 
     async function run() {
       let serverError: IAgentError | null = null;
@@ -251,10 +221,10 @@ export default function useAgentOverviewData(
           messages.push(event.text);
           update({ message: messages.join('\n\n') });
         } else if (event.type === 'item_results') {
-          const set = toSet(event);
-          if (set) {
-            sets.push(set);
-            update({ sections: toSections(sets) });
+          const section = toSection(event);
+          if (section) {
+            sections.push(section);
+            update({ sections: [...sections] });
           }
         } else if (event.type === 'server_error') {
           serverError = { status: event.statusCode, message: event.message };
@@ -285,7 +255,7 @@ export default function useAgentOverviewData(
       // The connection dropped after products were shown: keep the overview. Unlike a server_error,
       // the agent didn't say it failed. Text alone may be the start of an answer whose products never
       // came ("Here are a few picks:"), so it fails like any other cut-off request.
-      if (sets.length > 0) {
+      if (sections.length > 0) {
         update({ status: 'done' });
         return;
       }
