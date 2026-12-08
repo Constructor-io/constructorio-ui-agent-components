@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 
 import Skeleton, {
   SkeletonAnswer,
-  SkeletonProducts,
+  SkeletonOverviewProducts,
 } from '@src/app/shared/components/Skeleton/Skeleton';
 
 describe('Skeleton', () => {
@@ -45,10 +45,10 @@ describe('Skeleton', () => {
     expect(title).toBeNull();
   });
 
-  it('lays an answer out as lines of text and framed cards, with no label of its own', () => {
+  it("lays AI Overview's answer out as two lines, Show more's place and compact cards, with no label of its own", () => {
     const { container } = render(
       <div>
-        <SkeletonAnswer lines={2} cards={4} />
+        <SkeletonAnswer cards={4} addToCart />
       </div>
     );
     expect(screen.queryByText('Finding products for you')).toBeNull();
@@ -57,29 +57,33 @@ describe('Skeleton', () => {
       container.querySelectorAll('.cio-agent-skeleton-answer-line').length
     ).toBe(2);
     expect(
-      container.querySelectorAll(
-        '.cio-agent-skeleton-products-framed .cio-agent-skeleton-card'
-      ).length
-    ).toBe(4);
+      container.querySelector('.cio-agent-skeleton-answer-more')
+    ).toBeTruthy();
+    const tiles = container.querySelectorAll('.cio-agent-skeleton-tile');
+    expect(tiles.length).toBe(4);
+    expect(
+      tiles[0].querySelectorAll('.cio-agent-skeleton-tile-name').length
+    ).toBe(2);
+    expect(
+      tiles[0].querySelector('.cio-agent-skeleton-tile-button')
+    ).toBeTruthy();
     expect(
       container.querySelector('.cio-agent-skeleton-section')
     ).toHaveAttribute('aria-hidden', 'true');
     /* eslint-enable testing-library/no-container, testing-library/no-node-access */
   });
 
-  it('renders framed cards with the image, label, two name lines and price', () => {
+  it('leaves the button out of compact card placeholders when the cards have none', () => {
     const { container } = render(
       <div>
-        <SkeletonProducts cards={1} framed />
+        <SkeletonOverviewProducts cards={1} />
       </div>
     );
     /* eslint-disable testing-library/no-container, testing-library/no-node-access */
-    const card = container.querySelector('.cio-agent-skeleton-card');
-    expect(card?.querySelector('.cio-agent-skeleton-card-image')).toBeTruthy();
-    expect(card?.querySelectorAll('.cio-agent-skeleton-card-name').length).toBe(
-      2
-    );
-    expect(card?.querySelector('.cio-agent-skeleton-card-price')).toBeTruthy();
+    expect(container.querySelector('.cio-agent-skeleton-tile')).toBeTruthy();
+    expect(
+      container.querySelector('.cio-agent-skeleton-tile-button')
+    ).toBeNull();
     /* eslint-enable testing-library/no-container, testing-library/no-node-access */
   });
 

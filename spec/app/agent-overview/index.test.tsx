@@ -86,7 +86,7 @@ describe('CioAgentOverview', () => {
     expect(screen.getAllByText('AI Overview')).toHaveLength(1);
     expect(screen.queryByText('Finding products for you')).toBeNull();
     expect(
-      find(container, '.cio-agent-skeleton-answer .cio-agent-skeleton-card')
+      find(container, '.cio-agent-skeleton-answer .cio-agent-skeleton-tile')
     ).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe('CioAgentOverview', () => {
     ).toBeInTheDocument();
   });
 
-  it("should render every section's products in one carousel, in order", async () => {
+  it("should render every section's products in one row of compact cards, in order", async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -128,7 +128,7 @@ describe('CioAgentOverview', () => {
     const { container } = renderOverview();
 
     await waitFor(() =>
-      expect(findAll(container, '.cio-agent-carousel')).toHaveLength(1)
+      expect(findAll(container, '.cio-agent-overview-products')).toHaveLength(1)
     );
     const names = screen
       .getAllByRole('link')
@@ -137,6 +137,50 @@ describe('CioAgentOverview', () => {
     expect(
       find(container, '.cio-agent-skeleton-section')
     ).not.toBeInTheDocument();
+  });
+
+  it('should hold the place of "Show more" while the answer fits in two lines', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        message('Casual looks.'),
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    await screen.findByText('Casual looks.');
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    expect(
+      find(container, '.cio-agent-overview-more-space')
+    ).toBeInTheDocument();
+  });
+
+  it('should offer "Show more" when the answer runs past two lines, and expand it', async () => {
+    // jsdom has no layout: report the answer as taller than its two-line box.
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(120);
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        message('A long answer.'),
+        itemResults('Casual Shirt', 's1', ['Shirt']),
+        end
+      )
+    );
+    const { container } = renderOverview();
+    const more = await screen.findByRole('button', { name: 'Show more' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    const answer = find(container, '.cio-agent-overview-answer');
+    expect(more).toHaveAttribute('aria-controls', answer?.id);
+
+    fireEvent.click(more);
+    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    scrollHeight.mockRestore();
   });
 
   it('should show the loading state inside the overview card with its badge', () => {
@@ -353,10 +397,12 @@ describe('CioAgentOverview', () => {
 
     await waitFor(() =>
       expect(
-        find(container, '.cio-agent-carousel a[href="/p/Pants"]')
+        find(container, '.cio-agent-overview-products a[href="/p/Pants"]')
       ).toBeInTheDocument()
     );
-    fireEvent.click(find(container, '.cio-agent-carousel a[href="/p/Pants"]')!);
+    fireEvent.click(
+      find(container, '.cio-agent-overview-products a[href="/p/Pants"]')!
+    );
 
     expect(onProductClick).toHaveBeenCalledWith(
       expect.anything(),

@@ -27,7 +27,7 @@
   --cio-color-secondary: #1a1a1a;
   --cio-color-muted: #6b7280;
   --cio-color-subtle: #9ca3af;
-  --cio-color-product-name: #666;
+  --cio-color-product-name: var(--cio-color-primary);
   --cio-color-border: #e5e7eb;
   --cio-color-background: #ffffff;
   --cio-color-background-muted: #f5f5f5;

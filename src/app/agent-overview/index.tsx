@@ -8,13 +8,14 @@ import toParagraphs from '@src/utils/toParagraphs';
 import translate, { translateLabel } from '@src/utils/translate';
 
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
-import ProductCarousel from '../shared/components/ProductCarousel/ProductCarousel';
 import {
   SkeletonAnswer,
-  SkeletonProducts,
+  SkeletonOverviewProducts,
 } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 
+import OverviewAnswer from './OverviewAnswer';
+import OverviewProducts from './OverviewProducts';
 import useAgentOverview from './useAgentOverview';
 
 import '../../styles.css';
@@ -98,6 +99,7 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
     displayName ??
     translate('CioAgentOverview.badge');
   const heading = headingOf(sections);
+  const addToCart = addToCartOf(sectionOf, props);
   // The control arm of an A/B test sees the page without Agent Overview.
   if (props.abTest?.isControl) return null;
 
@@ -120,31 +122,35 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
           <AgentLabel text={badge} className="cio-agent-overview-badge" />
           {/* Laid out like the answer, so the page below moves as little as possible when it
               arrives. */}
-          {!hasContent && <SkeletonAnswer cards={4} />}
-          {paragraphs.map((text, index) => (
-            // Paragraphs only ever append, so the index is a stable key.
-            <p key={index} className="cio-agent-overview-message">
-              {text}
-            </p>
-          ))}
+          {!hasContent && (
+            <SkeletonAnswer cards={4} addToCart={Boolean(addToCart)} />
+          )}
           {heading && (
             <h2 className="cio-agent-overview-section-title cio-agent-overview-title">
               {heading}
             </h2>
           )}
+          {hasContent && (
+            <OverviewAnswer
+              paragraphs={paragraphs}
+              translations={translations}
+            />
+          )}
           {products.length > 0 && (
-            <ProductCarousel
+            <OverviewProducts
               products={products}
               label={translateLabel('CioAgent.carousel.label', translations)}
-              translations={translations}
               getProductUrl={callbacks?.getProductUrl}
               formatPrice={callbacks?.formatPrice}
               onProductClick={withSection(sectionOf, callbacks?.onProductClick)}
-              addToCart={addToCartOf(sectionOf, props)}
+              addToCart={addToCart}
             />
           )}
           {hasContent && products.length === 0 && (
-            <SkeletonProducts cards={4} framed />
+            <SkeletonOverviewProducts
+              cards={4}
+              addToCart={Boolean(addToCart)}
+            />
           )}
         </div>
       )}

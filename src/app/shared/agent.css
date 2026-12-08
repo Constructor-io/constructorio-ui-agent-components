@@ -1,12 +1,11 @@
 /* Parts every component shares, so the three read as one family. */
 
-/* The surface that frames AI-written content. */
+/* The surface that frames AI-written content: a muted panel with no border. */
 .cio-agent-surface {
   display: flex;
   flex-direction: column;
   gap: var(--cio-spacing-md);
   padding: var(--cio-spacing-lg);
-  border: 1px solid var(--cio-color-border);
   border-radius: var(--cio-radius-lg);
   background: var(--cio-color-background-muted);
 }
@@ -18,8 +17,8 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--cio-spacing-sm);
-  min-height: 36px;
-  padding: var(--cio-spacing-sm) var(--cio-spacing-lg);
+  min-height: 32px;
+  padding: 0 12px;
   border: 1px solid var(--cio-color-border);
   border-radius: 999px;
   background: var(--cio-color-background);

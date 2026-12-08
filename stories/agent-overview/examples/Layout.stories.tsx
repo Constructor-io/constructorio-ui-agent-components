@@ -40,23 +40,24 @@ export const SmallContainer: Story = {
         <Demo {...args} />
       </div>
     </div>
-  ), // The carousel clips its products at the edge of the copy, not inside the card's padding, so a
-  // card scrolled almost out of view doesn't leave a faded sliver there.
+  ),
+  // In a narrow container the products scroll sideways inside the card, ending where the answer
+  // ends rather than spilling into the card's padding.
   play: async ({ canvasElement }) => {
-    const viewport = await waitFor(
+    const row = await waitFor(
       () => {
         const element = canvasElement.querySelector(
-          '.cio-agent-carousel-content'
+          '.cio-agent-overview-products'
         );
         if (!element) throw new Error('The products have not rendered yet');
         return element as HTMLElement;
       },
       { timeout: 60_000 }
     );
-    const carousel = canvasElement.querySelector('.cio-agent-carousel');
-    const clipEdge = viewport.getBoundingClientRect().right;
-    const contentEdge = (carousel as HTMLElement).getBoundingClientRect().right;
-    await expect(Math.round(clipEdge)).toBe(Math.round(contentEdge));
+    const answer = canvasElement.querySelector('.cio-agent-overview-answer');
+    const rowEdge = row.getBoundingClientRect().right;
+    const answerEdge = (answer as HTMLElement).getBoundingClientRect().right;
+    await expect(Math.round(rowEdge)).toBe(Math.round(answerEdge));
   },
 };
 

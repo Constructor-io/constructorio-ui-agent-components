@@ -12,7 +12,7 @@ The component is scoped to `.cio-query-refinement-root`, and every element has a
 
 ```
 .cio-query-refinement-root
-  .cio-query-refinement-form                  the refine box
+  .cio-query-refinement-form                  the refine box and its button; the button goes under the box on a narrow page
     .cio-query-refinement-input
     .cio-query-refinement-submit              "Refine"
   .cio-query-refinement-answer                after a refinement starts, also .cio-agent-surface
@@ -24,7 +24,7 @@ The component is scoped to `.cio-query-refinement-root`, and every element has a
     .cio-query-refinement-chips
       .cio-query-refinement-question          "Any brand in mind?"
       .cio-query-refinement-chip              each chip, also .cio-agent-chip
-  .cio-query-refinement-error                 when the shopper's refinement fails
+  .cio-query-refinement-error                 a notice, when the shopper's refinement fails
 ```
 
 Until the summary arrives, the answer holds the label and a `.cio-query-refinement-skeleton`. When the shopper's refinement fails, the answer gives way to the error message and the refine box keeps their words; when a refinement the page started fails, there's only the refine box. The component fills its container's width.
@@ -43,26 +43,24 @@ Until the summary arrives, the answer holds the label and a `.cio-query-refineme
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
 | \`fontSizeXs\` | \`--cio-font-size-xs\` | The label, and "New" on added filters |
-| \`fontSizeSm\` | \`--cio-font-size-sm\` | The Refine button, filters, chips and the error message |
-| \`fontSizeBase\` | \`--cio-font-size-base\` | The refine box, summary and question |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | The refine box, Refine button, summary, filters, question, chips and the error message |
 | \`lineHeight\` | \`--cio-line-height\` | All text |
-| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The Refine button, chips and "New" |
-| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | The label, question and "New" |
-| \`primaryColor\` | \`--cio-color-primary\` | Text, a hovered chip's border, and the focus rings |
-| \`accentColor\` | \`--cio-color-accent\` | "New" on added filters |
-| \`mutedColor\` | \`--cio-color-muted\` | The placeholder and the label's sparkle |
-| \`subtleColor\` | \`--cio-color-subtle\` | The border of the hovered Refine button |
-| \`borderColor\` | \`--cio-color-border\` | The borders, and the loading placeholder |
-| \`background\` | \`--cio-color-background\` | The component, the refine box, button, label, filters and chips |
-| \`backgroundMuted\` | \`--cio-color-background-muted\` | The answer's surface, and the loading shimmer |
-| \`radiusSm\` | \`--cio-radius-sm\` | The label, filters and the loading placeholder |
-| \`radiusMd\` | \`--cio-radius-md\` | The Refine button. Chips are pills |
-| \`radiusLg\` | \`--cio-radius-lg\` | The refine box and the answer's surface |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, Refine button, question and chips |
+| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | "New" |
+| \`primaryColor\` | \`--cio-color-primary\` | Text, a hovered chip's or button's border, and the focus rings |
+| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle and "New" on added filters |
+| \`mutedColor\` | \`--cio-color-muted\` | The placeholder |
+| \`borderColor\` | \`--cio-color-border\` | The refine box, Refine button, filters, chips and error notice, and the loading placeholder |
+| \`background\` | \`--cio-color-background\` | The component, the refine box, button, filters and chips |
+| \`backgroundMuted\` | \`--cio-color-background-muted\` | The answer's surface, the error notice, and the loading shimmer |
+| \`radiusSm\` | \`--cio-radius-sm\` | The loading placeholder |
+| \`radiusMd\` | \`--cio-radius-md\` | The refine box, Refine button and filters. Chips are pills |
+| \`radiusLg\` | \`--cio-radius-lg\` | The answer's surface and the error notice |
 | \`spacingXs\` … \`spacingLg\` | \`--cio-spacing-xs\` … \`--cio-spacing-lg\` | Xs, Sm, Md, Lg |
 `}
 </Markdown>
 
-Query Refinement doesn't use the other properties: `fontSizeLg`, `fontWeightNormal`, `fontWeightBold`, `secondaryColor`, `productNameColor`, `hoverAccentColor`, `spacingXl`, `spacing2xl` and the `arrow…` properties.
+Query Refinement doesn't use the other properties: `fontSizeBase`, `fontSizeLg`, `fontWeightNormal`, `fontWeightBold`, `secondaryColor`, `subtleColor`, `productNameColor`, `hoverAccentColor`, `spacingXl`, `spacing2xl` and the `arrow…` properties.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 

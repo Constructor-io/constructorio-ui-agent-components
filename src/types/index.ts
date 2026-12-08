@@ -162,6 +162,8 @@ export interface IAgentOverviewCallbacks {
 export type Translations = {
   'CioAgentOverview.badge'?: string;
   'CioAgentOverview.addToCart'?: string;
+  'CioAgentOverview.showMore'?: string;
+  'CioAgentOverview.showLess'?: string;
   'CioAgent.skeleton.thinking'?: string;
   'CioAgent.carousel.previous'?: string;
   'CioAgent.carousel.next'?: string;

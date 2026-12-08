@@ -19,15 +19,15 @@
 .cio-agent-recommendations-title {
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-lg);
-  font-weight: var(--cio-font-weight-semibold);
+  font-weight: var(--cio-font-weight-medium);
   color: var(--cio-color-primary);
   margin: 0;
-  line-height: var(--cio-line-height);
+  line-height: 1.3;
 }
 
 /* The label and the title read as one heading block. */
 .cio-agent-recommendations-badge {
-  margin-bottom: calc(var(--cio-spacing-md) - var(--cio-spacing-lg));
+  margin-bottom: calc(4px - var(--cio-spacing-lg));
 }
 
 /* One row that scrolls sideways, so on a phone the options don't push the products down. The

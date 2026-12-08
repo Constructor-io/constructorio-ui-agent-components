@@ -3,6 +3,8 @@ import type { Translations } from '../types';
 const defaultTranslations: Translations = {
   'CioAgentOverview.badge': 'AI Overview',
   'CioAgentOverview.addToCart': 'Add to cart',
+  'CioAgentOverview.showMore': 'Show more',
+  'CioAgentOverview.showLess': 'Show less',
   'CioAgent.skeleton.thinking': 'Finding products for you',
   'CioAgent.carousel.previous': 'Previous products',
   'CioAgent.carousel.next': 'Next products',
