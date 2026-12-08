@@ -9,7 +9,7 @@ import * as LayoutStories from '../examples/Layout.stories';
 
 The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the chips, the product price and add-to-cart button, and the loading skeleton. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The overview is scoped to `.cio-agent-overview-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the chips, the product price and add-to-cart button, and the loading skeleton. The classes below are [the parts you can style](./?path=/docs/introduction--docs#every-component): each one stays, naming the same part, in every minor and patch release. The tree shows where each part sits today; its parent, its order and its HTML element can change, so style a part by its own class:
 
 ```
 .cio-agent-overview-root
@@ -49,6 +49,10 @@ When a category comes without a title, there's nothing to name it by: its cards 
 The overview fills its container's width:
 
 <Canvas of={LayoutStories.SmallContainer} />
+
+### Deprecated
+
+- `.cio-agent-overview-title` is no longer rendered: each card names its category instead. It goes in the next major release.
 
 ## Theming
 

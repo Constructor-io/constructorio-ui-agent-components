@@ -8,7 +8,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 
 The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The component is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the chip style and the loading placeholder. The classes below [don't change outside a major release](./?path=/docs/introduction--docs#every-component):
+The component is scoped to `.cio-query-refinement-root`, and every element has a `cio-query-refinement-` class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the surface that frames AI-written content, the chip style and the loading placeholder. The classes below are [the parts you can style](./?path=/docs/introduction--docs#every-component): each one stays, naming the same part, in every minor and patch release. The tree shows where each part sits today; its parent, its order and its HTML element can change, so style a part by its own class:
 
 ```
 .cio-query-refinement-root
@@ -31,6 +31,10 @@ The component is scoped to `.cio-query-refinement-root`, and every element has a
 ```
 
 Until the summary arrives, the answer holds the label and a `.cio-query-refinement-skeleton`. The box for the shopper's own words opens from "Something else", or shows at once when the agent sends no chips. When the shopper's refinement fails, the answer gives way to the error message and the box, which keeps their words; when a refinement the page started fails, there's only the box. The component fills its container's width.
+
+### Deprecated
+
+- `.cio-query-refinement-filter-new` and the `CioQueryRefinement.filters.added` translation are no longer used: an added filter shows no "New". They go in the next major release.
 
 ## Theming
 

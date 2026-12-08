@@ -195,6 +195,8 @@ export type Translations = {
   'CioQueryRefinement.badge.summary'?: string;
   'CioQueryRefinement.error'?: string;
   'CioQueryRefinement.filters.label'?: string;
+  /** @deprecated No longer used: an added filter shows no "New". Goes in the next major release. */
+  'CioQueryRefinement.filters.added'?: string;
   'CioQueryRefinement.filters.remove'?: string;
   'CioQueryRefinement.chips.label'?: string;
   'CioQueryRefinement.other'?: string;

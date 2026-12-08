@@ -27,7 +27,7 @@ const rendered = new Set(
 );
 
 // The classes a Customization guide lists are public API (see stories/Introduction.mdx): renaming
-// or removing one breaks customers' CSS, so it waits for a major release.
+// or removing one breaks customers' CSS, so it is listed as deprecated first and goes in a major.
 describe.each(COMPONENTS)(
   "classes %s's Customization guide lists",
   (component) => {
@@ -37,11 +37,15 @@ describe.each(COMPONENTS)(
       component,
       'guides/Customization.mdx'
     );
-    const listed = [
-      ...new Set(
-        [...readFileSync(guide, 'utf8').matchAll(LISTED_CLASS)].map((m) => m[1])
-      ),
+    // A guide's "Deprecated" section lists classes no longer rendered, kept until the next major.
+    const [current, deprecated = ''] = readFileSync(guide, 'utf8').split(
+      /^### Deprecated$/m
+    );
+    const classesIn = (text: string) => [
+      ...new Set([...text.matchAll(LISTED_CLASS)].map((m) => m[1])),
     ];
+    const listed = classesIn(current);
+    const retired = classesIn(deprecated.split(/^## /m)[0]);
 
     it('should list some classes', () => {
       expect(listed.length).toBeGreaterThan(0);
@@ -49,6 +53,10 @@ describe.each(COMPONENTS)(
 
     it('should still be rendered by a component', () => {
       expect(listed.filter((name) => !rendered.has(name))).toEqual([]);
+    });
+
+    it('should list a deprecated class only once it is no longer rendered', () => {
+      expect(retired.filter((name) => rendered.has(name))).toEqual([]);
     });
   }
 );
