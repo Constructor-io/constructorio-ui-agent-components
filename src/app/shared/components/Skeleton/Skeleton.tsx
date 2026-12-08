@@ -42,20 +42,21 @@ function SkeletonLine({ className }: { className: string }) {
   );
 }
 
-/** A compact product card's placeholder, in the card's own box: the image, then its lines. */
+/**
+ * A compact product card's placeholder, in the card's own box: the photo down its left side, its
+ * lines, and the add-to-cart button's circle.
+ */
 function SkeletonTile({ addToCart }: { addToCart: boolean }) {
   return (
     <div className="cio-agent-skeleton-tile">
-      <div className="cio-agent-skeleton-tile-row">
-        <div className="cio-agent-skeleton-bone cio-agent-skeleton-tile-image" />
-        <div className="cio-agent-skeleton-tile-text">
-          <SkeletonLine className="cio-agent-skeleton-tile-label" />
-          <div>
-            <SkeletonLine className="cio-agent-skeleton-tile-name" />
-            <SkeletonLine className="cio-agent-skeleton-tile-name" />
-          </div>
-          <SkeletonLine className="cio-agent-skeleton-tile-price" />
+      <div className="cio-agent-skeleton-bone cio-agent-skeleton-tile-image" />
+      <div className="cio-agent-skeleton-tile-text">
+        <SkeletonLine className="cio-agent-skeleton-tile-label" />
+        <div>
+          <SkeletonLine className="cio-agent-skeleton-tile-name" />
+          <SkeletonLine className="cio-agent-skeleton-tile-name" />
         </div>
+        <SkeletonLine className="cio-agent-skeleton-tile-price" />
       </div>
       {addToCart && <div className="cio-agent-skeleton-tile-button" />}
     </div>

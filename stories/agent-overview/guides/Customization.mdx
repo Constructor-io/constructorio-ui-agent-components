@@ -21,14 +21,14 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
         .cio-agent-overview-message                     one per paragraph
       .cio-agent-overview-more                          "Show more" over the end of the second line, or "Show less" below, when the answer runs past two lines
     .cio-agent-overview-products                        the products, one row that scrolls sideways when they don't fit
-      .cio-agent-overview-product                       each compact card
+      .cio-agent-overview-product                       each compact card, its photo down the left side
         .cio-agent-overview-product-link                the product's link
-          .cio-agent-overview-product-image
+          .cio-agent-overview-product-image             the photo, filling the card's height
           .cio-agent-overview-product-text
             .cio-agent-product-label                    a multi-category overview's category, above the name
             .cio-agent-overview-product-name
             .cio-agent-product-price
-        .cio-agent-add-to-cart                          the add-to-cart button, under the link
+        .cio-agent-add-to-cart                          the round add-to-cart button beside the price, outside the link
 ```
 
 Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-section`, laid out like the answer (two lines of text, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-products`. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
@@ -54,26 +54,24 @@ The overview fills its container's width:
 | Property | Variable | Used for |
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
-| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label, category labels and the add-to-cart button |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label and category labels |
 | \`fontSizeSm\` | \`--cio-font-size-sm\` | The answer, "Show more", product names and prices |
 | \`fontSizeBase\` | \`--cio-font-size-base\` | A single-category overview's heading |
-| \`lineHeight\` | \`--cio-line-height\` | The label, answer, category labels, prices and the add-to-cart button |
-| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, heading, "Show more", category labels and the add-to-cart button |
-| \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | Prices |
-| \`primaryColor\` | \`--cio-color-primary\` | The label, answer, heading, "Show more", prices, the focus rings and the add-to-cart button's text |
+| \`lineHeight\` | \`--cio-line-height\` | The label, answer and category labels |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, heading, "Show more", category labels and prices |
+| \`primaryColor\` | \`--cio-color-primary\` | The label, answer, heading, "Show more", prices, the focus rings and the add-to-cart button's icon |
 | \`accentColor\` | \`--cio-color-accent\` | The label's sparkle and category labels |
 | \`productNameColor\` | \`--cio-color-product-name\` | Product names |
 | \`borderColor\` | \`--cio-color-border\` | The add-to-cart button's border, and the loading placeholders |
-| \`background\` | \`--cio-color-background\` | Product cards and the add-to-cart button |
-| \`backgroundMuted\` | \`--cio-color-background-muted\` | The overview's card, behind "Show more" and product images, and the loading shimmer |
+| \`background\` | \`--cio-color-background\` | Product cards, behind product photos, and the add-to-cart button |
+| \`backgroundMuted\` | \`--cio-color-background-muted\` | The overview's card, behind "Show more", and the loading shimmer |
 | \`radiusSm\` | \`--cio-radius-sm\` | Loading placeholders |
-| \`radiusMd\` | \`--cio-radius-md\` | Product images and the add-to-cart button |
 | \`radiusLg\` | \`--cio-radius-lg\` | The overview's card and product cards |
 | \`spacingXs\` … \`spacing2xl\` | \`--cio-spacing-xs\` … \`--cio-spacing-2xl\` | Xs, Sm, Md, Lg, Xl, 2xl |
 `}
 </Markdown>
 
-`CioAgentTheme` also has `fontSizeLg`, `fontWeightNormal`, `fontWeightBold`, `secondaryColor`, `mutedColor`, `subtleColor`, `hoverAccentColor` and the `arrow…` properties. Agent Overview doesn't use them.
+`CioAgentTheme` also has `fontSizeLg`, `fontWeightNormal`, `fontWeightSemibold`, `fontWeightBold`, `radiusMd`, `secondaryColor`, `mutedColor`, `subtleColor`, `hoverAccentColor` and the `arrow…` properties. Agent Overview doesn't use them.
 
 `<` and `>` are stripped from values, and `javascript:`, `vbscript:` and `data:` are blocked.
 

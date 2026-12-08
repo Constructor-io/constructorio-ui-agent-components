@@ -108,13 +108,13 @@
 }
 
 .cio-agent-overview-product {
+  position: relative;
   box-sizing: border-box;
   display: flex;
-  flex: 1 0 220px;
-  flex-direction: column;
-  gap: var(--cio-spacing-md);
+  flex: 1 0 240px;
   min-width: 0;
-  padding: var(--cio-spacing-md);
+  min-height: 112px;
+  overflow: hidden;
   border-radius: var(--cio-radius-lg);
   background: var(--cio-color-background);
   scroll-snap-align: start;
@@ -122,28 +122,32 @@
 
 .cio-agent-overview-product-link {
   display: flex;
-  gap: 12px;
+  flex: 1;
   min-width: 0;
-  border-radius: var(--cio-radius-md);
+  border-radius: var(--cio-radius-lg);
   color: inherit;
   text-decoration: none;
 }
 
+/* Inside, since the card clips what falls outside it. */
 .cio-agent-overview-product-link:focus-visible {
   outline: 2px solid var(--cio-color-primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
+/* The photo fills the card's left side, edge to edge, on the card's own colour, so a packshot on
+   white reads as part of the card. */
 .cio-agent-overview-product-image {
+  position: relative;
   flex-shrink: 0;
-  width: 64px;
-  height: 64px;
-  overflow: hidden;
-  border-radius: var(--cio-radius-md);
-  background: var(--cio-color-background-muted);
+  width: 92px;
+  background: var(--cio-color-background);
 }
 
+/* Out of the flow, so a tall photo fills the card instead of setting its height. */
 .cio-agent-overview-product-image img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -157,6 +161,7 @@
   flex-direction: column;
   gap: var(--cio-spacing-xs);
   min-width: 0;
+  padding: 10px 12px;
   font-family: var(--cio-font-family);
 }
 
@@ -170,10 +175,8 @@
   text-overflow: ellipsis;
 }
 
-/* Two lines, and two lines' room, so cards with short names stay level. */
 .cio-agent-overview-product-name {
   display: -webkit-box;
-  min-height: 2lh;
   overflow: hidden;
   font-size: var(--cio-font-size-sm);
   color: var(--cio-color-product-name);
@@ -186,21 +189,28 @@
   text-decoration: underline;
 }
 
+/* At the card's foot, as tall as the add-to-cart button beside it, with room for that button. */
 .cio-agent-overview-product .cio-agent-product-price {
-  margin: 0;
+  margin: auto 0 0;
+  padding-right: 36px;
   font-size: var(--cio-font-size-sm);
-  font-weight: var(--cio-font-weight-semibold);
+  font-weight: var(--cio-font-weight-medium);
   color: var(--cio-color-primary);
-  line-height: var(--cio-line-height);
+  line-height: 28px;
 }
 
-/* Sized to its text, so the card stays compact. */
 .cio-agent-overview-product .cio-agent-add-to-cart {
-  align-self: flex-start;
-  min-height: 28px;
-  margin-top: auto;
-  padding: 0 10px;
-  font-size: var(--cio-font-size-xs);
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
 }
 
 /* The loading placeholder sits inside the card, which already pads and frames it. */

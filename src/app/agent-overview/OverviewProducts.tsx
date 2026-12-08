@@ -1,6 +1,8 @@
 import type { IProduct } from '@src/types';
 import defaultFormatPrice from '@src/utils/formatPrice';
 
+import PlusSVG from '../shared/components/icons/PlusSVG';
+
 interface IOverviewProductsProps {
   products: IProduct[];
   /** Accessible name of the list. */
@@ -8,7 +10,7 @@ interface IOverviewProductsProps {
   getProductUrl?: (product: IProduct) => string;
   formatPrice?: (product: IProduct) => string;
   onProductClick?: (event: React.MouseEvent, product: IProduct) => void;
-  /** An add-to-cart button under each card, when the site handles it. */
+  /** A round add-to-cart button beside each card's price, when the site handles it. */
   addToCart?: {
     text: string;
     onClick: (event: React.MouseEvent, product: IProduct) => void;
@@ -16,9 +18,9 @@ interface IOverviewProductsProps {
 }
 
 /**
- * The overview's products as compact cards: a small image beside the label, name and price. The
- * cards share the row's width, and the row scrolls sideways when they don't fit, so the overview
- * stays one short row above the site's results.
+ * The overview's products as compact cards: the photo fills the card's left side, beside the
+ * label, name and price. The cards share the row's width, and the row scrolls sideways when they
+ * don't fit, so the overview stays one short row above the site's results.
  */
 export default function OverviewProducts({
   products,
@@ -71,9 +73,11 @@ export default function OverviewProducts({
               <button
                 type="button"
                 className="cio-agent-add-to-cart"
+                aria-label={addToCart.text}
+                title={addToCart.text}
                 onClick={(e) => addToCart.onClick(e, product)}
               >
-                {addToCart.text}
+                <PlusSVG />
               </button>
             )}
           </li>

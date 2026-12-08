@@ -136,27 +136,21 @@
 }
 
 .cio-agent-skeleton-tile {
+  position: relative;
   box-sizing: border-box;
   display: flex;
-  flex: 1 0 220px;
-  flex-direction: column;
-  gap: var(--cio-spacing-md);
+  flex: 1 0 240px;
   min-width: 0;
-  padding: var(--cio-spacing-md);
+  min-height: 112px;
+  overflow: hidden;
   border-radius: var(--cio-radius-lg);
   background: var(--cio-color-background);
 }
 
-.cio-agent-skeleton-tile-row {
-  display: flex;
-  gap: 12px;
-}
-
 .cio-agent-skeleton-tile-image {
   flex-shrink: 0;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--cio-radius-md);
+  width: 92px;
+  border-radius: 0;
 }
 
 .cio-agent-skeleton-tile-text {
@@ -165,6 +159,7 @@
   flex-direction: column;
   gap: var(--cio-spacing-xs);
   min-width: 0;
+  padding: 10px 12px;
   font-family: var(--cio-font-family);
 }
 
@@ -187,19 +182,23 @@
 }
 
 .cio-agent-skeleton-tile-price {
+  margin-top: auto;
   font-size: var(--cio-font-size-sm);
-  line-height: var(--cio-line-height);
+  line-height: 28px;
 }
 
 .cio-agent-skeleton-tile-price > .cio-agent-skeleton-bone {
   width: 30%;
 }
 
-/* The add-to-cart button's box, as an outline. */
+/* The add-to-cart button's circle, as an outline. */
 .cio-agent-skeleton-tile-button {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
   box-sizing: border-box;
-  width: 96px;
+  width: 28px;
   height: 28px;
   border: 1px solid var(--cio-color-border);
-  border-radius: var(--cio-radius-md);
+  border-radius: 999px;
 }
