@@ -96,7 +96,7 @@ This workflow will automatically:
 4. Compile the library.
 5. Publish the new version to NPM.
 6. Publish the standalone JavaScript bundle to the CDN.
-7. Deploy the Storybook docs to GitHub Pages.
+7. Start the Deploy Storybook workflow, which publishes the Storybook docs to GitHub Pages.
 
 #### Note: Please don't manually increase the package.json version or create new git tags.
 
@@ -106,7 +106,7 @@ The library version is tracked by releases and git tags. We intentionally keep t
 
 Dispatch the [Deploy Storybook](https://github.com/Constructor-io/constructorio-ui-agent-components/actions/workflows/deploy-storybook.yml) workflow in GitHub Actions.
 
-#### Note: This is already done automatically when publishing a new version.
+#### Note: Publishing a new version starts this workflow for you. Its result shows in its own run, not in the Publish run.
 
 ## Related Libraries
 
