@@ -20,10 +20,8 @@
   letter-spacing: 0%;
 }
 
-/* The answer: two lines until the shopper asks for more, so the results stay in view. It always
-   keeps two lines' room, so a short answer doesn't move what comes after. */
+/* The answer: two lines until the shopper asks for more, so the results stay in view. */
 .cio-agent-overview-answer {
-  min-height: 2lh;
   font-family: var(--cio-font-family);
   font-size: var(--cio-font-size-sm);
   line-height: var(--cio-line-height);
