@@ -97,7 +97,14 @@ function Entry({
   translations?: Translations;
 }) {
   return (
-    <div className="cio-query-refinement-entry">
+    // Esc closes the box, as Close does.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className="cio-query-refinement-entry"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && onClose) onClose();
+      }}
+    >
       <form
         role="search"
         className="cio-query-refinement-form"
@@ -290,9 +297,10 @@ type FocusTarget = 'input' | 'other' | 'answer';
 /**
  * Moves focus after the next render, once the element is there: into the box "Something else"
  * opened, back to "Something else" when the box closes, or to the answer when the control the
- * shopper used goes away with the turn it started.
+ * shopper used goes away with the turn it started. When the shopper's turn fails the answer goes
+ * too, so focus that fell to the page moves into the box, where they can try again.
  */
-function useFocusAfterRender() {
+function useFocusAfterRender(shopperFailed: boolean) {
   const next = useRef<FocusTarget | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const otherRef = useRef<HTMLButtonElement>(null);
@@ -303,12 +311,18 @@ function useFocusAfterRender() {
     if (target === 'input') inputRef.current?.focus();
     if (target === 'other') otherRef.current?.focus();
     if (target === 'answer') answerRef.current?.focus();
+    if (shopperFailed && document.activeElement === document.body) {
+      inputRef.current?.focus();
+    }
   });
   const focusNext = (target: FocusTarget) => {
     next.current = target;
   };
   return { inputRef, otherRef, answerRef, focusNext };
 }
+
+/** The statuses the answer shows in: from the moment a turn starts until it's done. */
+const ANSWER_SHOWN: QueryRefinementStatus[] = ['loading', 'streaming', 'done'];
 
 /** The filters of the listing the last refinement produced, in list form. */
 function activeFilters(
@@ -354,14 +368,17 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
   if (pageKey !== seenPageKey) {
     setSeenPageKey(pageKey);
     setShopperAsked(false);
+    setTyping(false);
   }
 
-  const { inputRef, otherRef, answerRef, focusNext } = useFocusAfterRender();
+  const { inputRef, otherRef, answerRef, focusNext } = useFocusAfterRender(
+    status === 'error' && shopperAsked
+  );
 
   const done = status === 'done';
   const filters = activeFilters(listing);
   const paragraphs = toParagraphs(message);
-  const isOpen = status === 'loading' || status === 'streaming' || done;
+  const isOpen = ANSWER_SHOWN.includes(status);
 
   const startShopperTurn = () => {
     setShopperAsked(true);

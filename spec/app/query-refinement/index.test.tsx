@@ -158,6 +158,41 @@ describe('CioQueryRefinement', () => {
     expect(mockedStream).toHaveBeenCalledTimes(1);
   });
 
+  it('should close the box with Esc', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockReturnValue(streamOf(...refinedTurn()));
+    renderRefinement();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Something else' })
+    ).toHaveFocus();
+  });
+
+  it('should close the box when the site changes the listing', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockImplementation(() => streamOf(...refinedTurn()));
+    const { rerender } = renderRefinement();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
+    rerender(
+      <CioQueryRefinement
+        cioJsClient={client}
+        pageContext={{ ...sneakers, search_term: 'boots' }}
+      />
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Something else' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('should reach and apply a chip with the keyboard, sending no shopper input', async () => {
     const user = userEvent.setup();
     mockedStream.mockReturnValueOnce(streamOf(...refinedTurn()));
@@ -387,6 +422,8 @@ describe('CioQueryRefinement', () => {
       "We couldn't refine these results. Try again."
     );
     expect(screen.getByRole('textbox')).toHaveValue('white ones');
+    // The answer the shopper's focus was on is gone: focus goes to the box, to try again.
+    expect(screen.getByRole('textbox')).toHaveFocus();
   });
 
   it('should announce loading and done from a status region outside the busy answer', async () => {
