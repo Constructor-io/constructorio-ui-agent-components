@@ -137,7 +137,7 @@ describe('CioAgentOverview', () => {
     );
   }
 
-  it('should show every product under a selected "All" chip, each card naming its category', async () => {
+  it('should show a chip per category, the first selected, and only its products', async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -148,17 +148,10 @@ describe('CioAgentOverview', () => {
       )
     );
     const { container } = renderOverview();
-    await waitFor(() =>
-      expect(chips()).toEqual(['All*', 'Shampoo', 'Conditioner'])
-    );
-    expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c', '/p/d']);
+    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
+    expect(productLinks()).toEqual(['/p/a', '/p/b']);
     expect(findAll(container, '.cio-agent-overview-products')).toHaveLength(1);
-    expect(cardCategories(container)).toEqual([
-      'Shampoo',
-      'Shampoo',
-      'Conditioner',
-      'Conditioner',
-    ]);
+    expect(cardCategories(container)).toEqual(['Shampoo', 'Shampoo']);
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     // Under the answer, over the products.
     const answer = find(container, '.cio-agent-overview-answer')!;
@@ -184,17 +177,26 @@ describe('CioAgentOverview', () => {
     );
     const { container } = renderOverview();
     fireEvent.click(await screen.findByRole('button', { name: 'Conditioner' }));
-    expect(chips()).toEqual(['All', 'Shampoo', 'Conditioner*']);
+    expect(chips()).toEqual(['Shampoo', 'Conditioner*']);
     expect(productLinks()).toEqual(['/p/c', '/p/d']);
-    // One category on screen: the chip names it, so the cards don't.
-    expect(cardCategories(container)).toEqual([undefined, undefined]);
-
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
-    expect(chips()).toEqual(['All*', 'Shampoo', 'Conditioner']);
-    expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c', '/p/d']);
+    expect(cardCategories(container)).toEqual(['Conditioner', 'Conditioner']);
   });
 
-  it('should show every product at once for categories of one product each', async () => {
+  it('should treat an answer with one category of several products, and others of one, as categories', async () => {
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        itemResults('Shampoo', 's1', ['a']),
+        itemResults('Conditioner', 's2', ['b', 'c']),
+        end
+      )
+    );
+    renderOverview();
+    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
+    expect(productLinks()).toEqual(['/p/a']);
+  });
+
+  it('should show every product, each naming its category, for categories of one product each', async () => {
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -203,21 +205,25 @@ describe('CioAgentOverview', () => {
         end
       )
     );
-    renderOverview();
+    const { container } = renderOverview();
     await waitFor(() =>
-      expect(chips()).toEqual(['All*', 'Casual Shirt', 'Casual Pants'])
+      expect(productLinks()).toEqual(['/p/Shirt', '/p/Pants'])
     );
-    expect(productLinks()).toEqual(['/p/Shirt', '/p/Pants']);
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(cardCategories(container)).toEqual(['Casual Shirt', 'Casual Pants']);
   });
 
-  it('should show no chips, nor card categories, for a single category', async () => {
+  it('should show no chips, and its name on each card, for a single category', async () => {
     mockedStream.mockReturnValue(
       streamOf(start, itemResults('Summer Shirts', 's1', ['a', 'b']), end)
     );
     const { container } = renderOverview();
     await waitFor(() => expect(productLinks()).toEqual(['/p/a', '/p/b']));
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
-    expect(find(container, '.cio-agent-product-label')).toBeNull();
+    expect(cardCategories(container)).toEqual([
+      'Summer Shirts',
+      'Summer Shirts',
+    ]);
   });
 
   it('should show every product, without chips, when a category has no title', async () => {
@@ -225,16 +231,23 @@ describe('CioAgentOverview', () => {
       streamOf(
         start,
         itemResults('Shampoo', 's1', ['a']),
-        itemResults('  ', 's2', ['b']),
+        itemResults('  ', 's2', ['b', 'c']),
         end
       )
     );
-    renderOverview();
-    await waitFor(() => expect(productLinks()).toEqual(['/p/a', '/p/b']));
+    const { container } = renderOverview();
+    await waitFor(() =>
+      expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c'])
+    );
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(cardCategories(container)).toEqual([
+      'Shampoo',
+      undefined,
+      undefined,
+    ]);
   });
 
-  it('should add chips and products as more categories stream in', async () => {
+  it('should keep the first category on screen as more categories stream in', async () => {
     const controlled = controlledStream();
     mockedStream.mockReturnValue(controlled.stream);
     renderOverview();
@@ -249,31 +262,29 @@ describe('CioAgentOverview', () => {
       controlled.push(end);
       controlled.finish();
     });
-    await waitFor(() =>
-      expect(chips()).toEqual(['All*', 'Shampoo', 'Conditioner'])
-    );
-    expect(productLinks()).toEqual(['/p/a', '/p/b', '/p/c']);
+    await waitFor(() => expect(chips()).toEqual(['Shampoo*', 'Conditioner']));
+    expect(productLinks()).toEqual(['/p/a', '/p/b']);
   });
 
-  it('should start on "All" again for a new search', async () => {
+  it('should start on the first category again for a new search', async () => {
     mockedStream.mockReturnValueOnce(
       streamOf(
         start,
-        itemResults('Shampoo', 's1', ['a']),
-        itemResults('Conditioner', 's2', ['b']),
+        itemResults('Shampoo', 's1', ['a', 'b']),
+        itemResults('Conditioner', 's2', ['c', 'd']),
         end
       )
     );
     const props = factories.agentOverviewProps.build();
     const { rerender } = render(<CioAgentOverview {...props} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Conditioner' }));
-    expect(chips()).toEqual(['All', 'Shampoo', 'Conditioner*']);
+    expect(chips()).toEqual(['Shampoo', 'Conditioner*']);
 
     mockedStream.mockReturnValueOnce(
       streamOf(
         start,
-        itemResults('Mask', 's3', ['c']),
-        itemResults('Oil', 's4', ['d']),
+        itemResults('Mask', 's3', ['e', 'f']),
+        itemResults('Oil', 's4', ['g']),
         end
       )
     );
@@ -281,8 +292,8 @@ describe('CioAgentOverview', () => {
       agenticPromises: [factories.aiOverviewPromise('shampoo for dry hair')],
     });
     rerender(<CioAgentOverview {...next} />);
-    await waitFor(() => expect(chips()).toEqual(['All*', 'Mask', 'Oil']));
-    expect(productLinks()).toEqual(['/p/c', '/p/d']);
+    await waitFor(() => expect(chips()).toEqual(['Mask*', 'Oil']));
+    expect(productLinks()).toEqual(['/p/e', '/p/f']);
   });
 
   it("should hold the chips' place while the answer and products load", async () => {
@@ -552,9 +563,6 @@ describe('CioAgentOverview', () => {
     );
     const { container } = renderOverview({ callbacks: { onProductClick } });
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Casual Pants' })
-    );
     await waitFor(() =>
       expect(
         find(container, '.cio-agent-overview-products a[href="/p/Pants"]')
@@ -598,14 +606,11 @@ describe('CioAgentOverview', () => {
     const onAddToCart = vi.fn();
     const onProductClick = vi.fn();
     renderOverview({ callbacks: { onAddToCart, onProductClick } });
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Casual Pants' })
-    );
     await screen.findByText('Pants');
     const buttons = screen.getAllByRole('button', { name: 'Add to cart' });
     // Every button has the same name; its product's name tells them apart.
-    expect(buttons[0]).toHaveAccessibleDescription('Pants');
-    fireEvent.click(buttons[0]);
+    expect(buttons[1]).toHaveAccessibleDescription('Pants');
+    fireEvent.click(buttons[1]);
 
     expect(onAddToCart).toHaveBeenCalledWith(
       expect.anything(),

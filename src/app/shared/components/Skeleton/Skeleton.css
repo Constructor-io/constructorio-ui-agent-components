@@ -84,8 +84,7 @@
   position: relative;
   box-sizing: border-box;
   display: flex;
-  flex: 1 0 var(--cio-agent-overview-card-width);
-  max-width: calc(var(--cio-agent-overview-card-width) * 1.5);
+  flex: 0 0 var(--cio-agent-overview-card-width);
   min-width: 0;
   min-height: var(--cio-agent-overview-card-height);
   overflow: hidden;

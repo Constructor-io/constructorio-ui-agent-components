@@ -6,7 +6,6 @@ const defaultTranslations: Translations = {
   'CioAgentOverview.showMore': 'Show more',
   'CioAgentOverview.showLess': 'Show less',
   'CioAgentOverview.categories.label': 'Product categories',
-  'CioAgentOverview.categories.all': 'All',
   'CioAgent.carousel.previous': 'Previous products',
   'CioAgent.carousel.next': 'Next products',
   'CioAgent.carousel.label': 'Products',

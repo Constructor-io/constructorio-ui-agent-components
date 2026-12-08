@@ -10,7 +10,7 @@ interface IOverviewProductsProps {
   products: IProduct[];
   /** Accessible name of the list. */
   label: string;
-  /** The category a card names above the product's name, when the row mixes categories. */
+  /** The category each card names above the product's name, when it has one. */
   categoryOf?: (product: IProduct) => string | undefined;
   getProductUrl?: (product: IProduct) => string;
   formatPrice?: (product: IProduct) => string;
