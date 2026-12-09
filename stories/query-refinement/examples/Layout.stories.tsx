@@ -37,9 +37,13 @@ export const SmallContainer: Story = {
       { timeout: 60_000 }
     );
     await userEvent.click(other);
-    const form = canvasElement.querySelector(
-      '.cio-query-refinement-form'
-    ) as HTMLElement;
+    const form = await waitFor(() => {
+      const element = canvasElement.querySelector<HTMLElement>(
+        '.cio-query-refinement-form'
+      );
+      if (!element) throw new Error('The box has not opened yet');
+      return element;
+    });
     const close = canvasElement.querySelector(
       '.cio-query-refinement-close'
     ) as HTMLElement;

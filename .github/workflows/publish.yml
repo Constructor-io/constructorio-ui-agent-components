@@ -60,6 +60,7 @@ jobs:
         with:
           repository: ${{ github.repository }}
           excludes: prerelease, draft
+          token: ${{ github.token }}
 
       - name: Create version tag
         id: version-tag
