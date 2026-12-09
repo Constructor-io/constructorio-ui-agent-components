@@ -15,6 +15,7 @@ const { tracker } = vi.hoisted(() => ({
   tracker: {
     trackRecommendationView: vi.fn(),
     trackRecommendationClick: vi.fn(),
+    trackProductInsightsAgentQuestionClick: vi.fn(),
   },
 }));
 
@@ -425,6 +426,34 @@ describe('CioAgentRecommendations tracking', () => {
     expect(onProductClick).toHaveBeenCalled();
   });
 
+  it('should send a refinement option click with the product, the option and the thread', async () => {
+    mockedFetch.mockResolvedValue(pod);
+    render(<CioAgentRecommendations {...props} variationId="119802" />);
+    await screen.findByRole('heading', { name: 'Everyday Carry' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
+
+    expect(
+      tracker.trackProductInsightsAgentQuestionClick
+    ).toHaveBeenCalledExactlyOnceWith({
+      itemId: '119801',
+      variationId: '119802',
+      question: 'Slim cardholders',
+      threadId: 'thread-1',
+      section: 'Products',
+    });
+    // The option on screen reloads nothing, so it sends nothing.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Slim cardholders' })
+      ).toHaveAttribute('aria-pressed', 'true')
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
+    expect(
+      tracker.trackProductInsightsAgentQuestionClick
+    ).toHaveBeenCalledTimes(1);
+  });
+
   it('should send nothing when tracking is turned off', async () => {
     mockedFetch.mockResolvedValue(pod);
     render(
@@ -436,10 +465,19 @@ describe('CioAgentRecommendations tracking', () => {
     );
 
     fireEvent.click(await screen.findByRole('link', { name: /Card Holder/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Slim cardholders' })
+      ).toHaveAttribute('aria-pressed', 'true')
+    );
     setInView(true);
 
     expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
     expect(tracker.trackRecommendationClick).not.toHaveBeenCalled();
+    expect(
+      tracker.trackProductInsightsAgentQuestionClick
+    ).not.toHaveBeenCalled();
   });
 });
 

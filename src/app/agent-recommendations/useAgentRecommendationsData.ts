@@ -41,6 +41,8 @@ export interface RecommendationsState {
   error: string | null;
   /** The `result_id` of the response on screen, or `null` before one settles. */
   resultId: string | null;
+  /** The `thread_id` of the response on screen, or `null` before one settles. */
+  threadId: string | null;
 }
 
 export interface RecommendationsData extends RecommendationsState {
@@ -177,5 +179,6 @@ function settledState(
     products: result?.products ?? [],
     error: current?.error ?? null,
     resultId: result?.resultId ?? null,
+    threadId: result?.threadId ?? null,
   };
 }

@@ -23,6 +23,10 @@ interface UseAgentRecommendationsTrackingProps {
   products: IProduct[];
   /** The `result_id` of the response on screen. */
   resultId: string | null;
+  /** The selected variation of the product on the page. */
+  variationId?: string;
+  /** The `thread_id` of the response on screen, which a refinement continues. */
+  threadId: string | null;
 }
 
 export interface UseAgentRecommendationsTrackingReturn {
@@ -32,6 +36,8 @@ export interface UseAgentRecommendationsTrackingReturn {
    */
   trackView: (viewed: number[] | null) => void;
   trackClick: (product: IProduct, index: number) => void;
+  /** Sends the click on a refinement option, before the pod reloads for it. */
+  trackRefinementClick: (option: string) => void;
 }
 
 function toItem(product: IProduct) {
@@ -52,6 +58,8 @@ export default function useAgentRecommendationsTracking({
   itemId,
   products,
   resultId,
+  variationId,
+  threadId,
 }: UseAgentRecommendationsTrackingProps): UseAgentRecommendationsTrackingReturn {
   const hostTracker = client?.tracker;
   const tracker = useMemo(
@@ -98,5 +106,31 @@ export default function useAgentRecommendationsTracking({
     [tracker, podId, products, resultId, itemId]
   );
 
-  return useMemo(() => ({ trackView, trackClick }), [trackView, trackClick]);
+  // TODO: the current endpoint serves the pod through Product Insights Agent rules, so an option is
+  // tracked as that agent's suggested-question click. Its replacement tracks item set selection on
+  // the recommendation events instead.
+  const trackRefinementClick = useCallback(
+    (option: string) => {
+      // Built apart from the call: the client types `itemName` as required, but the event needs only
+      // one of `itemId` and `itemName`, and the pod knows only the product's id.
+      const parameters = {
+        itemId,
+        ...(variationId && { variationId }),
+        question: option,
+        ...(threadId && { threadId }),
+        section: SECTION,
+      };
+      tracker?.trackProductInsightsAgentQuestionClick(
+        parameters as Parameters<
+          NonNullable<typeof tracker>['trackProductInsightsAgentQuestionClick']
+        >[0]
+      );
+    },
+    [tracker, itemId, variationId, threadId]
+  );
+
+  return useMemo(
+    () => ({ trackView, trackClick, trackRefinementClick }),
+    [trackView, trackClick, trackRefinementClick]
+  );
 }

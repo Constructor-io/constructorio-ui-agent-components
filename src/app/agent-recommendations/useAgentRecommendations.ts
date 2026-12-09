@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import type { IAgentRecommendationsProps, IProduct } from '@src/types';
 import { componentName } from '@src/utils/libraryTag';
@@ -47,7 +47,7 @@ export default function useAgentRecommendations(
   }, [cioJsClient, trackingOff]);
 
   const data = useAgentRecommendationsData(props, client);
-  const { products, resultId } = data;
+  const { products, resultId, threadId } = data;
 
   const tracking = useAgentRecommendationsTracking({
     client: trackingOff ? null : client,
@@ -55,7 +55,18 @@ export default function useAgentRecommendations(
     itemId: props.itemId,
     products,
     resultId,
+    variationId: props.variationId,
+    threadId,
   });
+  const { refine } = data.refinement;
+  const { trackRefinementClick } = tracking;
+  const refineAndTrack = useCallback(
+    (option: string) => {
+      trackRefinementClick(option);
+      refine(option);
+    },
+    [trackRefinementClick, refine]
+  );
   const containerRef = useViewportTracking({
     onView: tracking.trackView,
     // The control arm's placeholder has nothing to load, so its view counts as soon as it is seen.
@@ -64,5 +75,10 @@ export default function useAgentRecommendations(
       : (products.length > 0 && resultId) || null,
   });
 
-  return { ...data, containerRef, trackClick: tracking.trackClick };
+  return {
+    ...data,
+    refinement: { ...data.refinement, refine: refineAndTrack },
+    containerRef,
+    trackClick: tracking.trackClick,
+  };
 }
