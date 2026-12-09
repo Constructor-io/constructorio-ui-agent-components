@@ -80,6 +80,28 @@ function Icon({ name, size }: { name: keyof typeof ICON_PATHS; size: number }) {
   );
 }
 
+/**
+ * The box's words. Once sent, they go when the turn succeeds and stay when it fails, so the shopper
+ * can try again.
+ */
+function useEntryText(status: QueryRefinementStatus) {
+  const [text, setText] = useState('');
+  const [sent, setSent] = useState(false);
+  if (sent && (status === 'done' || status === 'error')) {
+    setSent(false);
+    if (status === 'done') setText('');
+  }
+  return {
+    text,
+    setText,
+    sendText: () => setSent(true),
+    clearText: () => {
+      setSent(false);
+      setText('');
+    },
+  };
+}
+
 /** The box for the shopper's own words, with its send button inside and, when given, a close button. */
 function Entry({
   inputRef,
@@ -343,7 +365,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
   const { status, message, listing, chips, refine, selectChip, removeFilter } =
     useQueryRefinement(props);
   const { callbacks, translations } = props;
-  const [text, setText] = useState('');
+  const { text, setText, sendText, clearText } = useEntryText(status);
   // Whether the shopper opened "Something else" to type their own words.
   const [typing, setTyping] = useState(false);
   // Whether the turn in flight is the shopper's: typed words, a chip or a removed filter. A new
@@ -357,6 +379,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
     setSeenPageKey(pageKey);
     setShopperAsked(false);
     setTyping(false);
+    clearText();
   }
 
   const { inputRef, otherRef, answerRef, focusNext } = useFocusAfterRender(
@@ -379,6 +402,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
     // An empty box sends nothing, so it starts no turn of the shopper's.
     if (!text.trim()) return;
     startShopperTurn();
+    sendText();
     refine(text);
   };
 
@@ -447,6 +471,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
                 done
                   ? (filter) => {
                       startShopperTurn();
+                      clearText();
                       removeFilter(filter);
                     }
                   : undefined
@@ -461,6 +486,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
               showOther={!typing}
               onChoose={(choice) => {
                 startShopperTurn();
+                clearText();
                 selectChip(choice);
               }}
               onOther={() => {

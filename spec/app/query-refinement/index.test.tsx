@@ -137,9 +137,38 @@ describe('CioQueryRefinement', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Something else' })
     );
-    await user.clear(screen.getByRole('textbox'));
+    // The refinement went through, so the box opens empty rather than with words already applied.
+    expect(screen.getByRole('textbox')).toHaveValue('');
     await user.type(screen.getByRole('textbox'), 'black ones{Enter}');
     expect(bodyOf(2).shopper_input).toBe('black ones');
+  });
+
+  it('should drop unsent words once the shopper taps a chip or the site changes the listing', async () => {
+    const user = userEvent.setup();
+    mockedStream.mockImplementation(() => streamOf(...refinedTurn()));
+    const { rerender } = renderRefinement();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
+    await user.type(screen.getByRole('textbox'), 'white ones');
+    await user.click(screen.getByRole('button', { name: 'Nike' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('');
+
+    await user.type(screen.getByRole('textbox'), 'black ones');
+    rerender(
+      <CioQueryRefinement
+        cioJsClient={client}
+        pageContext={{ ...sneakers, search_term: 'boots' }}
+      />
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Something else' })
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
   it('should close the box and return focus to Something else', async () => {

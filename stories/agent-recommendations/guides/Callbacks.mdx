@@ -14,7 +14,8 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
       event.preventDefault();
       router.push(`/products/${product.itemId}`);
     },
-    onAddToCart: (event, product) => cart.add(product.itemId),
+    // Opens your own quick-add, which asks for a size or colour when the product has them.
+    onAddToCart: (event, product) => quickAdd.open(product.itemId),
     getProductUrl: (product) => `${product.url}?ref=agent-recommendations`,
   }}
 />
@@ -25,7 +26,7 @@ import { Meta, Markdown } from '@storybook/addon-docs/blocks';
 | Callback | Called |
 |---|---|
 | \`onProductClick(event, product)\` | When a product card is clicked. The card is a link: call \`event.preventDefault()\` to navigate yourself |
-| \`onAddToCart(event, product)\` | When a card's add-to-cart button is clicked. Cards show the button only when this is set. The click doesn't follow the card's link or count as a product click |
+| \`onAddToCart(event, product)\` | When a card's add-to-cart button is clicked. Cards show the button only when this is set. The click doesn't follow the card's link or count as a product click. The component adds nothing to the cart: for a product with sizes or colours, open your picker or the product page |
 | \`getProductUrl(product)\` | For each product card's link. Default \`product.url\` |
 | \`formatPrice(product)\` | For each product card's price, such as in your store's currency and locale. Default US dollars, \`$79.00\` |
 `}
