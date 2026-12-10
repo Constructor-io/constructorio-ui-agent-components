@@ -76,8 +76,8 @@ export interface CioAgentTheme {
   backgroundMuted?: React.CSSProperties['backgroundColor'];
   /**
    * Background behind product photos, which are multiplied onto it so a photo on white blends in.
-   * A store with a dark background sets a light one, or the photos turn dark. Maps to
-   * `--cio-color-image-background`. @default the card's background (AI Overview) or backgroundMuted
+   * In Agent Recommendations, a store with a dark background sets a light one, or the photos turn
+   * dark. Maps to `--cio-color-image-background`. @default white (AI Overview) or backgroundMuted
    * (Agent Recommendations)
    */
   imageBackground?: React.CSSProperties['backgroundColor'];

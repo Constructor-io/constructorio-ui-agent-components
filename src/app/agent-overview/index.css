@@ -154,14 +154,14 @@
   outline-offset: -2px;
 }
 
-/* The photo fills the card's left side, edge to edge, on the card's own colour unless the theme's
-   imageBackground says otherwise, so a packshot on white reads as part of the card. A dark store
-   sets imageBackground, since the photo is multiplied onto it. */
+/* The photo fills the card's left side, edge to edge, on white unless the theme's imageBackground
+   says otherwise, so a packshot on white reads as part of the card. The photo is multiplied onto
+   it, so a dark default would hide it on a store with a dark background. */
 .cio-agent-overview-product-image {
   position: relative;
   flex-shrink: 0;
   width: var(--cio-agent-overview-image-width);
-  background: var(--cio-color-image-background, var(--cio-color-background));
+  background: var(--cio-color-image-background, #fff);
 }
 
 /* Out of the flow, so a tall photo fills the card instead of setting its height. */

@@ -26,10 +26,11 @@
 
 /* The shared carousel pads its clipping box by 12px, which pushes its edges past the content into
    the surrounding padding: a card scrolled almost out of view then shows as a faded sliver there.
-   Clip at the content's edges instead. */
+   Clip at the content's edges instead. Above and below, the padding added 12px to the pod's own
+   gaps; 4px, taken back by the margin, keeps only room for a card's focus ring. */
 .cio-agent-carousel-content {
-  padding-left: 0;
-  padding-right: 0;
+  padding: 4px 0;
+  margin: -4px 0;
 }
 
 /* The shared carousel centres each item vertically; stretch them so cards line up. */
