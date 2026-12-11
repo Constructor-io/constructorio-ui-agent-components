@@ -33,7 +33,6 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
       "The search on screen: `{ page_type: 'plp', search_term, filters }`. Set by this demo from `search`.",
   },
   cioJsClient: { control: false },
-  agenticPromises: { table: { disable: true } },
   theme: {
     description:
       'CSS custom property overrides. See [Customization](./?path=/docs/agent-overview-customization--docs#theming).',

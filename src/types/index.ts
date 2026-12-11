@@ -1,8 +1,6 @@
 // cspell:ignore cnstrc -- Constructor's page global, window.cnstrc
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
-import type { AgentInsightsPromise } from '../app/shared/services/agentInsightsTypes';
-
 /**
  * One filter, as `page_context.filters` and the API's listing carry it. A filter with no
  * `match_type`, or `any`, is one the agent may change; `all` and `none` are fixed.
@@ -28,12 +26,6 @@ export interface IListingPageContext {
   filters?: IFilterExpression[] | Record<string, string | string[]>;
   filter_match_types?: Record<string, string>;
 }
-
-/**
- * One entry of a Constructor search response's `agentic_promises`, passed as it came. The overview
- * uses the one whose `pod.id` is `search_ai_overview`.
- */
-export type IAgenticPromise = AgentInsightsPromise;
 
 /** Theme for every component's `theme` prop. All properties map to CSS custom properties. */
 export interface CioAgentTheme {
@@ -300,13 +292,6 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    * analytics.
    */
   parentResultId?: string;
-  /**
-   * Instead of `pageContext`: `response.agentic_promises` from the Constructor search response for
-   * the page's search, as it came. The overview sends the promise for `search_ai_overview`; without
-   * one, nothing renders and no request is made. A new search response starts a new overview. When
-   * passed, even as `null` while search is loading, it is used in place of `pageContext`.
-   */
-  agenticPromises?: IAgenticPromise[] | null;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
   theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */

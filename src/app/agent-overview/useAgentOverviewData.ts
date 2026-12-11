@@ -7,17 +7,14 @@ import type {
   IAgentError,
   IAgentOverviewProps,
   IAgentOverviewSection,
+  IListingPageContext,
   IProduct,
 } from '@src/types';
 import { componentName } from '@src/utils/libraryTag';
 import toProduct from '@src/utils/toProduct';
 
-import { resolveIdentity } from '../shared/services/agentIdentity';
 import { AgentInsightsRequestError } from '../shared/services/agentInsightsClient';
-import type {
-  AgentInsightsEvent,
-  AgentInsightsRequest,
-} from '../shared/services/agentInsightsTypes';
+import type { AgentInsightsEvent } from '../shared/services/agentInsightsTypes';
 import {
   idleTimer,
   isAbort,
@@ -26,11 +23,7 @@ import {
   toAgentError,
 } from '../shared/services/agentRequest';
 
-import {
-  buildOverviewRequest,
-  findAiOverviewPromise,
-  streamAgentOverview,
-} from './agentOverviewClient';
+import { streamAgentOverview } from './agentOverviewClient';
 
 /** What the overview hook returns. */
 export interface UseAgentOverviewReturn {
@@ -41,8 +34,6 @@ export interface UseAgentOverviewReturn {
   sections: IAgentOverviewSection[];
   /** Set when `status` is `error`. */
   error: IAgentError | null;
-  /** The label search gave the overview (`pod.display_name`, e.g. "AI Overview"), when it sent a promise. */
-  displayName: string | null;
 }
 
 const COMPONENT = componentName('agent-overview');
@@ -61,68 +52,41 @@ type OverviewState = UseAgentOverviewReturn & { key: string };
  */
 const NO_OVERVIEW_STATUSES = new Set([204, 422]);
 
-/** What the overview sends, and the label search gave it when it came from a promise. */
+/** What the overview sends: the client, and the search on screen. */
 interface OverviewRequest {
-  sent: AgentInsightsRequest | null;
-  displayName: string | null;
+  client: ConstructorIOClient;
+  pageContext: IListingPageContext;
 }
 
 /**
- * The request for the props: none for the control arm of an A/B test; the promise in
- * `agenticPromises` when the site passes them, even as null while its search loads, so search keeps
- * deciding which searches get an overview. Otherwise one built from the client and `pageContext`.
+ * The request for the props: none for the control arm of an A/B test, without a client, or for a
+ * listing without a search term, which a browse page has.
  */
 function toRequest(
   props: IAgentOverviewProps,
   client: ConstructorIOClient | null
-): OverviewRequest {
-  if (props.abTest?.isControl) return { sent: null, displayName: null };
-  if (props.agenticPromises !== undefined) {
-    // The JavaScript bundle has no types, so anything may arrive here.
-    const promise = findAiOverviewPromise(props.agenticPromises);
-    return {
-      sent: promise,
-      displayName: promise?.pod.display_name ?? null,
-    };
-  }
-  const identity = client ? resolveIdentity(client) : null;
-  const sent =
-    identity && props.pageContext
-      ? buildOverviewRequest({
-          identity,
-          pageContext: props.pageContext,
-          parentResultId: props.parentResultId,
-        })
-      : null;
-  return { sent, displayName: null };
+): OverviewRequest | null {
+  if (props.abTest?.isControl || !client || !props.pageContext) return null;
+  if (!props.pageContext.search_term?.trim()) return null;
+  return { client, pageContext: props.pageContext };
 }
 
-function initialState(request: OverviewRequest): UseAgentOverviewReturn {
+function initialState(request: OverviewRequest | null): UseAgentOverviewReturn {
   return {
-    status: request.sent ? 'loading' : 'idle',
+    status: request ? 'loading' : 'idle',
     message: '',
     sections: [],
     error: null,
-    displayName: request.displayName,
   };
 }
 
 /**
  * What a request asks for. A page re-rendering with new but equal props keeps its overview; a new
- * search, or a filter on the same one, changes the URL or the body. `parent_result_id` is left out:
- * it's analytics only, and usually arrives after the overview has started.
+ * search, or a filter on the same one, changes it. `parentResultId` is left out: it's analytics only.
  */
-function requestKey(sent: AgentInsightsRequest | null): string {
-  if (!sent) return '';
-  let url = sent.callback_url;
-  try {
-    const parsed = new URL(url);
-    parsed.searchParams.delete('parent_result_id');
-    url = parsed.toString();
-  } catch {
-    // Not an absolute URL: keep it as sent.
-  }
-  return `${url}\n${JSON.stringify(sent.body)}`;
+function requestKey(request: OverviewRequest | null): string {
+  if (!request) return '';
+  return JSON.stringify(request.pageContext);
 }
 
 /** A product set from one `item_results` event, or null when none of its products can be shown. */
@@ -141,8 +105,8 @@ function toSection(
 }
 
 /**
- * Streams the AI Overview for the search on screen: for `pageContext` with the client's key and
- * shopper identity, or the `search_ai_overview` promise in `agenticPromises`. Gives the overview
+ * Streams the AI Overview for the search on screen: for `pageContext`, sent through the client with
+ * its key and shopper identity. Gives the overview
  * message and each product set as they arrive. A new search aborts the previous request.
  */
 export default function useAgentOverviewData(
@@ -151,7 +115,7 @@ export default function useAgentOverviewData(
 ): UseAgentOverviewReturn {
   const { callbacks } = props;
   const next = toRequest(props, client);
-  const key = requestKey(next.sent);
+  const key = requestKey(next);
 
   const [state, setState] = useState<OverviewState>(() => ({
     ...initialState(next),
@@ -161,9 +125,9 @@ export default function useAgentOverviewData(
   // A new request starts from a clean state in the same render, so no frame shows the previous
   // search's overview (React's "adjusting state when a prop changes"). The request keeps what it
   // started with, so equal props on a re-render don't restart it.
-  const [request, setRequest] = useState({ key, sent: next.sent });
+  const [request, setRequest] = useState({ key, sent: next });
   if (request.key !== key) {
-    setRequest({ key, sent: next.sent });
+    setRequest({ key, sent: next });
     setState({ ...initialState(next), key });
   }
 
@@ -181,7 +145,7 @@ export default function useAgentOverviewData(
 
   useEffect(() => {
     if (!request.sent) return undefined;
-    const sent: AgentInsightsRequest = request.sent;
+    const sent: OverviewRequest = request.sent;
 
     const controller = new AbortController();
     const timer = idleTimer(controller);
@@ -206,15 +170,18 @@ export default function useAgentOverviewData(
 
     async function run() {
       let serverError: IAgentError | null = null;
+      let resultId = '';
 
       timer.restart();
       for await (const event of streamAgentOverview(
-        sent,
+        sent.client,
+        sent.pageContext,
         controller.signal,
         timer.restart
       )) {
         if (!isCurrent()) return;
         timer.restart();
+        resultId = event.resultId || resultId;
         if (event.type === 'start') {
           update({ status: 'streaming' });
         } else if (event.type === 'message') {
@@ -237,10 +204,14 @@ export default function useAgentOverviewData(
       if (timer.timedOut()) throw new Error(TIMEOUT_ERROR.message);
 
       if (!isCurrent()) return;
-      // The agent failing mid-stream hides the overview, products and all, as the guide says.
       if (serverError) {
-        update({ status: 'error', error: serverError });
-        notify(COMPONENT, () => callbacksRef.current?.onError?.(serverError));
+        const error: IAgentError = serverError;
+        console.warn(`${COMPONENT}: the agent failed mid-stream`, {
+          resultId,
+        });
+        // What already arrived is usable: it stays, and the site still hears of the failure.
+        update(hasOverview() ? { status: 'done' } : { status: 'error', error });
+        notify(COMPONENT, () => callbacksRef.current?.onError?.(error));
       } else if (hasOverview()) {
         update({ status: 'done' });
       } else {

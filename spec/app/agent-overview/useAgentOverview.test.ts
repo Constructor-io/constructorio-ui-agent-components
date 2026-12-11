@@ -26,41 +26,17 @@ vi.mock(
 
 const mockedStream = vi.mocked(streamAgentOverview);
 
-// build() deep-copies its params, so every call makes new but equal promise objects, as a page
-// does when it re-renders with the same search response.
+// build() deep-copies its params, so every call makes new but equal objects, as a page does when it
+// re-renders with the same search.
 function build(overrides: Partial<IAgentOverviewProps> = {}) {
   return factories.agentOverviewProps.build(overrides);
 }
 
-const nextSearch = () => [factories.aiOverviewPromise('gift for dad', 'p2')];
+const nextSearch = () => factories.overviewSearch('gift for dad');
 
 describe('useAgentOverview', () => {
   afterEach(() => {
     mockedStream.mockReset();
-  });
-
-  it.each([
-    ['no agenticPromises', undefined],
-    ['an empty array', []],
-    [
-      'only another pod',
-      [{ pod: { id: 'other' }, callback_url: 'u', body: {} }],
-    ],
-  ])('should stay idle and make no request with %s', (_, agenticPromises) => {
-    const onNoOverview = vi.fn();
-    const { result } = renderHook(() =>
-      useAgentOverview({ agenticPromises, callbacks: { onNoOverview } })
-    );
-    expect(result.current.status).toBe('idle');
-    expect(result.current.displayName).toBeNull();
-    expect(mockedStream).not.toHaveBeenCalled();
-    expect(onNoOverview).not.toHaveBeenCalled();
-  });
-
-  it("should give the promise's display name", () => {
-    mockedStream.mockReturnValue(controlledStream().stream);
-    const { result } = renderHook(() => useAgentOverview(build()));
-    expect(result.current.displayName).toBe('AI Overview');
   });
 
   it('should go loading, streaming, then done with the message and sections', async () => {
@@ -70,7 +46,8 @@ describe('useAgentOverview', () => {
 
     expect(result.current.status).toBe('loading');
     expect(mockedStream).toHaveBeenCalledWith(
-      factories.aiOverviewPromise(),
+      expect.anything(),
+      factories.overviewSearch(),
       expect.any(AbortSignal),
       expect.any(Function)
     );
@@ -228,7 +205,7 @@ describe('useAgentOverview', () => {
     /** A stream that yields `events`, then waits until aborted and rejects, as fetch does. */
     const stalled =
       (...events: Parameters<typeof streamOf>) =>
-      (_request: unknown, signal?: AbortSignal) =>
+      (_client: unknown, _pageContext: unknown, signal?: AbortSignal) =>
         (async function* () {
           yield* streamOf(...events);
           await new Promise((_, reject) =>
@@ -251,7 +228,7 @@ describe('useAgentOverview', () => {
       });
 
       expect(result.current.status).toBe('error');
-      expect(mockedStream.mock.calls[0][1]!.aborted).toBe(true);
+      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(true);
       expect(onError).toHaveBeenCalledWith(
         expect.objectContaining({ status: 0, code: 'timeout' })
       );
@@ -299,10 +276,12 @@ describe('useAgentOverview', () => {
     it('should not time out while keep-alive comments arrive', async () => {
       vi.useFakeTimers();
       let activity: (() => void) | undefined;
-      mockedStream.mockImplementation((request, signal, onActivity) => {
-        activity = onActivity;
-        return stalled()(request, signal);
-      });
+      mockedStream.mockImplementation(
+        (client, pageContext, signal, onActivity) => {
+          activity = onActivity;
+          return stalled()(client, pageContext, signal);
+        }
+      );
       const onError = vi.fn();
       const { result } = renderHook(() =>
         useAgentOverview(build({ callbacks: { onError } }))
@@ -332,8 +311,9 @@ describe('useAgentOverview', () => {
     });
   });
 
-  it('should be error on a server_error even after products, as the guide hides the overview', async () => {
+  it('should keep what arrived on a server_error after products, and call onError once', async () => {
     const onError = vi.fn();
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -350,9 +330,39 @@ describe('useAgentOverview', () => {
     const { result } = renderHook(() =>
       useAgentOverview(build({ callbacks: { onError } }))
     );
-    await waitFor(() => expect(result.current.status).toBe('error'));
-    expect(result.current.error).toEqual({ status: 500, message: 'boom' });
-    expect(onError).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(result.current.status).toBe('done');
+    expect(result.current.sections).toHaveLength(1);
+    expect(onError).toHaveBeenCalledWith({ status: 500, message: 'boom' });
+    expect(consoleWarn).toHaveBeenCalledWith(expect.any(String), {
+      resultId: 'r1',
+    });
+    consoleWarn.mockRestore();
+  });
+
+  it('should keep the text on a server_error after text alone', async () => {
+    const onError = vi.fn();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mockedStream.mockReturnValue(
+      streamOf(
+        start,
+        message('Here are rain jackets.'),
+        {
+          type: 'server_error',
+          resultId: 'r1',
+          statusCode: 500,
+          message: 'boom',
+        },
+        end
+      )
+    );
+    const { result } = renderHook(() =>
+      useAgentOverview(build({ callbacks: { onError } }))
+    );
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(result.current.status).toBe('done');
+    expect(result.current.message).toBe('Here are rain jackets.');
+    vi.mocked(console.warn).mockRestore();
   });
 
   it('should be no-overview when the agent declines the query with a 422', async () => {
@@ -416,6 +426,7 @@ describe('useAgentOverview', () => {
   });
 
   it('should be error on a server_error with no products', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedStream.mockReturnValue(
       streamOf(
         start,
@@ -464,6 +475,7 @@ describe('useAgentOverview', () => {
     });
 
     it('should call a throwing onError only once', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
       const onError = vi.fn(() => {
         throw new Error('site bug');
       });
@@ -504,9 +516,7 @@ describe('useAgentOverview', () => {
       }
     );
 
-    rerender(
-      build({ agenticPromises: nextSearch(), callbacks: { onNoOverview } })
-    );
+    rerender(build({ pageContext: nextSearch(), callbacks: { onNoOverview } }));
     act(() => {
       first.push(start);
       first.push(message('stale'));
@@ -531,30 +541,15 @@ describe('useAgentOverview', () => {
     const { rerender } = renderHook((props) => useAgentOverview(props), {
       initialProps: build(),
     });
-    const firstSignal = mockedStream.mock.calls[0][1]!;
+    const firstSignal = mockedStream.mock.calls[0][2]!;
 
-    rerender(build({ agenticPromises: nextSearch() }));
+    rerender(build({ pageContext: nextSearch() }));
 
     expect(firstSignal.aborted).toBe(true);
     expect(mockedStream).toHaveBeenCalledTimes(2);
   });
 
-  it('should not refetch for an equal promise, but should when only the body changes', () => {
-    mockedStream.mockImplementation(() => controlledStream().stream);
-    const { rerender } = renderHook((props) => useAgentOverview(props), {
-      initialProps: build(),
-    });
-    rerender(build());
-    expect(mockedStream).toHaveBeenCalledTimes(1);
-
-    // A filter applied to the same search: same URL, new page_context.
-    const filtered = factories.aiOverviewPromise();
-    filtered.body = { ...(filtered.body as object), filtered: true };
-    rerender(build({ agenticPromises: [filtered] }));
-    expect(mockedStream).toHaveBeenCalledTimes(2);
-  });
-
-  it('should reset to idle when a new search has no promise', async () => {
+  it('should reset to idle when the page has no search term', async () => {
     mockedStream.mockReturnValue(
       streamOf(start, itemResults('A', 's1', ['a']), end)
     );
@@ -564,7 +559,13 @@ describe('useAgentOverview', () => {
     );
     await waitFor(() => expect(result.current.status).toBe('done'));
 
-    rerender(build({ agenticPromises: [] }));
+    rerender({
+      ...build(),
+      pageContext: {
+        page_type: 'plp',
+        browse_filter: { name: 'group_id', value: 'shoes' },
+      },
+    });
     expect(result.current.status).toBe('idle');
     expect(result.current.sections).toEqual([]);
   });
@@ -578,7 +579,7 @@ describe('useAgentOverview', () => {
     expect(mockedStream).toHaveBeenCalledTimes(1);
   });
 
-  describe('with a key and pageContext instead of agenticPromises', () => {
+  describe('with a client and pageContext', () => {
     const direct = (
       overrides: Partial<IAgentOverviewProps> = {}
     ): IAgentOverviewProps => ({
@@ -598,15 +599,9 @@ describe('useAgentOverview', () => {
       const { result } = renderHook(() => useAgentOverview(direct()));
 
       await waitFor(() => expect(result.current.status).toBe('done'));
-      const [sent] = mockedStream.mock.calls[0];
-      const url = new URL(sent.callback_url);
-      expect(url.pathname).toBe('/v1/agent_insights/search');
-      expect(url.searchParams.get('key')).toBe('k');
-      expect(sent.body).toEqual({
-        shopper_input: 'gift for dad',
-        page_context: direct().pageContext,
-      });
-      expect(result.current.displayName).toBeNull();
+      const [client, pageContext] = mockedStream.mock.calls[0];
+      expect(client).toEqual(factories.hostClient());
+      expect(pageContext).toEqual(direct().pageContext);
     });
 
     it('should not refetch for an equal pageContext, but should for a new filter', () => {
@@ -627,7 +622,7 @@ describe('useAgentOverview', () => {
         })
       );
       expect(mockedStream).toHaveBeenCalledTimes(2);
-      expect(mockedStream.mock.calls[0][1]!.aborted).toBe(true);
+      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(true);
     });
 
     it('should not restart when parentResultId arrives for the same search', () => {
@@ -637,7 +632,7 @@ describe('useAgentOverview', () => {
       });
       rerender(direct({ parentResultId: 'search-result-1' }));
       expect(mockedStream).toHaveBeenCalledTimes(1);
-      expect(mockedStream.mock.calls[0][1]!.aborted).toBe(false);
+      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(false);
     });
 
     it.each([
@@ -656,34 +651,10 @@ describe('useAgentOverview', () => {
         'the control arm of an A/B test',
         direct({ abTest: { isControl: true } }),
       ],
-      [
-        'the control arm of an A/B test, even with a promise',
-        direct({
-          abTest: { isControl: true },
-          agenticPromises: [factories.aiOverviewPromise()],
-        }),
-      ],
     ])('should stay idle and make no request with %s', (_, props) => {
       const { result } = renderHook(() => useAgentOverview(props));
       expect(result.current.status).toBe('idle');
       expect(mockedStream).not.toHaveBeenCalled();
-    });
-
-    it("should use agenticPromises when passed, even while the site's search loads", () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const { result, rerender } = renderHook(
-        (props) => useAgentOverview(props),
-        { initialProps: direct({ agenticPromises: null }) }
-      );
-      expect(result.current.status).toBe('idle');
-      expect(mockedStream).not.toHaveBeenCalled();
-
-      rerender(direct({ agenticPromises: [factories.aiOverviewPromise()] }));
-      expect(mockedStream).toHaveBeenCalledWith(
-        factories.aiOverviewPromise(),
-        expect.any(AbortSignal),
-        expect.any(Function)
-      );
     });
   });
 });

@@ -1,24 +1,21 @@
+import * as factories from '@spec/factory';
+
 import {
   applyChoice,
-  buildRequest,
   diffListings,
   isEditable,
   listingKey,
   removeFilter,
   sameScope,
+  streamQueryRefinement,
   toFilterList,
 } from '@src/app/query-refinement/queryRefinementClient';
+import { streamInsights } from '@src/app/shared/services/agentInsightsClient';
 import type { IListingPageContext } from '@src/types';
 
-const identity = {
-  apiKey: 'k',
-  clientId: 'c1',
-  sessionId: 3,
-  userId: 'u1',
-  segments: ['seg'],
-  testCells: { cell: 'a' },
-  serviceUrl: 'https://agent.cnstrc.com',
-};
+vi.mock('@src/app/shared/services/agentInsightsClient', () => ({
+  streamInsights: vi.fn(),
+}));
 
 const sneakers: IListingPageContext = {
   page_type: 'plp',
@@ -36,80 +33,24 @@ const sandals: IListingPageContext = {
 };
 
 describe('queryRefinementClient', () => {
-  describe('buildRequest', () => {
-    it('should send the key, the shopper identity, the thread and the parent result', () => {
-      const request = buildRequest({
-        identity,
+  describe('streamQueryRefinement', () => {
+    it('should send the turn in query_refinement mode, as Query Refinement', () => {
+      const client = factories.hostClient();
+      const signal = new AbortController().signal;
+      const onActivity = vi.fn();
+      const turn = {
         pageContext: sneakers,
+        shopperInput: 'white ones',
         threadId: 't1',
-        parentResultId: 'p1',
-      });
-      const url = new URL(request.callback_url);
+      };
 
-      expect(`${url.origin}${url.pathname}`).toBe(
-        'https://agent.cnstrc.com/v1/agent_insights/query_refinement'
-      );
-      expect(Object.fromEntries(url.searchParams)).toEqual({
-        key: 'k',
-        c: 'cio-ui-agent-components-query-refinement-0.0.0',
-        i: 'c1',
-        s: '3',
-        ui: 'u1',
-        us: 'seg',
-        'ef-cell': 'a',
-        thread_id: 't1',
-        parent_result_id: 'p1',
-      });
-      expect(request.method).toBe('POST');
-    });
+      streamQueryRefinement(client, turn, signal, onActivity);
 
-    it('should leave out what it was not given', () => {
-      const request = buildRequest({
-        identity: { apiKey: 'k', serviceUrl: 'https://agent.cnstrc.com' },
-        pageContext: sneakers,
-        threadId: null,
-      });
-      expect([...new URL(request.callback_url).searchParams.keys()]).toEqual([
-        'key',
-        'c',
-      ]);
-    });
-
-    it("should send the shopper's words with the listing, as the guide's typed refinement", () => {
-      const request = buildRequest({
-        identity,
-        pageContext: sneakers,
-        shopperInput: 'white ones under 1000',
-      });
-      expect(request.body).toEqual({
-        shopper_input: 'white ones under 1000',
-        page_context: {
-          page_type: 'plp',
-          search_term: 'sneakers',
-          filters: { facet_gender: ['men'] },
-        },
-      });
-    });
-
-    it.each([undefined, '', '   '])(
-      'should omit shopper_input when it is %j',
-      (shopperInput) => {
-        const request = buildRequest({
-          identity,
-          pageContext: sandals,
-          shopperInput,
-        });
-        expect(request.body).toEqual({ page_context: sandals });
-      }
-    );
-
-    it('should drop a trailing slash from the service URL', () => {
-      const request = buildRequest({
-        identity: { apiKey: 'k', serviceUrl: 'https://agent.example.test/' },
-        pageContext: sneakers,
-      });
-      expect(request.callback_url).toMatch(
-        /^https:\/\/agent\.example\.test\/v1\/agent_insights\/query_refinement\?/
+      expect(streamInsights).toHaveBeenCalledWith(
+        client,
+        'query-refinement',
+        { mode: 'query_refinement', ...turn },
+        { signal, onActivity }
       );
     });
   });

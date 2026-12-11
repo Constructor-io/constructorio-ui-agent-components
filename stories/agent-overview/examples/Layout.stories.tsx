@@ -9,7 +9,10 @@ import {
   demoArgs,
   singleCategorySearch,
 } from '../fixtures';
-import { multiCategoryPromise } from '../multiCategoryAnswer';
+import {
+  multiCategoryClient,
+  multiCategoryFixedSearch,
+} from '../multiCategoryAnswer';
 
 function Demo({ search, ...props }: DemoArgs) {
   return (
@@ -83,7 +86,11 @@ export const MultiCategory: Story = {};
  */
 export const MultiCategoryChips: Story = {
   render: ({ search: _search, ...args }) => (
-    <CioAgentOverview {...args} agenticPromises={[multiCategoryPromise]} />
+    <CioAgentOverview
+      {...args}
+      cioJsClient={multiCategoryClient()}
+      pageContext={{ page_type: 'plp', search_term: multiCategoryFixedSearch }}
+    />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

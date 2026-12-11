@@ -15,7 +15,6 @@ import type {
 import { componentName } from '@src/utils/libraryTag';
 import toProduct from '@src/utils/toProduct';
 
-import { resolveIdentity } from '../shared/services/agentIdentity';
 import type { AgentInsightsEvent } from '../shared/services/agentInsightsTypes';
 import {
   idleTimer,
@@ -27,7 +26,6 @@ import {
 
 import {
   applyChoice,
-  buildRequest,
   diffListings,
   listingKey,
   removeFilter,
@@ -120,7 +118,13 @@ type Action =
         | { kind: 'kept' }
         | { kind: 'empty' };
     }
-  | { type: 'fail'; turnId: number; error: IAgentError };
+  | {
+      type: 'fail';
+      turnId: number;
+      error: IAgentError;
+      /** Keep the turn's summary and chips: the agent failed after sending them. */
+      keepOutput?: boolean;
+    };
 
 const clearedTurnOutput = {
   message: '',
@@ -305,6 +309,7 @@ function reducer(state: State, action: Action): State {
   return {
     ...state,
     ...clearedTurnOutput,
+    ...(action.keepOutput && { message: state.message, chips: state.chips }),
     status: 'error',
     error: action.error,
   };
@@ -322,10 +327,9 @@ export default function useQueryRefinementData(
   props: IQueryRefinementProps,
   client: ConstructorIOClient | null
 ): UseQueryRefinementReturn {
-  const identity =
-    client && !props.abTest?.isControl ? resolveIdentity(client) : null;
-  // Without a key, or for the control arm of an A/B test, there's nothing to send: the hook stays idle.
-  const pageContext = identity ? props.pageContext : null;
+  const sender = client && !props.abTest?.isControl ? client : null;
+  // Without a client, or for the control arm of an A/B test, there's nothing to send: the hook stays idle.
+  const pageContext = sender ? props.pageContext : null;
   const key = listingKey(pageContext);
 
   const [state, dispatch] = useReducer(reducer, pageContext, initialState);
@@ -334,48 +338,54 @@ export default function useQueryRefinementData(
   // listing's summary or chips (React's "adjusting state when a prop changes").
   if (key !== state.seenKey) dispatch({ type: 'page', pageContext, key });
 
-  const latest = useRef({ identity, props });
+  const latest = useRef({ sender, props });
   useEffect(() => {
-    latest.current = { identity, props };
+    latest.current = { sender, props };
   });
 
   const { turn } = state;
 
   useEffect(() => {
-    const sentIdentity = latest.current.identity;
-    if (!turn || !sentIdentity) return undefined;
+    const sentClient = latest.current.sender;
+    if (!turn || !sentClient) return undefined;
     const { id: turnId, base, fromSite } = turn;
     const callbacks = () => latest.current.props.callbacks;
 
     const controller = new AbortController();
     const timer = idleTimer(controller);
 
-    const request = buildRequest({
-      identity: sentIdentity,
+    const fail = (error: IAgentError, keepOutput = false) => {
+      dispatch({ type: 'fail', turnId, error, keepOutput });
+      notify(COMPONENT, () => callbacks()?.onError?.(error));
+    };
+
+    const to: ConstructorIOClient = sentClient;
+    const call = {
       pageContext: turn.pageContext,
       shopperInput: turn.shopperInput,
       threadId: turn.threadId,
-      parentResultId: latest.current.props.parentResultId,
-    });
-
-    const fail = (error: IAgentError) => {
-      dispatch({ type: 'fail', turnId, error });
-      notify(COMPONENT, () => callbacks()?.onError?.(error));
     };
 
     async function run() {
       let refined: IListingPageContext | null = null;
       let productCount = 0;
       let serverError: IAgentError | null = null;
+      let resultId = '';
+      let shown = false;
 
       timer.restart();
       for await (const event of streamQueryRefinement(
-        request,
+        to,
+        call,
         controller.signal,
         timer.restart
       )) {
         if (controller.signal.aborted) return;
         timer.restart();
+        resultId = event.resultId || resultId;
+        if (event.type === 'message' || event.type === 'follow_up_refinement') {
+          shown = true;
+        }
         dispatch({ type: 'event', turnId, event });
         if (event.type === 'item_results' && !refined) {
           refined = event.listing?.pageContext ?? null;
@@ -391,9 +401,11 @@ export default function useQueryRefinementData(
       if (timer.timedOut()) throw new Error(TIMEOUT_ERROR.message);
       if (controller.signal.aborted) return;
 
-      // A failure mid-stream drops the whole turn, results included: the shopper keeps their listing.
+      // A failure mid-stream keeps the summary and chips already shown, but not the refined listing:
+      // the shopper keeps theirs.
       if (serverError) {
-        fail(serverError);
+        console.warn(`${COMPONENT}: the agent failed mid-stream`, { resultId });
+        fail(serverError, shown);
       } else if (refined && productCount === 0) {
         dispatch({
           type: 'finish',

@@ -289,7 +289,7 @@ describe('CioAgentOverview', () => {
       )
     );
     const next = factories.agentOverviewProps.build({
-      agenticPromises: [factories.aiOverviewPromise('shampoo for dry hair')],
+      pageContext: factories.overviewSearch('shampoo for dry hair'),
     });
     rerender(<CioAgentOverview {...next} />);
     await waitFor(() => expect(chips()).toEqual(['Mask*', 'Oil']));
@@ -386,14 +386,6 @@ describe('CioAgentOverview', () => {
     ).toBeInTheDocument();
   });
 
-  it("should label the card with the promise's display name", () => {
-    mockedStream.mockReturnValue(controlledStream().stream);
-    const promise = factories.aiOverviewPromise();
-    promise.pod.display_name = 'Search assistant';
-    renderOverview({ agenticPromises: [promise] });
-    expect(screen.getByText('Search assistant')).toBeInTheDocument();
-  });
-
   it('should take the badge text from translations', () => {
     mockedStream.mockReturnValue(controlledStream().stream);
     renderOverview({
@@ -402,9 +394,9 @@ describe('CioAgentOverview', () => {
     expect(screen.getByText('AI summary')).toBeInTheDocument();
   });
 
-  it('should render nothing, without throwing, when agenticPromises is not an array', () => {
+  it('should render nothing, without throwing, when pageContext is not an object', () => {
     const { container } = renderOverview({
-      agenticPromises: 'oops' as never,
+      pageContext: 'oops' as never,
     });
     expectNothingShown(container);
     expect(mockedStream).not.toHaveBeenCalled();
@@ -505,10 +497,12 @@ describe('CioAgentOverview', () => {
     expectNothingShown(container);
   });
 
-  it('should hide products already shown when a server_error follows', async () => {
+  it('should keep products already shown when a server_error follows, and call onError', async () => {
+    const onError = vi.fn();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const controlled = controlledStream();
     mockedStream.mockReturnValue(controlled.stream);
-    const { container } = renderOverview();
+    const { container } = renderOverview({ callbacks: { onError } });
     act(() => {
       controlled.push(start);
       controlled.push(itemResults('A', 's1', ['a']));
@@ -524,10 +518,10 @@ describe('CioAgentOverview', () => {
       });
       controlled.push(end);
     });
-    await waitFor(() =>
-      expect(find(container, '.cio-agent-overview-card')).toBeNull()
-    );
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(find(container, '.cio-agent-overview-card')).not.toBeNull();
+    expect(screen.getByRole('link')).toBeInTheDocument();
+    vi.mocked(console.warn).mockRestore();
   });
 
   it('should render nothing for an error', async () => {
@@ -543,8 +537,8 @@ describe('CioAgentOverview', () => {
     expectNothingShown(container);
   });
 
-  it('should render nothing, and make no request, for a search without a promise', () => {
-    const { container } = renderOverview({ agenticPromises: [] });
+  it('should render nothing, and make no request, for a page without a search term', () => {
+    const { container } = renderOverview({ pageContext: null });
     expectNothingShown(container);
     expect(mockedStream).not.toHaveBeenCalled();
   });

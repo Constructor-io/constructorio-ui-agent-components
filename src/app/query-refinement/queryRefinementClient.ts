@@ -1,3 +1,5 @@
+import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
+
 import type {
   IFilterExpression,
   IListingChange,
@@ -5,59 +7,11 @@ import type {
   IRefinementChoice,
 } from '@src/types';
 
-import {
-  type AgentIdentity,
-  identityParams,
-  modeUrl,
-} from '../shared/services/agentIdentity';
-import { streamAgentInsights } from '../shared/services/agentInsightsClient';
-import type {
-  AgentInsightsEvent,
-  AgentInsightsRequest,
-} from '../shared/services/agentInsightsTypes';
+import { streamInsights } from '../shared/services/agentInsightsClient';
+import type { AgentInsightsEvent } from '../shared/services/agentInsightsTypes';
+import { toFilterList } from '../shared/services/filterList';
 
-/** One refinement turn: the listing on screen, and the shopper's words when they typed some. */
-export function buildRequest(args: {
-  identity: AgentIdentity;
-  pageContext: IListingPageContext;
-  shopperInput?: string;
-  threadId?: string | null;
-  parentResultId?: string;
-}): AgentInsightsRequest {
-  const { identity, pageContext, threadId, parentResultId } = args;
-  const params = identityParams(identity, 'query-refinement');
-  if (threadId) params.set('thread_id', threadId);
-  if (parentResultId) params.set('parent_result_id', parentResultId);
-
-  const shopperInput = args.shopperInput?.trim();
-  return {
-    callback_url: modeUrl(identity, 'query_refinement', params),
-    method: 'POST',
-    body: {
-      ...(shopperInput && { shopper_input: shopperInput }),
-      page_context: pageContext,
-    },
-  };
-}
-
-/** A listing's filters as expressions, whichever form the site sent them in. */
-export function toFilterList(
-  filters: IListingPageContext['filters'],
-  matchTypes: Record<string, string> = {}
-): IFilterExpression[] {
-  if (!filters) return [];
-  if (Array.isArray(filters)) return filters;
-  return Object.entries(filters).map(([name, value]) => {
-    const matchType = matchTypes[name];
-    return {
-      name,
-      value: Array.isArray(value) ? value : [value],
-      ...(matchType && {
-        match_type: matchType as IFilterExpression['match_type'],
-      }),
-    };
-  });
-}
+export { toFilterList };
 
 /** Whether the shopper may change a filter: a fixed one (`match_type` `all` or `none`) is the site's. */
 export function isEditable(filter: IFilterExpression): boolean {
@@ -160,11 +114,21 @@ export function sameScope(
   );
 }
 
-/** Streams one refinement turn. */
+/** Streams one refinement turn: the listing on screen, and the shopper's words when they typed some. */
 export function streamQueryRefinement(
-  request: AgentInsightsRequest,
+  client: ConstructorIOClient,
+  turn: {
+    pageContext: IListingPageContext;
+    shopperInput?: string;
+    threadId?: string | null;
+  },
   signal?: AbortSignal,
   onActivity?: () => void
 ): AsyncGenerator<AgentInsightsEvent> {
-  return streamAgentInsights(request, { signal, onActivity });
+  return streamInsights(
+    client,
+    'query-refinement',
+    { mode: 'query_refinement', ...turn },
+    { signal, onActivity }
+  );
 }

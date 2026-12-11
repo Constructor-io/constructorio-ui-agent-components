@@ -26,7 +26,6 @@ describe(`${useAgentOverview.name}: server`, () => {
       message: '',
       sections: [],
       error: null,
-      displayName: 'AI Overview',
     });
     expect(streamAgentOverview).not.toHaveBeenCalled();
   });

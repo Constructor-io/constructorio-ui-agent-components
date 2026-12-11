@@ -13,7 +13,7 @@ import * as factories from '@spec/factory';
 import { streamAgentOverview } from '@src/app/agent-overview/agentOverviewClient';
 import type { UseAgentOverviewReturn } from '@src/app/agent-overview/useAgentOverview';
 import useAgentOverview from '@src/app/agent-overview/useAgentOverview';
-import type { IAgenticPromise } from '@src/types';
+import type { IListingPageContext } from '@src/types';
 
 vi.mock(
   '@src/app/agent-overview/agentOverviewClient',
@@ -45,9 +45,12 @@ describe('useAgentOverview: a slow commit', () => {
   let latest: UseAgentOverviewReturn;
   let onCommit: (() => void) | null;
 
-  function Overview({ promises }: { promises: IAgenticPromise[] }) {
+  const client = factories.hostClient();
+
+  function Overview({ search }: { search: IListingPageContext }) {
     latest = useAgentOverview({
-      agenticPromises: promises,
+      cioJsClient: client,
+      pageContext: search,
       callbacks: { onNoOverview, onError },
     });
     useLayoutEffect(() => {
@@ -82,9 +85,7 @@ describe('useAgentOverview: a slow commit', () => {
       .mockReturnValueOnce(oldStream.stream)
       .mockReturnValueOnce(newStream.stream);
 
-    root.render(
-      <Overview promises={[factories.aiOverviewPromise('old search', 'p1')]} />
-    );
+    root.render(<Overview search={factories.overviewSearch('old search')} />);
     await flush();
     oldStream.push(start);
     await flush();
@@ -96,9 +97,7 @@ describe('useAgentOverview: a slow commit', () => {
       oldStream.push(end);
       busyWait(20);
     };
-    root.render(
-      <Overview promises={[factories.aiOverviewPromise('new search', 'p2')]} />
-    );
+    root.render(<Overview search={factories.overviewSearch('new search')} />);
     await flush();
 
     expect(latest.status).toBe('loading');

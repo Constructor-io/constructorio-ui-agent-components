@@ -7,9 +7,11 @@ import userEvent from '@testing-library/user-event';
 
 import { controlledStream, streamOf } from '@spec/__tests__/controlledStream';
 import {
+  qrChips,
   qrEnd,
   qrItemResults,
   qrMessage,
+  qrServerError,
   qrStart,
   refinedSneakers,
   refinedTurn,
@@ -20,7 +22,7 @@ import * as factories from '@spec/factory';
 import CioQueryRefinement from '@src/app/query-refinement';
 import { streamQueryRefinement } from '@src/app/query-refinement/queryRefinementClient';
 import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
-import type { IQueryRefinementProps } from '@src/types';
+import type { IListingPageContext, IQueryRefinementProps } from '@src/types';
 
 vi.mock(
   '@src/app/query-refinement/queryRefinementClient',
@@ -34,9 +36,16 @@ const mockedStream = vi.mocked(streamQueryRefinement);
 
 const client = factories.hostClient();
 
-function bodyOf(n: number): { shopper_input?: string } {
-  return mockedStream.mock.calls[n][0].body as {
-    shopper_input?: string;
+/** The n-th turn as the API receives it. */
+function bodyOf(n: number): {
+  shopper_input?: string;
+  page_context: IListingPageContext;
+} {
+  const [, turn] = mockedStream.mock.calls[n];
+  const shopperInput = turn.shopperInput?.trim();
+  return {
+    ...(shopperInput && { shopper_input: shopperInput }),
+    page_context: turn.pageContext,
   };
 }
 
@@ -257,7 +266,7 @@ describe('CioQueryRefinement', () => {
     mockedStream.mockReturnValue(controlledStream().stream);
 
     await user.click(remove);
-    const body = mockedStream.mock.calls[1][0].body as {
+    const body = bodyOf(1) as unknown as {
       shopper_input?: string;
       page_context: { filters: { name: string }[] };
     };
@@ -309,9 +318,7 @@ describe('CioQueryRefinement', () => {
     adidas.focus();
     await user.keyboard(' ');
     expect(mockedStream).toHaveBeenCalledTimes(2);
-    expect(mockedStream.mock.calls[1][0].body).not.toHaveProperty(
-      'shopper_input'
-    );
+    expect(bodyOf(1)).not.toHaveProperty('shopper_input');
   });
 
   it('should show only the summary when there is nothing to refine', async () => {
@@ -453,6 +460,37 @@ describe('CioQueryRefinement', () => {
     expect(screen.getByRole('textbox')).toHaveValue('white ones');
     // The answer the shopper's focus was on is gone: focus goes to the box, to try again.
     expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it('should keep the summary and chips above the failure when the agent fails after sending them', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrMessage('All sneakers.'), qrEnd)
+    );
+    const onError = vi.fn();
+    renderRefinement({ callbacks: { onListingChange: vi.fn(), onError } });
+    await screen.findByText('All sneakers.');
+    mockedStream.mockReturnValue(
+      streamOf(
+        qrStart,
+        qrMessage('White sneakers.'),
+        qrChips('Any brand in mind?'),
+        qrServerError('model failed'),
+        qrEnd
+      )
+    );
+
+    await user.type(screen.getByRole('textbox'), 'white ones{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "We couldn't refine these results. Try again."
+    );
+    expect(screen.getByText('White sneakers.')).toBeInTheDocument();
+    expect(screen.getByText('Any brand in mind?')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    expect(onError).toHaveBeenCalledTimes(1);
+    vi.mocked(console.warn).mockRestore();
   });
 
   it('should announce loading and done from a status region outside the busy answer', async () => {
