@@ -448,6 +448,28 @@ describe('useQueryRefinement', () => {
     vi.mocked(console.warn).mockRestore();
   });
 
+  it('should keep the summary and chips when the agent fails after keeping the listing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { result, onListingChange } = await settled();
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        qrStart,
+        qrMessage('Sneakers.'),
+        qrItemResults(sneakers),
+        qrChips('Any brand in mind?'),
+        qrServerError('model failed'),
+        qrEnd
+      )
+    );
+
+    act(() => result.current.refine('show me these'));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(onListingChange).not.toHaveBeenCalled();
+    expect(result.current.message).toBe('Sneakers.');
+    expect(result.current.chips?.question).toBe('Any brand in mind?');
+    vi.mocked(console.warn).mockRestore();
+  });
+
   it('should drop the summary, chips and listing when the agent fails after its results', async () => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { result, onListingChange, onError } = await settled();

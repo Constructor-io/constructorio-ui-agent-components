@@ -296,12 +296,7 @@ describe('agentInsightsClient', () => {
 
     it('should fail the stream on event data that is not JSON', async () => {
       fetchMock.mockResolvedValue(
-        streamResponse(
-          sse([['message', '{not json']]),
-          sse([['message', { result_id: 'r1', text: 'Hi' }]]),
-          sse([['message', { result_id: 'r1', text: 'More' }]]),
-          END
-        )
+        streamResponse(sse([['message', '{not json']]))
       );
 
       await expect(
@@ -317,6 +312,19 @@ describe('agentInsightsClient', () => {
       expect(
         await collect(streamInsights(siteClient(), 'agent-overview', SEARCH))
       ).toEqual([{ type: 'message', resultId: 'r1', text: 'Hi' }]);
+    });
+
+    it('should fail on malformed data after a valid event', async () => {
+      fetchMock.mockResolvedValue(
+        streamResponse(
+          sse([['message', { result_id: 'r1', text: 'Hi' }]]),
+          sse([['message', '{not json']])
+        )
+      );
+
+      await expect(
+        collect(streamInsights(siteClient(), 'agent-overview', SEARCH))
+      ).rejects.toThrow('malformed event data');
     });
 
     it('should fail when the connection drops before the body ends', async () => {

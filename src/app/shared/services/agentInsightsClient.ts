@@ -220,21 +220,25 @@ function watchBody(
   watch: RequestWatch
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const { value, done } = await reader.read();
-      if (done) {
-        watch.onBodyEnd?.();
-        controller.close();
-        return;
-      }
-      watch.onActivity?.();
-      controller.enqueue(value);
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        const { value, done } = await reader.read();
+        if (done) {
+          watch.onBodyEnd?.();
+          controller.close();
+          return;
+        }
+        watch.onActivity?.();
+        controller.enqueue(value);
+      },
+      cancel(reason) {
+        return reader.cancel(reason);
+      },
     },
-    cancel(reason) {
-      return reader.cancel(reason);
-    },
-  });
+    // Reads only when the SDK asks, so the body's end is seen only once the SDK has parsed all of it.
+    { highWaterMark: 0 }
+  );
 }
 
 /**

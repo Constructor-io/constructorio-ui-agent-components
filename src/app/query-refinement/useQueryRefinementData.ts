@@ -397,22 +397,22 @@ export default function useQueryRefinementData(
       if (timer.timedOut()) throw new Error(TIMEOUT_ERROR.message);
       if (controller.signal.aborted) return;
 
-      // A failure mid-stream never applies the refined listing: the shopper keeps theirs. The summary
-      // and chips already shown stay only when they describe that listing, i.e. none was refined.
+      const changed =
+        refined !== null &&
+        !fromSite &&
+        listingKey(refined) !== listingKey(base);
+      // A failure mid-stream never applies a changed listing: the shopper keeps theirs. The summary
+      // and chips already shown stay only when they describe the listing on screen.
       if (serverError) {
         console.warn(`${COMPONENT}: the agent failed mid-stream`, { resultId });
-        fail(serverError, !refined);
+        fail(serverError, !changed);
       } else if (refined && productCount === 0) {
         dispatch({
           type: 'finish',
           turnId,
           outcome: { kind: 'empty' },
         });
-      } else if (
-        refined &&
-        !fromSite &&
-        listingKey(refined) !== listingKey(base)
-      ) {
+      } else if (changed && refined) {
         const next = refined;
         dispatch({
           type: 'finish',
