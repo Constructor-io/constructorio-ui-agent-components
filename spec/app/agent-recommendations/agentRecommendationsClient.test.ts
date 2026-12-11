@@ -1,20 +1,27 @@
-import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
+import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
-import {
-  fetchRecommendations,
-  RecommendationsRequestError,
-} from '@src/app/agent-recommendations/agentRecommendationsClient';
+import { fetchRecommendations } from '@src/app/agent-recommendations/agentRecommendationsClient';
+import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
 import { componentTag } from '@src/utils/libraryTag';
 
+let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+
+/** The site's Constructor client, sending through `fetchMock`. */
 const clientWith = (options: Record<string, unknown>) =>
-  ({ options }) as unknown as ConstructorIOClient;
+  new ConstructorIOClient({
+    sendTrackingEvents: false,
+    ...options,
+    fetch: fetchMock,
+  } as unknown as ConstructorParameters<typeof ConstructorIOClient>[0]);
 
 function respondWith(body: unknown, status = 200) {
-  return vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-    ok: status >= 200 && status < 300,
-    status,
-    json: () => Promise.resolve(body),
-  } as Response);
+  fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  );
+  return fetchMock;
 }
 
 function sentRequest(fetchMock: ReturnType<typeof respondWith>) {
@@ -25,15 +32,6 @@ function sentRequest(fetchMock: ReturnType<typeof respondWith>) {
 describe('fetchRecommendations', () => {
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('should throw if the client has no API key', async () => {
-    await expect(
-      fetchRecommendations(clientWith({}), {
-        podId: 'complementary_items',
-        itemId: '1',
-      })
-    ).rejects.toThrow('The Constructor client has no API key');
   });
 
   it("should POST the pod request with the client's shopper identity", async () => {
@@ -101,8 +99,16 @@ describe('fetchRecommendations', () => {
     });
 
     const { url, body } = sentRequest(fetchMock);
-    expect(url).toBe(
-      `https://agent.cnstrc.com/v1/agent_insights/recommendations?key=key_test&c=${componentTag('agent-recommendations')}`
+    const parsed = new URL(url);
+    expect(parsed.origin + parsed.pathname).toBe(
+      'https://agent.cnstrc.com/v1/agent_insights/recommendations'
+    );
+    expect(parsed.searchParams.get('key')).toBe('key_test');
+    expect(parsed.searchParams.get('c')).toBe(
+      componentTag('agent-recommendations')
+    );
+    ['thread_id', 'ui', 'us'].forEach((param) =>
+      expect(parsed.searchParams.has(param)).toBe(false)
     );
     expect(body).toEqual({
       parameters: { strategy: 'complementary_pod' },
@@ -180,7 +186,7 @@ describe('fetchRecommendations', () => {
       itemId: '1',
     });
 
-    await expect(request).rejects.toBeInstanceOf(RecommendationsRequestError);
+    await expect(request).rejects.toBeInstanceOf(AgentInsightsRequestError);
     await expect(request).rejects.toMatchObject({ status: 400 });
   });
 });

@@ -21,7 +21,6 @@ import * as factories from '@spec/factory';
 import { streamQueryRefinement } from '@src/app/query-refinement/queryRefinementClient';
 import useQueryRefinement from '@src/app/query-refinement/useQueryRefinement';
 import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
-import type { AgentInsightsRequest } from '@src/app/shared/services/agentInsightsTypes';
 import type { IListingPageContext, IQueryRefinementProps } from '@src/types';
 
 vi.mock(
@@ -38,16 +37,15 @@ const identity = { cioJsClient: factories.hostClient() };
 
 type Body = { shopper_input?: string; page_context: IListingPageContext };
 
-function call(n: number): { url: URL; body: Body; signal: AbortSignal } {
-  const [request, signal] = mockedStream.mock.calls[n] as [
-    AgentInsightsRequest,
-    AbortSignal,
-  ];
-  return {
-    url: new URL(request.callback_url),
-    body: request.body as Body,
-    signal,
+/** The n-th turn sent: its client, its request as the API receives it, its thread and signal. */
+function call(n: number) {
+  const [client, turn, signal] = mockedStream.mock.calls[n];
+  const shopperInput = turn.shopperInput?.trim();
+  const body: Body = {
+    ...(shopperInput && { shopper_input: shopperInput }),
+    page_context: turn.pageContext,
   };
+  return { client, body, threadId: turn.threadId, signal: signal! };
 }
 
 function setup(props: Partial<IQueryRefinementProps> = {}) {
@@ -87,11 +85,10 @@ describe('useQueryRefinement', () => {
 
     expect(result.current.status).toBe('loading');
     expect(mockedStream).toHaveBeenCalledTimes(1);
-    const { url, body } = call(0);
+    const { client, body, threadId } = call(0);
     expect(body).toEqual({ page_context: sneakers });
-    expect(url.searchParams.get('key')).toBe('k');
-    expect(url.searchParams.get('i')).toBe('c1');
-    expect(url.searchParams.has('thread_id')).toBe(false);
+    expect(client).toBe(identity.cioJsClient);
+    expect(threadId).toBeFalsy();
   });
 
   it('should leave exactly one live request under Strict Mode', () => {
@@ -104,7 +101,7 @@ describe('useQueryRefinement', () => {
       }
     );
     const live = mockedStream.mock.calls.filter(
-      ([, signal]) => !(signal as AbortSignal).aborted
+      ([, , signal]) => !(signal as AbortSignal).aborted
     );
     expect(live).toHaveLength(1);
   });
@@ -412,10 +409,10 @@ describe('useQueryRefinement', () => {
     expect(call(1).body).toEqual({
       page_context: { ...sneakers, filters: { facet_gender: ['women'] } },
     });
-    expect(call(1).url.searchParams.get('thread_id')).toBe('t1');
+    expect(call(1).threadId).toBe('t1');
 
     rerender({ pageContext: { page_type: 'plp', search_term: 'boots' } });
-    expect(call(2).url.searchParams.has('thread_id')).toBe(false);
+    expect(call(2).threadId).toBeFalsy();
   });
 
   it('should refine the reported listing when the site has not passed it back yet', async () => {
@@ -429,7 +426,52 @@ describe('useQueryRefinement', () => {
     expect(call(2).body.page_context).toEqual(refinedSneakers);
   });
 
-  it('should show nothing and keep the listing when the agent fails after its results', async () => {
+  it('should keep the summary and chips when the agent fails before any results', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { result, onListingChange, onError } = await settled();
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        qrStart,
+        qrMessage('Any brand in mind?'),
+        qrChips('Any brand in mind?'),
+        qrServerError('model failed'),
+        qrEnd
+      )
+    );
+
+    act(() => result.current.refine('white ones'));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(onListingChange).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.current.message).toBe('Any brand in mind?');
+    expect(result.current.chips?.question).toBe('Any brand in mind?');
+    vi.mocked(console.warn).mockRestore();
+  });
+
+  it('should keep the summary and chips when the agent fails after keeping the listing', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { result, onListingChange } = await settled();
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        qrStart,
+        qrMessage('Sneakers.'),
+        qrItemResults(sneakers),
+        qrChips('Any brand in mind?'),
+        qrServerError('model failed'),
+        qrEnd
+      )
+    );
+
+    act(() => result.current.refine('show me these'));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(onListingChange).not.toHaveBeenCalled();
+    expect(result.current.message).toBe('Sneakers.');
+    expect(result.current.chips?.question).toBe('Any brand in mind?');
+    vi.mocked(console.warn).mockRestore();
+  });
+
+  it('should drop the summary, chips and listing when the agent fails after its results', async () => {
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { result, onListingChange, onError } = await settled();
     mockedStream.mockReturnValueOnce(
       streamOf(
@@ -450,13 +492,33 @@ describe('useQueryRefinement', () => {
       status: 500,
       message: 'model failed',
     });
+    // They describe the refined listing, which isn't applied: a chip would refine the wrong one.
     expect(result.current.message).toBe('');
     expect(result.current.chips).toBeNull();
     expect(result.current.listing).toBeNull();
+    expect(consoleWarn).toHaveBeenCalledWith(expect.any(String), {
+      resultId: 'r1',
+    });
 
     mockedStream.mockReturnValue(controlledStream().stream);
     act(() => result.current.refine('again'));
     expect(call(2).body.page_context).toEqual(sneakers);
+    consoleWarn.mockRestore();
+  });
+
+  it('should show nothing when the agent fails before any summary or chips', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { result, onError } = await settled();
+    mockedStream.mockReturnValueOnce(
+      streamOf(qrStart, qrServerError('model failed'), qrEnd)
+    );
+
+    act(() => result.current.refine('white ones'));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.current.message).toBe('');
+    expect(result.current.chips).toBeNull();
+    vi.mocked(console.warn).mockRestore();
   });
 
   it('should report a status other than 200 as an error', async () => {
@@ -483,7 +545,7 @@ describe('useQueryRefinement', () => {
   it('should time out after 30 seconds without an event', async () => {
     const { result, onError } = await settled();
     vi.useFakeTimers();
-    mockedStream.mockImplementationOnce((_request, signal) =>
+    mockedStream.mockImplementationOnce((_client, _turn, signal) =>
       // Never yields, and rejects when aborted, as fetch does.
       // eslint-disable-next-line require-yield
       (async function* () {
@@ -511,18 +573,20 @@ describe('useQueryRefinement', () => {
     const { result, onError } = await settled();
     vi.useFakeTimers();
     let activity: (() => void) | undefined;
-    mockedStream.mockImplementationOnce((_request, signal, onActivity) => {
-      activity = onActivity;
-      // Never yields, and rejects when aborted, as fetch does.
-      // eslint-disable-next-line require-yield
-      return (async function* () {
-        await new Promise((_, reject) =>
-          signal?.addEventListener('abort', () =>
-            reject(new DOMException('aborted', 'AbortError'))
-          )
-        );
-      })();
-    });
+    mockedStream.mockImplementationOnce(
+      (_client, _turn, signal, onActivity) => {
+        activity = onActivity;
+        // Never yields, and rejects when aborted, as fetch does.
+        // eslint-disable-next-line require-yield
+        return (async function* () {
+          await new Promise((_, reject) =>
+            signal?.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError'))
+            )
+          );
+        })();
+      }
+    );
 
     act(() => result.current.refine('white ones'));
     for (let i = 0; i < 3; i += 1) {

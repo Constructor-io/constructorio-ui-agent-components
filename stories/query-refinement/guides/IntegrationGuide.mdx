@@ -57,8 +57,8 @@ Query Refinement narrows a product listing page (PLP) with the agent: shoppers t
    ```
 
    - `pageContext` is the listing on screen: its search term or category, and its active filters, as in your search or browse request. For a category page, send `browse_filter: { name: 'group_id', value: '<group id>' }` in place of, or beside, `search_term`.
-   - `parentResultId` is the `result_id` of the search or browse response the listing came from. Pass it: it joins refinements to their page in analytics.
-   - Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready. A refinement that fails leaves the listing as it was and shows no summary or chips.
+   - `parentResultId` is the `result_id` of the search or browse response the listing came from. Pass it: it will join refinements to their page in analytics. It isn't sent yet: the JS client has no parameter for it, and the join starts in a later release.
+   - Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready. A refinement that fails leaves the listing as it was and shows no summary or chips, except those that arrived before the agent reported a `server_error`. A `cioJsClient` older than 2.96.0 fails every refinement with `code: 'unsupported_client'`.
 
    This is the component with the stylesheet and no customization, on the demo index:
 

@@ -153,7 +153,7 @@ function viewOf(
  * ```
  */
 export default function CioAgentOverview(props: IAgentOverviewProps) {
-  const { status, message, sections, displayName } = useAgentOverview(props);
+  const { status, message, sections } = useAgentOverview(props);
   const { callbacks, translations } = props;
 
   const paragraphs = toParagraphs(message);
@@ -164,11 +164,8 @@ export default function CioAgentOverview(props: IAgentOverviewProps) {
     )
   );
   const { isOpen, hasContent, textOnly } = viewOf(status, paragraphs, products);
-  // Search's label for the overview, unless the site translates it. Blanking it hides the label.
-  const badge =
-    translations?.['CioAgentOverview.badge'] ??
-    displayName ??
-    translate('CioAgentOverview.badge');
+  // Blanking the label's translation hides it.
+  const badge = translate('CioAgentOverview.badge', translations);
   const { chips, current, shown, select } = useCategory(sections);
   const addToCart = addToCartOf(sectionOf, props);
   // The control arm of an A/B test sees the page without Agent Overview.

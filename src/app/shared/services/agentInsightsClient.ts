@@ -1,16 +1,20 @@
+import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
+
 import type {
   IFilterExpression,
   IListingPageContext,
   IRefinementChoice,
 } from '@src/types';
 import isRecord from '@src/utils/isRecord';
+import {
+  type AgentComponent,
+  componentName,
+  componentTag,
+} from '@src/utils/libraryTag';
 
-import type {
-  AgentInsightsEvent,
-  AgentInsightsRequest,
-} from './agentInsightsTypes';
+import type { AgentInsightsEvent } from './agentInsightsTypes';
 import type { AgentStreamResultItem } from './agentStreamTypes';
-import { parseSse } from './sseParser';
+import { toFilterList } from './filterList';
 
 /**
  * A response other than 200 from an agent_insights callback, before any event was streamed. 204
@@ -151,46 +155,265 @@ async function toRequestError(
   });
 }
 
+/** The SDK version that added the agent_insights methods. */
+const MIN_CLIENT_VERSION = '2.96.0';
+
+/** The agent_insights modes the components call. */
+type InsightsMode = 'search' | 'query_refinement' | 'recommendations';
+
+/** The product page Recommendations asks about. */
+interface IProductPageContext {
+  page_type: 'pdp';
+  item_id: string;
+  variation_id?: string;
+}
+
+/** One request, in the components' own page context shape. */
+export interface InsightsCall {
+  mode: InsightsMode;
+  pageContext: IListingPageContext | IProductPageContext;
+  shopperInput?: string;
+  threadId?: string | null;
+  /** Recommendations only. */
+  strategy?: string;
+}
+
+type AgentModule = ConstructorIOClient['agent'];
+type AgentConstructor = new (options: Record<string, unknown>) => AgentModule;
+
+/** The page context as the SDK takes it: camel-cased, with the filters as a list. */
+function toSdkPageContext(pageContext: InsightsCall['pageContext']) {
+  if (pageContext.page_type === 'pdp') {
+    return {
+      pageType: pageContext.page_type,
+      itemId: String(pageContext.item_id),
+      ...(pageContext.variation_id && {
+        variationId: String(pageContext.variation_id),
+      }),
+    };
+  }
+  const filters = toFilterList(
+    pageContext.filters,
+    pageContext.filter_match_types
+  );
+  return {
+    pageType: pageContext.page_type,
+    ...(pageContext.search_term && { searchTerm: pageContext.search_term }),
+    ...(pageContext.browse_filter && {
+      browseFilter: pageContext.browse_filter,
+    }),
+    ...(filters.length > 0 && { filters }),
+  };
+}
+
+type RequestWatch = {
+  signal?: AbortSignal;
+  /** Called for every chunk, keep-alive comments included. */
+  onActivity?: () => void;
+  /** Called once the response body has been read to its end. */
+  onBodyEnd?: () => void;
+};
+
+/** Copies `body`, reporting each chunk and its end to `watch`. */
+function watchBody(
+  body: ReadableStream<Uint8Array>,
+  watch: RequestWatch
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        const { value, done } = await reader.read();
+        if (done) {
+          watch.onBodyEnd?.();
+          controller.close();
+          return;
+        }
+        watch.onActivity?.();
+        controller.enqueue(value);
+      },
+      cancel(reason) {
+        return reader.cancel(reason);
+      },
+    },
+    // Reads only when the SDK asks, so the body's end is seen only once the SDK has parsed all of it.
+    { highWaterMark: 0 }
+  );
+}
+
 /**
- * Sends a request's `body`, unchanged, to its `callback_url`, which already carries the key and the
- * shopper's identity: a promise from a Constructor search response as search wrote it, or a request
- * a component built. Yields the stream as typed events, ending after `end`.
- *
- * `onActivity` is called whenever bytes arrive, keep-alive comments included.
+ * The fetch the SDK sends the request through: the client's own, stopped by either the caller's
+ * `signal` or the SDK's, failing with AgentInsightsRequestError on any status but 200.
+ */
+function watchedFetch(
+  baseFetch: typeof fetch,
+  watch: RequestWatch
+): typeof fetch {
+  const { signal } = watch;
+  return async (input, init) => {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    [signal, init?.signal].forEach((each) => {
+      if (!each) return;
+      if (each.aborted) abort();
+      else each.addEventListener('abort', abort, { once: true });
+    });
+    const response = await baseFetch(input, {
+      ...init,
+      signal: controller.signal,
+    });
+    if (response.status !== 200) throw await toRequestError(response);
+    if (!response.body) {
+      throw new AgentInsightsRequestError(500, 'The response has no body');
+    }
+    return new Response(watchBody(response.body, watch), {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  };
+}
+
+/**
+ * The client's agent module, sending as the component: a copy built from the client's options with
+ * the component's tag as `c`, so the site's own client is never changed. A stream leaves the
+ * client's network timeout out: its component times it out after 30 seconds without a byte.
+ */
+function agentFor(
+  client: ConstructorIOClient,
+  component: AgentComponent,
+  options: RequestWatch,
+  streaming: boolean
+): AgentModule {
+  const agent = (client as { agent?: Partial<AgentModule> }).agent;
+  const agentOptions = (
+    agent as { options?: Record<string, unknown> } | undefined
+  )?.options;
+  if (
+    !agent ||
+    !agentOptions ||
+    typeof agent.getSearchInsights !== 'function'
+  ) {
+    const message = `${componentName(component)}: the Constructor client has no agent insights methods. Upgrade @constructor-io/constructorio-client-javascript to ${MIN_CLIENT_VERSION} or later.`;
+    console.error(message);
+    throw new AgentInsightsRequestError(0, message, {
+      code: 'unsupported_client',
+    });
+  }
+  const baseFetch =
+    typeof agentOptions.fetch === 'function'
+      ? (agentOptions.fetch as typeof fetch)
+      : fetch;
+  const Agent = agent.constructor as AgentConstructor;
+  return new Agent({
+    ...agentOptions,
+    version: componentTag(component),
+    ...(streaming && { networkParameters: undefined }),
+    fetch: watchedFetch(baseFetch, options),
+  });
+}
+
+function sdkParameters(call: InsightsCall) {
+  return {
+    pageContext: toSdkPageContext(call.pageContext),
+    ...(call.shopperInput?.trim() && {
+      shopperInput: call.shopperInput.trim(),
+    }),
+    ...(call.threadId && { threadId: call.threadId }),
+  };
+}
+
+function request(
+  agent: AgentModule,
+  call: InsightsCall,
+  stream: boolean
+): Promise<unknown> {
+  const parameters = { ...sdkParameters(call), stream };
+  switch (call.mode) {
+    case 'search':
+      return agent.getSearchInsights({
+        ...parameters,
+        shopperInput: parameters.shopperInput ?? '',
+      } as Parameters<AgentModule['getSearchInsights']>[0]);
+    case 'query_refinement':
+      return agent.getQueryRefinementInsights(
+        parameters as Parameters<AgentModule['getQueryRefinementInsights']>[0]
+      );
+    case 'recommendations':
+      return agent.getRecommendationsInsights({
+        ...(parameters as Parameters<
+          AgentModule['getRecommendationsInsights']
+        >[0]),
+        strategy: call.strategy ?? '',
+      });
+    default:
+      throw new Error(`Unknown agent_insights mode: ${String(call.mode)}`);
+  }
+}
+
+/**
+ * Streams one request through the Constructor client, sent as the component, as typed events,
+ * ending after `end`. `onActivity` is called whenever bytes arrive, keep-alive comments included.
  *
  * @throws AgentInsightsRequestError for any status but 200, the only one with a stream (204: the
- *   agent produced nothing). Aborting `signal` rejects with the `fetch` AbortError.
+ *   agent produced nothing), and for a client older than the SDK's agent insights methods.
+ *   Aborting `signal` rejects with the `fetch` AbortError, before or after the stream starts.
  */
-export async function* streamAgentInsights(
-  request: AgentInsightsRequest,
+export async function* streamInsights(
+  client: ConstructorIOClient,
+  component: AgentComponent,
+  call: InsightsCall,
   options: { signal?: AbortSignal; onActivity?: () => void } = {}
 ): AsyncGenerator<AgentInsightsEvent> {
-  const response = await fetch(request.callback_url, {
-    method: request.method || 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
+  let bodyEnded = false;
+  const agent = agentFor(
+    client,
+    component,
+    {
+      ...options,
+      onBodyEnd: () => {
+        bodyEnded = true;
+      },
     },
-    body: JSON.stringify(request.body),
-    signal: options.signal,
-  });
-
-  if (response.status !== 200) throw await toRequestError(response);
-  if (!response.body) {
-    throw new AgentInsightsRequestError(500, 'The response has no body');
-  }
-
-  for await (const frame of parseSse(response.body, options.onActivity)) {
-    let raw: unknown;
-    try {
-      raw = JSON.parse(frame.data);
-    } catch {
-      continue;
+    true
+  );
+  const stream = (await request(agent, call, true)) as ReadableStream<{
+    event: string;
+    data: unknown;
+  }>;
+  const reader = stream.getReader();
+  try {
+    while (true) {
+      let next: ReadableStreamReadResult<{ event: string; data: unknown }>;
+      try {
+        next = await reader.read();
+      } catch (err) {
+        // A body that closes cleanly without `end` keeps the events it gave; the SDK reports it as
+        // an error. Anything else, an abort included, still fails.
+        if (bodyEnded && !options.signal?.aborted) return;
+        throw err;
+      }
+      const { value, done } = next;
+      if (done) return;
+      const event = isObject(value.data)
+        ? toEvent(value.event, value.data)
+        : null;
+      if (event) {
+        yield event;
+        if (event.type === 'end') return;
+      }
     }
-    const event = isObject(raw) ? toEvent(frame.event, raw) : null;
-    if (event) {
-      yield event;
-      if (event.type === 'end') return;
-    }
+  } finally {
+    reader.cancel().catch(() => {});
   }
+}
+
+/** One request as a single JSON document (`stream: false`), sent as the component. */
+export async function fetchInsights(
+  client: ConstructorIOClient,
+  component: AgentComponent,
+  call: InsightsCall,
+  options: { signal?: AbortSignal } = {}
+): Promise<unknown> {
+  return request(agentFor(client, component, options, false), call, false);
 }

@@ -1,8 +1,6 @@
 // cspell:ignore cnstrc -- Constructor's page global, window.cnstrc
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
-import type { AgentInsightsPromise } from '../app/shared/services/agentInsightsTypes';
-
 /**
  * One filter, as `page_context.filters` and the API's listing carry it. A filter with no
  * `match_type`, or `any`, is one the agent may change; `all` and `none` are fixed.
@@ -28,12 +26,6 @@ export interface IListingPageContext {
   filters?: IFilterExpression[] | Record<string, string | string[]>;
   filter_match_types?: Record<string, string>;
 }
-
-/**
- * One entry of a Constructor search response's `agentic_promises`, passed as it came. The overview
- * uses the one whose `pod.id` is `search_ai_overview`.
- */
-export type IAgenticPromise = AgentInsightsPromise;
 
 /** Theme for every component's `theme` prop. All properties map to CSS custom properties. */
 export interface CioAgentTheme {
@@ -161,7 +153,9 @@ export interface IAgentOverviewCallbacks {
   onNoOverview?: () => void;
   /**
    * Called when the overview fails: any other status but 200, a network failure (`status` 0), a
-   * `server_error` while it streams, or no event for 30 seconds. Nothing is shown to the shopper.
+   * `server_error` while it streams, or no event for 30 seconds. Nothing is shown to the shopper,
+   * except after a `server_error` that came once products were shown: they stay, as a finished
+   * overview.
    */
   onError?: (error: IAgentError) => void;
 }
@@ -216,9 +210,15 @@ export interface IAgentOverviewSection {
 
 /** Why an agent request failed. */
 export interface IAgentError {
-  /** The HTTP status, or 0 when there was no response (a network failure or a timeout). */
+  /**
+   * The HTTP status, or 0 when there was no response (a network failure, a timeout, or a
+   * `cioJsClient` older than 2.96.0).
+   */
   status: number;
-  /** The API's error code, such as `rate_limit_exceeded`, or `timeout`. */
+  /**
+   * The API's error code, such as `rate_limit_exceeded`; `timeout`; or `unsupported_client` for a
+   * `cioJsClient` without the agent methods.
+   */
   code?: string;
   message: string;
 }
@@ -297,16 +297,10 @@ export interface IAgentOverviewProps extends IAgentClientProps {
   pageContext?: IListingPageContext | null;
   /**
    * Recommended: the `result_id` of the search response, which joins the overview to its search in
-   * analytics.
+   * analytics. Not sent yet: the JS client has no parameter for it, so pass it now and the join
+   * starts once it does.
    */
   parentResultId?: string;
-  /**
-   * Instead of `pageContext`: `response.agentic_promises` from the Constructor search response for
-   * the page's search, as it came. The overview sends the promise for `search_ai_overview`; without
-   * one, nothing renders and no request is made. A new search response starts a new overview. When
-   * passed, even as `null` while search is loading, it is used in place of `pageContext`.
-   */
-  agenticPromises?: IAgenticPromise[] | null;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
   theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */

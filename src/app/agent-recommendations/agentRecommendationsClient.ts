@@ -3,11 +3,7 @@ import type ConstructorIOClient from '@constructor-io/constructorio-client-javas
 import type { IProduct } from '@src/types';
 import toProduct from '@src/utils/toProduct';
 
-import {
-  identityParams,
-  modeUrl,
-  resolveIdentity,
-} from '../shared/services/agentIdentity';
+import { fetchInsights } from '../shared/services/agentInsightsClient';
 import type { AgentStreamResultItem } from '../shared/services/agentStreamTypes';
 
 // TODO: remove with the move to `/recommendations/zero_state`, which takes `pod_id` and rejects
@@ -33,17 +29,6 @@ export interface RecommendationsResult {
   resultId?: string;
   /** `'partial'` means the agent degraded, but any products it returned are still usable. */
   status?: string;
-}
-
-/** A non-2xx response from the recommendations endpoint. */
-export class RecommendationsRequestError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = 'RecommendationsRequestError';
-    this.status = status;
-  }
 }
 
 interface RecommendationsResponse {
@@ -79,39 +64,29 @@ function toResult(body: RecommendationsResponse): RecommendationsResult {
  * Fetches one recommendations pod from `POST /v1/agent_insights/recommendations`, as a single
  * aggregated JSON document rather than a stream: the pod renders its title, products and options
  * together.
+ *
+ * @throws AgentInsightsRequestError for any status but 200.
  */
 export async function fetchRecommendations(
   client: ConstructorIOClient,
   request: RecommendationsRequest,
   signal?: AbortSignal
 ): Promise<RecommendationsResult> {
-  // The JS client has no method for this endpoint yet, so the request is built from its options.
-  const identity = resolveIdentity(client);
-  if (!identity) throw new Error('The Constructor client has no API key');
-  const params = identityParams(identity, 'agent-recommendations');
-  if (request.threadId) params.set('thread_id', request.threadId);
-
-  const response = await fetch(modeUrl(identity, 'recommendations', params), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      shopper_input: request.shopperInput,
-      parameters: { strategy: LEGACY_STRATEGY },
-      page_context: {
+  const body = await fetchInsights(
+    client,
+    'agent-recommendations',
+    {
+      mode: 'recommendations',
+      strategy: LEGACY_STRATEGY,
+      pageContext: {
         page_type: 'pdp',
         item_id: request.itemId,
-        variation_id: request.variationId,
+        ...(request.variationId && { variation_id: request.variationId }),
       },
-    }),
-    signal,
-  });
-
-  if (!response.ok) {
-    throw new RecommendationsRequestError(
-      response.status,
-      `Recommendations request failed with status ${response.status}`
-    );
-  }
-
-  return toResult((await response.json()) as RecommendationsResponse);
+      shopperInput: request.shopperInput,
+      threadId: request.threadId,
+    },
+    { signal }
+  );
+  return toResult(body ?? {});
 }
