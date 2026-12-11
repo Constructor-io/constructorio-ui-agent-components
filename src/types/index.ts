@@ -153,7 +153,9 @@ export interface IAgentOverviewCallbacks {
   onNoOverview?: () => void;
   /**
    * Called when the overview fails: any other status but 200, a network failure (`status` 0), a
-   * `server_error` while it streams, or no event for 30 seconds. Nothing is shown to the shopper.
+   * `server_error` while it streams, or no event for 30 seconds. Nothing is shown to the shopper,
+   * except after a `server_error` that came once products were shown: they stay, as a finished
+   * overview.
    */
   onError?: (error: IAgentError) => void;
 }
@@ -208,9 +210,15 @@ export interface IAgentOverviewSection {
 
 /** Why an agent request failed. */
 export interface IAgentError {
-  /** The HTTP status, or 0 when there was no response (a network failure or a timeout). */
+  /**
+   * The HTTP status, or 0 when there was no response (a network failure, a timeout, or a
+   * `cioJsClient` older than 2.96.0).
+   */
   status: number;
-  /** The API's error code, such as `rate_limit_exceeded`, or `timeout`. */
+  /**
+   * The API's error code, such as `rate_limit_exceeded`; `timeout`; or `unsupported_client` for a
+   * `cioJsClient` without the agent methods.
+   */
   code?: string;
   message: string;
 }
@@ -289,7 +297,8 @@ export interface IAgentOverviewProps extends IAgentClientProps {
   pageContext?: IListingPageContext | null;
   /**
    * Recommended: the `result_id` of the search response, which joins the overview to its search in
-   * analytics.
+   * analytics. Not sent yet: the JS client has no parameter for it, so pass it now and the join
+   * starts once it does.
    */
   parentResultId?: string;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */

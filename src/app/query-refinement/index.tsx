@@ -22,14 +22,10 @@ import translate, { translateLabel } from '@src/utils/translate';
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
 import { SkeletonLine } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
+import { toFilterList } from '../shared/services/filterList';
 
 import defaultFilterLabel from './filterLabel';
-import {
-  filterKey,
-  isEditable,
-  listingKey,
-  toFilterList,
-} from './queryRefinementClient';
+import { filterKey, isEditable, listingKey } from './queryRefinementClient';
 import useQueryRefinement from './useQueryRefinement';
 
 import '../../styles.css';

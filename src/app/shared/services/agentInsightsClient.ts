@@ -156,13 +156,13 @@ async function toRequestError(
 }
 
 /** The SDK version that added the agent_insights methods. */
-export const MIN_CLIENT_VERSION = '2.96.0';
+const MIN_CLIENT_VERSION = '2.96.0';
 
 /** The agent_insights modes the components call. */
-export type InsightsMode = 'search' | 'query_refinement' | 'recommendations';
+type InsightsMode = 'search' | 'query_refinement' | 'recommendations';
 
 /** The product page Recommendations asks about. */
-export interface IProductPageContext {
+interface IProductPageContext {
   page_type: 'pdp';
   item_id: string;
   variation_id?: string;
@@ -186,9 +186,9 @@ function toSdkPageContext(pageContext: InsightsCall['pageContext']) {
   if (pageContext.page_type === 'pdp') {
     return {
       pageType: pageContext.page_type,
-      itemId: pageContext.item_id,
+      itemId: String(pageContext.item_id),
       ...(pageContext.variation_id && {
-        variationId: pageContext.variation_id,
+        variationId: String(pageContext.variation_id),
       }),
     };
   }
@@ -206,20 +206,29 @@ function toSdkPageContext(pageContext: InsightsCall['pageContext']) {
   };
 }
 
-/** Copies `body`, calling `onActivity` for every chunk, keep-alive comments included. */
+type RequestWatch = {
+  signal?: AbortSignal;
+  /** Called for every chunk, keep-alive comments included. */
+  onActivity?: () => void;
+  /** Called once the response body has been read to its end. */
+  onBodyEnd?: () => void;
+};
+
+/** Copies `body`, reporting each chunk and its end to `watch`. */
 function watchBody(
   body: ReadableStream<Uint8Array>,
-  onActivity: () => void
+  watch: RequestWatch
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       const { value, done } = await reader.read();
       if (done) {
+        watch.onBodyEnd?.();
         controller.close();
         return;
       }
-      onActivity();
+      watch.onActivity?.();
       controller.enqueue(value);
     },
     cancel(reason) {
@@ -234,9 +243,9 @@ function watchBody(
  */
 function watchedFetch(
   baseFetch: typeof fetch,
-  options: { signal?: AbortSignal; onActivity?: () => void }
+  watch: RequestWatch
 ): typeof fetch {
-  const { signal, onActivity } = options;
+  const { signal } = watch;
   return async (input, init) => {
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -250,8 +259,10 @@ function watchedFetch(
       signal: controller.signal,
     });
     if (response.status !== 200) throw await toRequestError(response);
-    if (!onActivity || !response.body) return response;
-    return new Response(watchBody(response.body, onActivity), {
+    if (!response.body) {
+      throw new AgentInsightsRequestError(500, 'The response has no body');
+    }
+    return new Response(watchBody(response.body, watch), {
       status: response.status,
       statusText: response.statusText,
       headers: response.headers,
@@ -261,13 +272,14 @@ function watchedFetch(
 
 /**
  * The client's agent module, sending as the component: a copy built from the client's options with
- * the component's tag as `c`, so the site's own client is never changed. Its network timeout is
- * left out: the components time requests out themselves.
+ * the component's tag as `c`, so the site's own client is never changed. A stream leaves the
+ * client's network timeout out: its component times it out after 30 seconds without a byte.
  */
 function agentFor(
   client: ConstructorIOClient,
   component: AgentComponent,
-  options: { signal?: AbortSignal; onActivity?: () => void }
+  options: RequestWatch,
+  streaming: boolean
 ): AgentModule {
   const agent = (client as { agent?: Partial<AgentModule> }).agent;
   const agentOptions = (
@@ -289,14 +301,10 @@ function agentFor(
       ? (agentOptions.fetch as typeof fetch)
       : fetch;
   const Agent = agent.constructor as AgentConstructor;
-  const serviceUrl = agentOptions.agentServiceUrl;
   return new Agent({
     ...agentOptions,
-    ...(typeof serviceUrl === 'string' && {
-      agentServiceUrl: serviceUrl.replace(/\/+$/, ''),
-    }),
     version: componentTag(component),
-    networkParameters: undefined,
+    ...(streaming && { networkParameters: undefined }),
     fetch: watchedFetch(baseFetch, options),
   });
 }
@@ -353,7 +361,18 @@ export async function* streamInsights(
   call: InsightsCall,
   options: { signal?: AbortSignal; onActivity?: () => void } = {}
 ): AsyncGenerator<AgentInsightsEvent> {
-  const agent = agentFor(client, component, options);
+  let bodyEnded = false;
+  const agent = agentFor(
+    client,
+    component,
+    {
+      ...options,
+      onBodyEnd: () => {
+        bodyEnded = true;
+      },
+    },
+    true
+  );
   const stream = (await request(agent, call, true)) as ReadableStream<{
     event: string;
     data: unknown;
@@ -361,7 +380,16 @@ export async function* streamInsights(
   const reader = stream.getReader();
   try {
     while (true) {
-      const { value, done } = await reader.read();
+      let next: ReadableStreamReadResult<{ event: string; data: unknown }>;
+      try {
+        next = await reader.read();
+      } catch (err) {
+        // A body that closes cleanly without `end` keeps the events it gave; the SDK reports it as
+        // an error. Anything else, an abort included, still fails.
+        if (bodyEnded && !options.signal?.aborted) return;
+        throw err;
+      }
+      const { value, done } = next;
       if (done) return;
       const event = isObject(value.data)
         ? toEvent(value.event, value.data)
@@ -383,5 +411,5 @@ export async function fetchInsights(
   call: InsightsCall,
   options: { signal?: AbortSignal } = {}
 ): Promise<unknown> {
-  return request(agentFor(client, component, options), call, false);
+  return request(agentFor(client, component, options, false), call, false);
 }

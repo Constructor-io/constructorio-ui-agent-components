@@ -11,8 +11,6 @@ import { streamInsights } from '../shared/services/agentInsightsClient';
 import type { AgentInsightsEvent } from '../shared/services/agentInsightsTypes';
 import { toFilterList } from '../shared/services/filterList';
 
-export { toFilterList };
-
 /** Whether the shopper may change a filter: a fixed one (`match_type` `all` or `none`) is the site's. */
 export function isEditable(filter: IFilterExpression): boolean {
   return !filter.match_type || filter.match_type === 'any';

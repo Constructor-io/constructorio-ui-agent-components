@@ -8,9 +8,9 @@ import {
   removeFilter,
   sameScope,
   streamQueryRefinement,
-  toFilterList,
 } from '@src/app/query-refinement/queryRefinementClient';
 import { streamInsights } from '@src/app/shared/services/agentInsightsClient';
+import { toFilterList } from '@src/app/shared/services/filterList';
 import type { IListingPageContext } from '@src/types';
 
 vi.mock('@src/app/shared/services/agentInsightsClient', () => ({

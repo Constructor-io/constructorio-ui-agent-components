@@ -296,7 +296,12 @@ describe('agentInsightsClient', () => {
 
     it('should fail the stream on event data that is not JSON', async () => {
       fetchMock.mockResolvedValue(
-        streamResponse(sse([['message', '{not json']]))
+        streamResponse(
+          sse([['message', '{not json']]),
+          sse([['message', { result_id: 'r1', text: 'Hi' }]]),
+          sse([['message', { result_id: 'r1', text: 'More' }]]),
+          END
+        )
       );
 
       await expect(
@@ -304,14 +309,36 @@ describe('agentInsightsClient', () => {
       ).rejects.toThrow('malformed event data');
     });
 
-    it('should fail the stream when the body ends without an end event', async () => {
+    it('should keep the events when the body closes without an end event', async () => {
       fetchMock.mockResolvedValue(
         streamResponse(sse([['message', { result_id: 'r1', text: 'Hi' }]]))
       );
 
+      expect(
+        await collect(streamInsights(siteClient(), 'agent-overview', SEARCH))
+      ).toEqual([{ type: 'message', resultId: 'r1', text: 'Hi' }]);
+    });
+
+    it('should fail when the connection drops before the body ends', async () => {
+      const broken = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              sse([['message', { result_id: 'r1', text: 'Hi' }]])
+            )
+          );
+          controller.error(new TypeError('network error'));
+        },
+      });
+      fetchMock.mockResolvedValue(
+        new Response(broken, {
+          headers: { 'Content-Type': 'text/event-stream' },
+        })
+      );
+
       await expect(
         collect(streamInsights(siteClient(), 'agent-overview', SEARCH))
-      ).rejects.toThrow('ended before the end event');
+      ).rejects.toThrow('network error');
     });
 
     it('should stop after end', async () => {
@@ -521,8 +548,20 @@ describe('agentInsightsClient', () => {
       let sentSignal: AbortSignal | undefined;
       fetchMock.mockImplementation((_url, init) => {
         sentSignal = init?.signal ?? undefined;
+        // A live stream: it stays open until the request is stopped.
+        const open = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(
+              encoder.encode(
+                sse([['message', { result_id: 'r1', text: 'Hi' }]])
+              )
+            );
+          },
+        });
         return Promise.resolve(
-          streamResponse(sse([['message', { result_id: 'r1', text: 'Hi' }]]))
+          new Response(open, {
+            headers: { 'Content-Type': 'text/event-stream' },
+          })
         );
       });
       const events = streamInsights(siteClient(), 'agent-overview', SEARCH);
@@ -531,6 +570,17 @@ describe('agentInsightsClient', () => {
       await events.return(undefined);
 
       expect(sentSignal?.aborted).toBe(true);
+    });
+
+    it('should fail as a 500 for a 200 with no body', async () => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+      await expect(
+        collect(streamInsights(siteClient(), 'agent-overview', SEARCH))
+      ).rejects.toMatchObject({
+        name: 'AgentInsightsRequestError',
+        status: 500,
+      });
     });
 
     it('should fail clearly for a client without agent insights methods', async () => {
@@ -590,6 +640,53 @@ describe('agentInsightsClient', () => {
         shopper_input: 'for work',
         page_context: { page_type: 'pdp', item_id: 'i1', variation_id: 'v1' },
         parameters: { strategy: 'complementary_pod' },
+      });
+    });
+
+    it("should keep the site client's network timeout", async () => {
+      vi.useFakeTimers();
+      try {
+        fetchMock.mockImplementation(
+          (_url, init) =>
+            new Promise<Response>((_res, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('Aborted', 'AbortError'))
+              );
+            })
+        );
+        const client = siteClient({ networkParameters: { timeout: 100 } });
+        const body = fetchInsights(client, 'agent-recommendations', {
+          mode: 'recommendations',
+          strategy: 'complementary_pod',
+          pageContext: { page_type: 'pdp', item_id: 'i1' },
+        });
+        const outcome = body.then(
+          () => 'resolved',
+          () => 'rejected'
+        );
+
+        await vi.advanceTimersByTimeAsync(200);
+        await expect(outcome).resolves.toBe('rejected');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('should send a numeric item id as a string', async () => {
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ result_id: 'r1' }), {
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+
+      await fetchInsights(siteClient(), 'agent-recommendations', {
+        mode: 'recommendations',
+        strategy: 'complementary_pod',
+        pageContext: { page_type: 'pdp', item_id: 123 as unknown as string },
+      });
+
+      expect(sentBody()).toMatchObject({
+        page_context: { page_type: 'pdp', item_id: '123' },
       });
     });
 

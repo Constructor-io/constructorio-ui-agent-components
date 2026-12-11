@@ -426,7 +426,29 @@ describe('useQueryRefinement', () => {
     expect(call(2).body.page_context).toEqual(refinedSneakers);
   });
 
-  it('should keep the summary and chips, but not the listing, when the agent fails after its results', async () => {
+  it('should keep the summary and chips when the agent fails before any results', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { result, onListingChange, onError } = await settled();
+    mockedStream.mockReturnValueOnce(
+      streamOf(
+        qrStart,
+        qrMessage('Any brand in mind?'),
+        qrChips('Any brand in mind?'),
+        qrServerError('model failed'),
+        qrEnd
+      )
+    );
+
+    act(() => result.current.refine('white ones'));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(onListingChange).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(result.current.message).toBe('Any brand in mind?');
+    expect(result.current.chips?.question).toBe('Any brand in mind?');
+    vi.mocked(console.warn).mockRestore();
+  });
+
+  it('should drop the summary, chips and listing when the agent fails after its results', async () => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { result, onListingChange, onError } = await settled();
     mockedStream.mockReturnValueOnce(
@@ -448,8 +470,9 @@ describe('useQueryRefinement', () => {
       status: 500,
       message: 'model failed',
     });
-    expect(result.current.message).toBe('White sneakers.');
-    expect(result.current.chips?.question).toBe('Any brand in mind?');
+    // They describe the refined listing, which isn't applied: a chip would refine the wrong one.
+    expect(result.current.message).toBe('');
+    expect(result.current.chips).toBeNull();
     expect(result.current.listing).toBeNull();
     expect(consoleWarn).toHaveBeenCalledWith(expect.any(String), {
       resultId: 'r1',

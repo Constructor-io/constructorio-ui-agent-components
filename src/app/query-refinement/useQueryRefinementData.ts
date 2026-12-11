@@ -371,7 +371,6 @@ export default function useQueryRefinementData(
       let productCount = 0;
       let serverError: IAgentError | null = null;
       let resultId = '';
-      let shown = false;
 
       timer.restart();
       for await (const event of streamQueryRefinement(
@@ -383,9 +382,6 @@ export default function useQueryRefinementData(
         if (controller.signal.aborted) return;
         timer.restart();
         resultId = event.resultId || resultId;
-        if (event.type === 'message' || event.type === 'follow_up_refinement') {
-          shown = true;
-        }
         dispatch({ type: 'event', turnId, event });
         if (event.type === 'item_results' && !refined) {
           refined = event.listing?.pageContext ?? null;
@@ -401,11 +397,11 @@ export default function useQueryRefinementData(
       if (timer.timedOut()) throw new Error(TIMEOUT_ERROR.message);
       if (controller.signal.aborted) return;
 
-      // A failure mid-stream keeps the summary and chips already shown, but not the refined listing:
-      // the shopper keeps theirs.
+      // A failure mid-stream never applies the refined listing: the shopper keeps theirs. The summary
+      // and chips already shown stay only when they describe that listing, i.e. none was refined.
       if (serverError) {
         console.warn(`${COMPONENT}: the agent failed mid-stream`, { resultId });
-        fail(serverError, shown);
+        fail(serverError, !refined);
       } else if (refined && productCount === 0) {
         dispatch({
           type: 'finish',

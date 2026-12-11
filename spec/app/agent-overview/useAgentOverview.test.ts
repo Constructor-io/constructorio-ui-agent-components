@@ -340,7 +340,7 @@ describe('useAgentOverview', () => {
     consoleWarn.mockRestore();
   });
 
-  it('should keep the text on a server_error after text alone', async () => {
+  it('should be error on a server_error after text alone', async () => {
     const onError = vi.fn();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedStream.mockReturnValue(
@@ -360,8 +360,7 @@ describe('useAgentOverview', () => {
       useAgentOverview(build({ callbacks: { onError } }))
     );
     await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
-    expect(result.current.status).toBe('done');
-    expect(result.current.message).toBe('Here are rain jackets.');
+    expect(result.current.status).toBe('error');
     vi.mocked(console.warn).mockRestore();
   });
 
@@ -547,6 +546,29 @@ describe('useAgentOverview', () => {
 
     expect(firstSignal.aborted).toBe(true);
     expect(mockedStream).toHaveBeenCalledTimes(2);
+  });
+
+  it('should restart for another key or test cell, not for an equal client', () => {
+    mockedStream.mockImplementation(() => controlledStream().stream);
+    const { rerender } = renderHook((props) => useAgentOverview(props), {
+      initialProps: build(),
+    });
+
+    rerender(build({ cioJsClient: factories.hostClient() }));
+    expect(mockedStream).toHaveBeenCalledTimes(1);
+
+    rerender(
+      build({
+        cioJsClient: factories.hostClient({
+          apiKey: 'k',
+          testCells: { exp: 'b' },
+        }),
+      })
+    );
+    expect(mockedStream).toHaveBeenCalledTimes(2);
+
+    rerender(build({ cioJsClient: factories.hostClient({ apiKey: 'k2' }) }));
+    expect(mockedStream).toHaveBeenCalledTimes(3);
   });
 
   it('should reset to idle when the page has no search term', async () => {

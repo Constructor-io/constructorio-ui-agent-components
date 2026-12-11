@@ -57,7 +57,7 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
 
    - `pageContext` is the search term and active filters of your search request: the same filters, including any your search applied itself. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
    - A new search term or filter starts a new overview and stops the one still streaming.
-   - Pass `parentResultId`, the `result_id` of your search response, once search returns: it joins the overview to its search in analytics. Adding it doesn't restart the overview. Without it, the overview's request carries no link to the search.
+   - Pass `parentResultId`, the `result_id` of your search response, once search returns: it will join the overview to its search in analytics. It isn't sent yet: the JS client has no parameter for it, and the join starts in a later release. Adding it doesn't restart the overview.
    - Render your results as soon as search returns: the overview never holds them up. When the request fails or the agent has neither text nor products for the search, the overview renders nothing, so the page looks as it did without it.
 
    This is the overview with the stylesheet and no customization, live against a demo key:
@@ -82,7 +82,8 @@ One of these happened:
 
 - **No overview.** The agent had neither text nor products for the search. The component calls `callbacks.onNoOverview`. An answer with text and no products is still shown, as text alone.
 - **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
-- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming, which also hides products already shown. A connection that drops or times out after products arrive keeps the overview; one that drops after text alone fails, since the text may lead into products that never came. The component calls `callbacks.onError`.
+- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming. A `server_error`, dropped connection or timeout after products arrive keeps the overview as it is; one after text alone fails, since the text may lead into products that never came. The component calls `callbacks.onError` either way.
+- **The client is too old.** A `cioJsClient` older than 2.96.0 has no agent methods: the component logs a console error and calls `callbacks.onError` with `code: 'unsupported_client'`. Upgrade `@constructor-io/constructorio-client-javascript`.
 
 If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see [Requests fail with a 400](#requests-fail-with-a-400).
 

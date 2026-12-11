@@ -82,11 +82,21 @@ function initialState(request: OverviewRequest | null): UseAgentOverviewReturn {
 
 /**
  * What a request asks for. A page re-rendering with new but equal props keeps its overview; a new
- * search, or a filter on the same one, changes it. `parentResultId` is left out: it's analytics only.
+ * search, a filter on the same one, or another key, shopper or test cell changes it. Not the client
+ * object itself: a site may build one per render. `parentResultId` is left out: it's analytics only.
  */
 function requestKey(request: OverviewRequest | null): string {
   if (!request) return '';
-  return JSON.stringify(request.pageContext);
+  const { apiKey, userId, segments, testCells } =
+    (request.client as unknown as { options?: Record<string, unknown> })
+      .options ?? {};
+  return JSON.stringify([
+    apiKey,
+    userId,
+    segments,
+    testCells,
+    request.pageContext,
+  ]);
 }
 
 /** A product set from one `item_results` event, or null when none of its products can be shown. */
@@ -209,8 +219,11 @@ export default function useAgentOverviewData(
         console.warn(`${COMPONENT}: the agent failed mid-stream`, {
           resultId,
         });
-        // What already arrived is usable: it stays, and the site still hears of the failure.
-        update(hasOverview() ? { status: 'done' } : { status: 'error', error });
+        // Products that already arrived stay, and the site still hears of the failure. Text alone
+        // fails, as on a dropped connection: it may lead into products that never came.
+        update(
+          sections.length > 0 ? { status: 'done' } : { status: 'error', error }
+        );
         notify(COMPONENT, () => callbacksRef.current?.onError?.(error));
       } else if (hasOverview()) {
         update({ status: 'done' });
