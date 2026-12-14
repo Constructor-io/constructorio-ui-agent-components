@@ -6,11 +6,13 @@ import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsight
 import { IDLE_TIMEOUT_MS } from '@src/app/shared/services/agentRequest';
 import { componentTag } from '@src/utils/libraryTag';
 
+import { withRecommendationsZeroState } from './sdkRecommendationsZeroState';
 import { exampleBody, POD_RESULT_ID, products } from './zeroStateBody';
 
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+let sdk: ReturnType<typeof withRecommendationsZeroState>;
 
-/** The site's Constructor client. Without a `fetch` option, the request goes through the global one. */
+/** The site's Constructor client. Without a `fetch` option, it sends through the global one. */
 const clientWith = (options: Record<string, unknown>) =>
   new ConstructorIOClient({
     sendTrackingEvents: false,
@@ -34,92 +36,83 @@ function sentRequest(fetchMock: ReturnType<typeof respondWith>) {
 }
 
 describe('fetchRecommendations', () => {
+  beforeEach(() => {
+    sdk = withRecommendationsZeroState();
+  });
+
   afterEach(() => {
+    sdk.restore();
     vi.unstubAllGlobals();
   });
 
-  it("should POST the pod request to zero_state with the client's shopper identity", async () => {
-    const fetchMock = respondWith(exampleBody());
+  it("should ask the client's agent module for the pod, as one JSON body", async () => {
+    respondWith(exampleBody());
 
-    await fetchRecommendations(
-      clientWith({
-        apiKey: 'key_test',
-        version: 'cio-js-test',
-        clientId: 'client-1',
-        sessionId: 3,
-        userId: 'user-1',
-        segments: ['vip', 'new'],
-        testCells: { exp: 'cell_a' },
-        agentServiceUrl: 'https://agent.example.com/',
-      }),
+    await fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
+      podId: 'pdp_alternatives',
+      itemId: 'arizona-suede',
+      variationId: 'arizona-suede-taupe',
+    });
+
+    expect(sdk.method).toHaveBeenCalledTimes(1);
+    expect(sdk.method).toHaveBeenCalledWith(
       {
         podId: 'pdp_alternatives',
-        itemId: 'arizona-suede',
-        variationId: 'arizona-suede-taupe',
-      }
-    );
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const { url, init, body } = sentRequest(fetchMock);
-    const parsed = new URL(url);
-    expect(parsed.origin + parsed.pathname).toBe(
-      'https://agent.example.com/v1/agent_insights/recommendations/zero_state'
-    );
-    expect([...parsed.searchParams]).toEqual([
-      ['key', 'key_test'],
-      ['c', componentTag('agent-recommendations')],
-      ['i', 'client-1'],
-      ['s', '3'],
-      ['ui', 'user-1'],
-      ['us', 'vip'],
-      ['us', 'new'],
-      ['ef-exp', 'cell_a'],
-    ]);
-    expect(init).toMatchObject({
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
+        moduleTypes: ['item_sets'],
+        pageContext: {
+          pageType: 'pdp',
+          itemId: 'arizona-suede',
+          variationId: 'arizona-suede-taupe',
+        },
+        stream: false,
       },
-    });
-    expect(body).toEqual({
-      parameters: { pod_id: 'pdp_alternatives', module_types: ['item_sets'] },
-      page_context: {
-        page_type: 'pdp',
-        item_id: 'arizona-suede',
-        variation_id: 'arizona-suede-taupe',
-      },
-    });
+      { timeout: IDLE_TIMEOUT_MS }
+    );
   });
 
-  it('should leave out what the client and the page do not have, on the default service', async () => {
-    const fetchMock = respondWith(exampleBody());
+  it('should leave out a variation the page does not have', async () => {
+    respondWith(exampleBody());
 
     await fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
       podId: 'pdp_alternatives',
       itemId: 'arizona-suede',
     });
 
-    const { url, body } = sentRequest(fetchMock);
-    const parsed = new URL(url);
+    expect(sdk.method.mock.calls[0][0].pageContext).toEqual({
+      pageType: 'pdp',
+      itemId: 'arizona-suede',
+    });
+  });
+
+  it("should send as the component, on the client's agent service, without changing the site's client", async () => {
+    const fetchMock = respondWith(exampleBody());
+    const client = clientWith({
+      apiKey: 'key_test',
+      version: 'cio-js-site',
+      agentServiceUrl: 'https://agent.example.com',
+    });
+
+    await fetchRecommendations(client, {
+      podId: 'pdp_alternatives',
+      itemId: 'arizona-suede',
+    });
+
+    const parsed = new URL(sentRequest(fetchMock).url);
     expect(parsed.origin + parsed.pathname).toBe(
-      'https://agent.cnstrc.com/v1/agent_insights/recommendations/zero_state'
+      'https://agent.example.com/v1/agent_insights/recommendations/zero_state'
     );
     expect(parsed.searchParams.get('key')).toBe('key_test');
     expect(parsed.searchParams.get('c')).toBe(
       componentTag('agent-recommendations')
     );
-    ['thread_id', 'ui', 'us'].forEach((param) =>
-      expect(parsed.searchParams.has(param)).toBe(false)
-    );
-    expect(body).toEqual({
-      parameters: { pod_id: 'pdp_alternatives', module_types: ['item_sets'] },
-      page_context: { page_type: 'pdp', item_id: 'arizona-suede' },
-    });
+    expect(
+      (client.agent as unknown as { options: { version: string } }).options
+        .version
+    ).toBe('cio-js-site');
   });
 
   it('should send numeric ids from plain JavaScript as strings', async () => {
-    const fetchMock = respondWith(exampleBody());
+    respondWith(exampleBody());
 
     await fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
       podId: 'pdp_alternatives',
@@ -127,48 +120,53 @@ describe('fetchRecommendations', () => {
       variationId: 119802 as unknown as string,
     });
 
-    expect(sentRequest(fetchMock).body).toMatchObject({
-      page_context: { item_id: '119801', variation_id: '119802' },
+    expect(sdk.method.mock.calls[0][0].pageContext).toMatchObject({
+      itemId: '119801',
+      variationId: '119802',
     });
   });
 
-  it.each([
-    [
-      "the client's agent module",
-      (siteFetch: typeof fetch) =>
-        ({
-          agent: { options: { apiKey: 'key_test', fetch: siteFetch } },
-          options: { apiKey: 'key_test' },
-        }) as unknown as ConstructorIOClient,
-    ],
-    [
-      "the client's own options",
-      (siteFetch: typeof fetch) =>
-        ({
-          options: { apiKey: 'key_test', fetch: siteFetch },
-        }) as unknown as ConstructorIOClient,
-    ],
-  ])(
-    "should send through the site's fetch when %s sets one",
-    async (_, client) => {
-      const globalFetch = respondWith(exampleBody());
-      const siteFetch = vi
-        .fn<typeof fetch>()
-        .mockResolvedValue(new Response(JSON.stringify(exampleBody())));
+  it('should fail, saying so, with a client that has no zero_state method', async () => {
+    sdk.restore();
+    respondWith(exampleBody());
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
 
-      const pod = await fetchRecommendations(client(siteFetch), {
+    await expect(
+      fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
         podId: 'pdp_alternatives',
         itemId: 'arizona-suede',
-      });
+      })
+    ).rejects.toMatchObject({
+      name: 'AgentInsightsRequestError',
+      code: 'unsupported_client',
+    });
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining('getRecommendationsZeroStateInsights')
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
 
-      expect(siteFetch).toHaveBeenCalledTimes(1);
-      expect(sentRequest(siteFetch).url).toContain(
-        '/v1/agent_insights/recommendations/zero_state'
-      );
-      expect(globalFetch).not.toHaveBeenCalled();
-      expect(pod?.resultId).toBe(POD_RESULT_ID);
-    }
-  );
+  it("should send through the site's fetch when it sets one", async () => {
+    const globalFetch = respondWith(exampleBody());
+    const siteFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify(exampleBody())));
+
+    const pod = await fetchRecommendations(
+      clientWith({ apiKey: 'key_test', fetch: siteFetch }),
+      { podId: 'pdp_alternatives', itemId: 'arizona-suede' }
+    );
+
+    expect(siteFetch).toHaveBeenCalledTimes(1);
+    expect(sentRequest(siteFetch).url).toContain(
+      '/v1/agent_insights/recommendations/zero_state'
+    );
+    expect(globalFetch).not.toHaveBeenCalled();
+    expect(pod?.resultId).toBe(POD_RESULT_ID);
+  });
 
   it("should call the client's fetch unbound, as the browser's own fetch requires", async () => {
     // The JS client always sets `options.fetch`, to the browser's fetch when the site sets none,
@@ -179,9 +177,7 @@ describe('fetchRecommendations', () => {
       }
       return Promise.resolve(new Response(JSON.stringify(exampleBody())));
     }) as unknown as typeof fetch;
-    const client = {
-      options: { apiKey: 'key_test', fetch: browserLikeFetch },
-    } as unknown as ConstructorIOClient;
+    const client = clientWith({ apiKey: 'key_test', fetch: browserLikeFetch });
 
     const pod = await fetchRecommendations(client, {
       podId: 'pdp_alternatives',
@@ -276,6 +272,8 @@ describe('fetchRecommendations', () => {
       const settled = vi.fn();
       request.catch(settled);
 
+      // The client's own timeout applies: no default is passed over it.
+      expect(sdk.method.mock.calls[0][1]).toBeUndefined();
       await vi.advanceTimersByTimeAsync(4999);
       expect(settled).not.toHaveBeenCalled();
 

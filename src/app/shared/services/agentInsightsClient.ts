@@ -159,6 +159,28 @@ export async function toRequestError(
 /** The SDK version that added the agent_insights methods. */
 const MIN_CLIENT_VERSION = '2.96.0';
 
+/** The SDK method for `/v1/agent_insights/recommendations/zero_state`. */
+const RECOMMENDATIONS_ZERO_STATE_METHOD = 'getRecommendationsZeroStateInsights';
+
+// ASSUMPTION: the first client-js release with getRecommendationsZeroStateInsights; set it when that
+// release ships.
+const MIN_RECOMMENDATIONS_CLIENT_VERSION =
+  'the version with getRecommendationsZeroStateInsights';
+
+/** The parameters of the SDK's `agent.getRecommendationsZeroStateInsights`. */
+export interface RecommendationsZeroStateParameters {
+  podId: string;
+  /** The module types the caller renders; without it every pod is classic. */
+  moduleTypes: string[];
+  pageContext: { pageType: 'pdp'; itemId: string; variationId?: string };
+}
+
+/** The SDK method's shape, until the client's own types include it. */
+type RecommendationsZeroStateMethod = (
+  parameters: RecommendationsZeroStateParameters & { stream: false },
+  networkParameters?: { timeout?: number }
+) => Promise<unknown>;
+
 /** The agent_insights modes the components call. */
 type InsightsMode = 'search' | 'query_refinement';
 
@@ -266,18 +288,19 @@ function agentFor(
   client: ConstructorIOClient,
   component: AgentComponent,
   options: RequestWatch,
-  streaming: boolean
+  {
+    streaming,
+    method = 'getSearchInsights',
+    minVersion = `${MIN_CLIENT_VERSION} or later`,
+  }: { streaming: boolean; method?: string; minVersion?: string }
 ): AgentModule {
-  const agent = (client as { agent?: Partial<AgentModule> }).agent;
+  const agent = (client as unknown as { agent?: Record<string, unknown> })
+    .agent;
   const agentOptions = (
     agent as { options?: Record<string, unknown> } | undefined
   )?.options;
-  if (
-    !agent ||
-    !agentOptions ||
-    typeof agent.getSearchInsights !== 'function'
-  ) {
-    const message = `${componentName(component)}: the Constructor client has no agent insights methods. Upgrade @constructor-io/constructorio-client-javascript to ${MIN_CLIENT_VERSION} or later.`;
+  if (!agent || !agentOptions || typeof agent[method] !== 'function') {
+    const message = `${componentName(component)}: the Constructor client has no ${method} method. Upgrade @constructor-io/constructorio-client-javascript to ${minVersion}.`;
     console.error(message);
     throw new AgentInsightsRequestError(0, message, {
       code: 'unsupported_client',
@@ -294,6 +317,43 @@ function agentFor(
     ...(streaming && { networkParameters: undefined }),
     fetch: watchedFetch(baseFetch, options),
   });
+}
+
+/**
+ * Fetches pods from `/v1/agent_insights/recommendations/zero_state` through the Constructor client,
+ * sent as the component, as one JSON body. Given up after the client's network timeout, or
+ * `defaultTimeoutMs` when it sets none.
+ *
+ * @throws AgentInsightsRequestError for any status but 200, and for a client without the method.
+ *   Aborting `signal`, or running out of time, rejects with the `fetch` AbortError.
+ */
+export async function fetchRecommendationsZeroState(
+  client: ConstructorIOClient,
+  component: AgentComponent,
+  parameters: RecommendationsZeroStateParameters,
+  options: { signal?: AbortSignal; defaultTimeoutMs?: number } = {}
+): Promise<unknown> {
+  const agent = agentFor(
+    client,
+    component,
+    { signal: options.signal },
+    {
+      streaming: false,
+      method: RECOMMENDATIONS_ZERO_STATE_METHOD,
+      minVersion: MIN_RECOMMENDATIONS_CLIENT_VERSION,
+    }
+  ) as unknown as Record<string, RecommendationsZeroStateMethod> & {
+    options: { networkParameters?: { timeout?: unknown } };
+  };
+  const clientTimeout = agent.options.networkParameters?.timeout;
+  const networkParameters =
+    typeof clientTimeout === 'number' || options.defaultTimeoutMs === undefined
+      ? undefined
+      : { timeout: options.defaultTimeoutMs };
+  return agent[RECOMMENDATIONS_ZERO_STATE_METHOD](
+    { ...parameters, stream: false },
+    networkParameters
+  );
 }
 
 function sdkParameters(call: InsightsCall) {
@@ -351,7 +411,7 @@ export async function* streamInsights(
         bodyEnded = true;
       },
     },
-    true
+    { streaming: true }
   );
   const stream = (await request(agent, call, true)) as ReadableStream<{
     event: string;

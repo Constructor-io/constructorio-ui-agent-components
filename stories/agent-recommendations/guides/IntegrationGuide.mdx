@@ -80,6 +80,7 @@ Open a product page. In the network tab, filter on `agent_insights/recommendatio
 One of these happened:
 
 - **No products.** The pod found nothing to recommend for the product.
+- **An older Constructor client.** A client without `agent.getRecommendationsZeroStateInsights` sends nothing, and the pod logs which package to upgrade.
 - **No request.** Without a key, or in the control arm of an A/B test (`abTest.isControl`), which renders only an invisible placeholder for the view event.
 - **It fails.** An error status, a network failure, or no answer within the client's network timeout (30 seconds when it sets none). The pod logs the status, error code and trace id to the console. A 404 can also mean `/recommendations/zero_state` is not live for your key yet.
 
