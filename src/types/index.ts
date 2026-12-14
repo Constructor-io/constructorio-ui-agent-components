@@ -342,9 +342,9 @@ export interface IAgentRecommendationsCallbacks {
 /** Props for the CioAgentRecommendations component. */
 export interface IAgentRecommendationsProps extends IAgentClientProps {
   /**
-   * The recommendations pod to show, such as `complementary_items`. Pods are configured per index
-   * key by Constructor: the pod chooses the products, its heading and its item sets. Sent as `podId` on
-   * every tracking event.
+   * The recommendations pod to show, such as `complementary_items`: the ID of a pod set up for the
+   * index key in the Merchant Dashboard, exactly as written there. The pod chooses the products, its
+   * heading and its item sets. Sent as `podId` on every tracking event.
    */
   podId: string;
   /** The id of the product on the page. The pod recommends relative to it. */
