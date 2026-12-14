@@ -152,10 +152,9 @@ export interface IAgentOverviewCallbacks {
    */
   onNoOverview?: () => void;
   /**
-   * Called when the overview fails: any other status but 200, a network failure (`status` 0), a
-   * `server_error` while it streams, or no event for 30 seconds. Nothing is shown to the shopper,
-   * except after a `server_error` that came once products were shown: they stay, as a finished
-   * overview.
+   * Called when the overview fails and nothing is shown: any other status but 200, a network
+   * failure (`status` 0), a `server_error` while it streams, or no event for 30 seconds. Not called
+   * when products were already shown: a failure after them keeps them as a finished overview.
    */
   onError?: (error: IAgentError) => void;
 }

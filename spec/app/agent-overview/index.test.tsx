@@ -497,7 +497,7 @@ describe('CioAgentOverview', () => {
     expectNothingShown(container);
   });
 
-  it('should keep products already shown when a server_error follows, and call onError', async () => {
+  it('should keep products already shown when a server_error follows, without onError', async () => {
     const onError = vi.fn();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const controlled = controlledStream();
@@ -518,7 +518,8 @@ describe('CioAgentOverview', () => {
       });
       controlled.push(end);
     });
-    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(console.warn).toHaveBeenCalled());
+    expect(onError).not.toHaveBeenCalled();
     expect(find(container, '.cio-agent-overview-card')).not.toBeNull();
     expect(screen.getByRole('link')).toBeInTheDocument();
     vi.mocked(console.warn).mockRestore();

@@ -82,7 +82,7 @@ One of these happened:
 
 - **No overview.** The agent had neither text nor products for the search. The component calls `callbacks.onNoOverview`. An answer with text and no products is still shown, as text alone.
 - **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
-- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming. A `server_error`, dropped connection or timeout after products arrive keeps the overview as it is; one after text alone fails, since the text may lead into products that never came. The component calls `callbacks.onError` either way.
+- **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming. The component calls `callbacks.onError`. A failure after text alone counts, since the text may lead into products that never came. A `server_error`, dropped connection or timeout after products arrive doesn't: the overview stays as it is, finished, and `onError` isn't called.
 - **The client is too old.** A `cioJsClient` older than 2.96.0 has no agent methods: the component logs a console error and calls `callbacks.onError` with `code: 'unsupported_client'`. Upgrade `@constructor-io/constructorio-client-javascript`.
 
 If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see [Requests fail with a 400](#requests-fail-with-a-400).

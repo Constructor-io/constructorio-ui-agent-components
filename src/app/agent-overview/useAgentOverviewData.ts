@@ -219,11 +219,14 @@ export default function useAgentOverviewData(
         console.warn(`${COMPONENT}: the agent failed mid-stream`, {
           resultId,
         });
-        // Products that already arrived stay, and the site still hears of the failure. Text alone
-        // fails, as on a dropped connection: it may lead into products that never came.
-        update(
-          sections.length > 0 ? { status: 'done' } : { status: 'error', error }
-        );
+        // Products that already arrived stay as a finished overview, as on a dropped connection, so
+        // onError only ever means nothing is shown. Text alone fails: it may lead into products
+        // that never came.
+        if (sections.length > 0) {
+          update({ status: 'done' });
+          return;
+        }
+        update({ status: 'error', error });
         notify(COMPONENT, () => callbacksRef.current?.onError?.(error));
       } else if (hasOverview()) {
         update({ status: 'done' });
@@ -236,9 +239,9 @@ export default function useAgentOverviewData(
     run().catch((err: unknown) => {
       timer.clear();
       if (!isCurrent() || (isAbort(err) && !timer.timedOut())) return;
-      // The connection dropped after products were shown: keep the overview. Unlike a server_error,
-      // the agent didn't say it failed. Text alone may be the start of an answer whose products never
-      // came ("Here are a few picks:"), so it fails like any other cut-off request.
+      // The connection dropped or timed out after products were shown: keep the overview, as on a
+      // server_error. Text alone may be the start of an answer whose products never came ("Here are
+      // a few picks:"), so it fails like any other cut-off request.
       if (sections.length > 0) {
         update({ status: 'done' });
         return;

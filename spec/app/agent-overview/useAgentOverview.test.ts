@@ -311,7 +311,7 @@ describe('useAgentOverview', () => {
     });
   });
 
-  it('should keep what arrived on a server_error after products, and call onError once', async () => {
+  it('should finish with what arrived on a server_error after products, without onError', async () => {
     const onError = vi.fn();
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedStream.mockReturnValue(
@@ -330,13 +330,14 @@ describe('useAgentOverview', () => {
     const { result } = renderHook(() =>
       useAgentOverview(build({ callbacks: { onError } }))
     );
-    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(consoleWarn).toHaveBeenCalledWith(expect.any(String), {
+        resultId: 'r1',
+      })
+    );
     expect(result.current.status).toBe('done');
     expect(result.current.sections).toHaveLength(1);
-    expect(onError).toHaveBeenCalledWith({ status: 500, message: 'boom' });
-    expect(consoleWarn).toHaveBeenCalledWith(expect.any(String), {
-      resultId: 'r1',
-    });
+    expect(onError).not.toHaveBeenCalled();
     consoleWarn.mockRestore();
   });
 
