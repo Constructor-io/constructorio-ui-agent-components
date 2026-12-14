@@ -72,3 +72,12 @@
   color: var(--cio-color-primary);
   white-space: nowrap;
 }
+
+/* A short note on the product from the pod, under its price. */
+.cio-agent-product-note {
+  margin: 0;
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-xs);
+  line-height: var(--cio-line-height);
+  color: var(--cio-color-primary);
+}

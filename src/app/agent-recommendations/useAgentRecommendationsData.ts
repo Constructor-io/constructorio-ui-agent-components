@@ -1,181 +1,165 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
 import type { IAgentRecommendationsProps, IProduct } from '@src/types';
 import translate from '@src/utils/translate';
 
+import { fetchRecommendations } from './agentRecommendationsClient';
 import {
-  fetchRecommendations,
-  type RecommendationsResult,
-} from './agentRecommendationsClient';
+  initialSelection,
+  type ItemSet,
+  type Pod,
+  shownFor,
+  tileKey,
+  toggleSelection,
+} from './podModule';
 
 /** The last request that settled, tagged with the pod it belongs to. */
 interface Settled {
   podKey: string;
-  result: RecommendationsResult | null;
-  refinement: string | null;
+  pod: Pod | null;
   error: string | null;
 }
 
-/**
- * The refinement options of the current endpoint. Internal: its replacement offers item sets that
- * switch tiles without a request, so these are not public API.
- */
-export interface RecommendationsRefinement {
-  options: string[];
-  /** The option behind the products on screen, or `null` before any refinement. */
-  active: string | null;
-  /** Reloads the pod for one of `options`, on the same thread. */
-  refine: (option: string) => void;
+/** The pod's item sets: chips that switch its tiles without a request. */
+export interface RecommendationsItemSets {
+  /** The sets to show as chips. Empty when the control is hidden. */
+  options: ItemSet[];
+  /** The ids of the selected sets. */
+  selected: string[];
+  /** Selects or clears one set, by the pod's selection rule. */
+  toggle: (id: string) => void;
 }
 
 /** The pod's state on screen. */
-export interface RecommendationsState {
-  /** The pod title for the response on screen. Empty until the first response settles. */
+export interface RecommendationsData {
+  /** The pod's heading. Empty until the request settles. */
   title: string;
+  /** One line under the heading: the selected set's, else the heading's. */
+  description: string;
+  /** The tiles on screen, for the current selection. */
   products: IProduct[];
-  /** While a request for the pod is in flight. */
+  /** The note on a tile, or `undefined`. */
+  noteFor: (product: IProduct) => string | undefined;
+  itemSets: RecommendationsItemSets;
+  /** While the pod's request is in flight. */
   isLoading: boolean;
-  /** Why the last request failed. Products from an earlier response stay. */
+  /** Why the request failed. */
   error: string | null;
-  /** The `result_id` of the response on screen, or `null` before one settles. */
+  /** The pod's `result_id`, or `null` before one settles. */
   resultId: string | null;
-}
-
-export interface RecommendationsData extends RecommendationsState {
-  refinement: RecommendationsRefinement;
-}
-
-/**
- * The title for a settled response. A degraded response's title cannot be trusted, but its
- * products are still worth showing, so it falls back like a response with no title.
- */
-function resolveTitle(
-  result: RecommendationsResult | null,
-  translations: IAgentRecommendationsProps['translations']
-): string {
-  if (!result) return '';
-  if (result.title && result.status !== 'partial') return result.title;
-  return translate('CioAgentRecommendations.fallbackTitle', translations);
-}
-
-/** A failed refinement leaves the products already on screen in place. */
-function withError(
-  previous: Settled | null,
-  podKey: string,
-  error: string,
-  isRefinement: boolean
-): Settled {
-  return previous?.podKey === podKey && isRefinement
-    ? { ...previous, error }
-    : { podKey, result: null, refinement: null, error };
+  /** The `module_type` rendered, or `null` for a classic pod. */
+  moduleType: string | null;
 }
 
 /**
- * The pod's data: one request for the product, one per refinement, and the state on screen.
- *
- * The previous products stay on screen while a refinement loads, so the row swaps its contents
- * instead of collapsing. A request superseded by a newer one is aborted and its result dropped.
- * Internal: useAgentRecommendations creates the client and adds the tracking on top of it.
+ * The pod's data: one request per product, and the item set selection, which changes the tiles on
+ * screen without another request. A request superseded by a newer one is aborted and its result
+ * dropped. Internal: useAgentRecommendations creates the client and adds the tracking on top of it.
  */
 export default function useAgentRecommendationsData(
   props: IAgentRecommendationsProps,
   client: ConstructorIOClient | null
 ): RecommendationsData {
   const { podId, itemId, variationId, translations } = props;
-  // Identifies one pod. A change starts a new pod: nothing from the previous one's thread carries over.
+  // Identifies one pod. A change starts a new pod and a new selection.
   const podKey = JSON.stringify([podId, itemId, variationId]);
   // A control-group shopper never sees the pod, so it never asks for one.
   const canLoad = !!client && !!podId && !!itemId && !props.abTest?.isControl;
 
   const [settled, setSettled] = useState<Settled | null>(null);
-  const [pendingRefinement, setPendingRefinement] = useState<{
+  const [selection, setSelection] = useState<{
     podKey: string;
-    option: string;
+    ids: string[];
   } | null>(null);
-  const controllerRef = useRef<AbortController | null>(null);
-
-  const request = useCallback(
-    (shopperInput?: string, threadId?: string) => {
-      controllerRef.current?.abort();
-      const controller = new AbortController();
-      controllerRef.current = controller;
-
-      if (!client) return;
-      fetchRecommendations(
-        client,
-        { podId, itemId, variationId, shopperInput, threadId },
-        controller.signal
-      )
-        .then((result) => {
-          if (controller.signal.aborted) return;
-          setSettled({
-            podKey,
-            result,
-            refinement: shopperInput ?? null,
-            error: null,
-          });
-        })
-        .catch((err: unknown) => {
-          if (controller.signal.aborted) return;
-          const error =
-            err instanceof Error
-              ? err.message
-              : 'Failed to load recommendations';
-          setSettled((previous) =>
-            withError(previous, podKey, error, !!shopperInput)
-          );
-        })
-        .finally(() => {
-          if (controller.signal.aborted) return;
-          setPendingRefinement(null);
-        });
-    },
-    [client, podId, itemId, variationId, podKey]
-  );
 
   useEffect(() => {
-    if (!canLoad) return undefined;
-    request();
-    return () => controllerRef.current?.abort();
-  }, [canLoad, request]);
+    if (!canLoad || !client) return undefined;
+    const controller = new AbortController();
+    fetchRecommendations(
+      client,
+      { podId, itemId, variationId },
+      controller.signal
+    )
+      .then((pod) => {
+        if (controller.signal.aborted) return;
+        setSettled({ podKey, pod, error: null });
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        const error =
+          err instanceof Error ? err.message : 'Failed to load recommendations';
+        setSettled({ podKey, pod: null, error });
+      });
+    return () => controller.abort();
+  }, [canLoad, client, podId, itemId, variationId, podKey]);
 
   const current = settled?.podKey === podKey ? settled : null;
-  const result = current?.result ?? null;
-  const threadId = result?.threadId;
+  const pod = current?.pod ?? null;
+  const selected = useMemo(
+    () =>
+      selection?.podKey === podKey
+        ? selection.ids
+        : pod
+          ? initialSelection(pod)
+          : [],
+    [selection, podKey, pod]
+  );
 
-  const refine = useCallback(
-    (option: string) => {
-      const text = option.trim();
-      if (!text) return;
-      setPendingRefinement({ podKey, option: text });
-      request(text, threadId);
+  const toggle = useCallback(
+    (id: string) => {
+      if (!pod) return;
+      setSelection({ podKey, ids: toggleSelection(pod, selected, id) });
     },
-    [podKey, request, threadId]
+    [pod, podKey, selected]
+  );
+
+  const noteFor = useCallback(
+    (product: IProduct) =>
+      pod?.notes.get(tileKey(product.itemId, product.variationId)),
+    [pod]
   );
 
   return {
-    ...settledState(current, translations),
-    isLoading: canLoad && (!current || pendingRefinement?.podKey === podKey),
-    refinement: {
-      options: result?.refinementOptions ?? [],
-      active: current?.refinement ?? null,
-      refine,
-    },
+    ...podState(pod, selected, translations),
+    noteFor,
+    itemSets: { options: chipsFor(pod), selected, toggle },
+    isLoading: canLoad && !current,
+    error: current?.error ?? null,
   };
 }
 
-/** What the settled response puts on screen, or empty values before one settles. */
-function settledState(
-  current: Settled | null,
+/** What a settled pod shows for the selection, or empty values before one settles. */
+function podState(
+  pod: Pod | null,
+  selected: string[],
   translations: IAgentRecommendationsProps['translations']
 ) {
-  const result = current?.result ?? null;
+  if (!pod) {
+    return {
+      title: '',
+      description: '',
+      products: [],
+      resultId: null,
+      moduleType: null,
+    };
+  }
+  const shown = shownFor(pod, selected);
   return {
-    title: resolveTitle(result, translations),
-    products: result?.products ?? [],
-    error: current?.error ?? null,
-    resultId: result?.resultId ?? null,
+    title:
+      pod.title ||
+      translate('CioAgentRecommendations.fallbackTitle', translations),
+    description: shown.description,
+    products: shown.products,
+    resultId: pod.resultId,
+    moduleType: pod.moduleType,
   };
+}
+
+/** The item sets to show as chips. Under `single_required`, one set left is always selected. */
+function chipsFor(pod: Pod | null): ItemSet[] {
+  if (!pod) return [];
+  if (pod.selection === 'single_required' && pod.itemSets.length < 2) return [];
+  return pod.itemSets;
 }

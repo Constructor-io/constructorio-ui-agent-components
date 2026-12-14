@@ -18,6 +18,9 @@ interface IProductCardProps {
   priceClassName?: string;
   /** Formats the price. Defaults to US dollars. */
   formatPrice?: (product: IProduct) => string;
+  /** A short note on the product, under its name, and the component's own class for it. */
+  note?: string;
+  noteClassName?: string;
   /** An add-to-cart button under the link, when the site handles it. */
   addToCart?: {
     text: string;
@@ -46,6 +49,8 @@ export default function ProductCard({
   linkClassName,
   priceClassName,
   formatPrice,
+  note,
+  noteClassName,
   addToCart,
 }: IProductCardProps) {
   const resolvedHref = href ?? product.url;
@@ -76,6 +81,15 @@ export default function ProductCard({
             >
               {price}
             </p>
+            {note && (
+              <p
+                className={['cio-agent-product-note', noteClassName]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {note}
+              </p>
+            )}
           </CioProductCard.Content>
         </CioProductCard>
       </a>

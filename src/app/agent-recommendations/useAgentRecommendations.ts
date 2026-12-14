@@ -20,8 +20,8 @@ export interface UseAgentRecommendationsReturn extends RecommendationsData {
 }
 
 /**
- * Everything CioAgentRecommendations renders and tracks: the pod's state, the refinement options,
- * the ref that sends the view event, and the click tracking for its cards.
+ * Everything CioAgentRecommendations renders and tracks: the pod's state, its item sets, the ref
+ * that sends the view event, and the click tracking for its cards.
  */
 export default function useAgentRecommendations(
   props: IAgentRecommendationsProps

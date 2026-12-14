@@ -1,69 +1,27 @@
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
-import type { IProduct } from '@src/types';
-import toProduct from '@src/utils/toProduct';
+import {
+  identityParams,
+  modeUrl,
+  resolveIdentity,
+} from '../shared/services/agentIdentity';
+import { toRequestError } from '../shared/services/agentInsightsClient';
 
-import { fetchInsights } from '../shared/services/agentInsightsClient';
-import type { AgentStreamResultItem } from '../shared/services/agentStreamTypes';
-
-// TODO: remove with the move to `/recommendations/zero_state`, which takes `pod_id` and rejects
-// `strategy`. The current endpoint picks its products by a strategy configured per key, not by pod,
-// so every request asks for this one; `podId` is used only for tracking until then.
-export const LEGACY_STRATEGY = 'complementary_pod';
+import { MODULE_TYPE, type Pod, readPod } from './podModule';
 
 export interface RecommendationsRequest {
   podId: string;
   itemId: string;
   variationId?: string;
-  /** A refinement option the shopper picked. Absent on the first load. */
-  shopperInput?: string;
-  /** The thread of the previous response, so a refinement keeps its context. */
-  threadId?: string;
-}
-
-export interface RecommendationsResult {
-  title: string;
-  products: IProduct[];
-  refinementOptions: string[];
-  threadId?: string;
-  resultId?: string;
-  /** `'partial'` means the agent degraded, but any products it returned are still usable. */
-  status?: string;
-}
-
-interface RecommendationsResponse {
-  result_id?: string;
-  thread_id?: string;
-  status?: string;
-  message?: string;
-  item_results?: Array<{ response?: { results?: AgentStreamResultItem[] } }>;
-  follow_up_refinement?: { options?: unknown[] };
-}
-
-function toResult(body: RecommendationsResponse): RecommendationsResult {
-  const products = (body.item_results ?? [])
-    .flatMap((event) => event.response?.results ?? [])
-    .map(toProduct)
-    .filter((product): product is IProduct => product !== null);
-  const refinementOptions = (body.follow_up_refinement?.options ?? []).filter(
-    (option): option is string =>
-      typeof option === 'string' && option.trim() !== ''
-  );
-
-  return {
-    title: typeof body.message === 'string' ? body.message.trim() : '',
-    products,
-    refinementOptions,
-    threadId: body.thread_id,
-    resultId: body.result_id,
-    status: body.status,
-  };
 }
 
 /**
- * Fetches one recommendations pod from `POST /v1/agent_insights/recommendations`, as a single
- * aggregated JSON document rather than a stream: the pod renders its title, products and options
- * together.
+ * Fetches one pod from `POST /v1/agent_insights/recommendations/zero_state`, as one JSON body: the
+ * pod renders its heading, item sets and products together. Asks for the `item_sets` module, the
+ * one type this library renders. `null` when the body holds no pod.
+ *
+ * TODO: call the JS client's agent module once it has a method for this path. Until then the
+ * request is built from the client's options, as every mode was before the SDK had them.
  *
  * @throws AgentInsightsRequestError for any status but 200.
  */
@@ -71,22 +29,31 @@ export async function fetchRecommendations(
   client: ConstructorIOClient,
   request: RecommendationsRequest,
   signal?: AbortSignal
-): Promise<RecommendationsResult> {
-  const body = await fetchInsights(
-    client,
-    'agent-recommendations',
+): Promise<Pod | null> {
+  const identity = resolveIdentity(client);
+  if (!identity) throw new Error('The Constructor client has no API key');
+  const params = identityParams(identity, 'agent-recommendations');
+
+  const response = await fetch(
+    modeUrl(identity, 'recommendations/zero_state', params),
     {
-      mode: 'recommendations',
-      strategy: LEGACY_STRATEGY,
-      pageContext: {
-        page_type: 'pdp',
-        item_id: request.itemId,
-        ...(request.variationId && { variation_id: request.variationId }),
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
       },
-      shopperInput: request.shopperInput,
-      threadId: request.threadId,
-    },
-    { signal }
+      body: JSON.stringify({
+        parameters: { pod_id: request.podId, module_types: [MODULE_TYPE] },
+        page_context: {
+          page_type: 'pdp',
+          item_id: request.itemId,
+          ...(request.variationId && { variation_id: request.variationId }),
+        },
+      }),
+      signal,
+    }
   );
-  return toResult(body ?? {});
+
+  if (response.status !== 200) throw await toRequestError(response);
+  return readPod(await response.json());
 }

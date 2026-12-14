@@ -129,7 +129,8 @@ function toEvent(name: string, raw: RawEvent): AgentInsightsEvent | null {
   }
 }
 
-async function toRequestError(
+/** The error for a response other than 200, read from the agent API's error body. */
+export async function toRequestError(
   response: Response
 ): Promise<AgentInsightsRequestError> {
   let body: unknown = null;
@@ -159,23 +160,14 @@ async function toRequestError(
 const MIN_CLIENT_VERSION = '2.96.0';
 
 /** The agent_insights modes the components call. */
-type InsightsMode = 'search' | 'query_refinement' | 'recommendations';
-
-/** The product page Recommendations asks about. */
-interface IProductPageContext {
-  page_type: 'pdp';
-  item_id: string;
-  variation_id?: string;
-}
+type InsightsMode = 'search' | 'query_refinement';
 
 /** One request, in the components' own page context shape. */
 export interface InsightsCall {
   mode: InsightsMode;
-  pageContext: IListingPageContext | IProductPageContext;
+  pageContext: IListingPageContext;
   shopperInput?: string;
   threadId?: string | null;
-  /** Recommendations only. */
-  strategy?: string;
 }
 
 type AgentModule = ConstructorIOClient['agent'];
@@ -183,15 +175,6 @@ type AgentConstructor = new (options: Record<string, unknown>) => AgentModule;
 
 /** The page context as the SDK takes it: camel-cased, with the filters as a list. */
 function toSdkPageContext(pageContext: InsightsCall['pageContext']) {
-  if (pageContext.page_type === 'pdp') {
-    return {
-      pageType: pageContext.page_type,
-      itemId: String(pageContext.item_id),
-      ...(pageContext.variation_id && {
-        variationId: String(pageContext.variation_id),
-      }),
-    };
-  }
   const filters = toFilterList(
     pageContext.filters,
     pageContext.filter_match_types
@@ -339,13 +322,6 @@ function request(
       return agent.getQueryRefinementInsights(
         parameters as Parameters<AgentModule['getQueryRefinementInsights']>[0]
       );
-    case 'recommendations':
-      return agent.getRecommendationsInsights({
-        ...(parameters as Parameters<
-          AgentModule['getRecommendationsInsights']
-        >[0]),
-        strategy: call.strategy ?? '',
-      });
     default:
       throw new Error(`Unknown agent_insights mode: ${String(call.mode)}`);
   }
@@ -406,14 +382,4 @@ export async function* streamInsights(
   } finally {
     reader.cancel().catch(() => {});
   }
-}
-
-/** One request as a single JSON document (`stream: false`), sent as the component. */
-export async function fetchInsights(
-  client: ConstructorIOClient,
-  component: AgentComponent,
-  call: InsightsCall,
-  options: { signal?: AbortSignal } = {}
-): Promise<unknown> {
-  return request(agentFor(client, component, options, false), call, false);
 }

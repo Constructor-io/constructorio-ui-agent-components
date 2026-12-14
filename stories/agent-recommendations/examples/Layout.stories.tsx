@@ -4,6 +4,7 @@ import { expect, waitFor } from 'storybook/test';
 import { CioAgentRecommendations } from '@src/index';
 
 import { demoArgs } from '../fixtures';
+import { answerZeroStateWith, modulePodBody } from '../zeroStateFixtures';
 
 const meta: Meta<typeof CioAgentRecommendations> = {
   title: 'Agent Recommendations/Examples/Layout',
@@ -11,6 +12,8 @@ const meta: Meta<typeof CioAgentRecommendations> = {
   tags: ['!dev'],
   parameters: { a11y: { test: 'error' } },
   args: demoArgs,
+  // TODO: remove once the demo key is served on /recommendations/zero_state.
+  beforeEach: answerZeroStateWith(modulePodBody),
   render: (args) => (
     <div data-testid="container" style={{ width: 360 }}>
       <CioAgentRecommendations {...args} />
@@ -37,7 +40,7 @@ async function rendered(canvasElement: HTMLElement) {
 }
 
 export const SmallContainer: Story = {
-  // On a phone-sized container the pod stays inside it: the options and the products scroll
+  // On a phone-sized container the pod stays inside it: the item sets and the products scroll
   // sideways in their own rows, and the next card peeks in.
   play: async ({ canvasElement }) => {
     const container = await rendered(canvasElement);
@@ -54,8 +57,8 @@ export const SmallContainer: Story = {
 };
 
 export const LongOption: Story = {
-  // An option's label comes from the agent and can be longer than the pod is wide: the option wraps
-  // inside the row rather than running past its edge.
+  // An item set's label comes from the pod's content and can be longer than the pod is wide: the
+  // chip wraps inside the row rather than running past its edge.
   play: async ({ canvasElement }) => {
     const container = await rendered(canvasElement);
     const option = await waitFor(() => {

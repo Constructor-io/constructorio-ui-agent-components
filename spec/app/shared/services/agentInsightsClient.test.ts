@@ -3,7 +3,6 @@ import ConstructorIOClient from '@constructor-io/constructorio-client-javascript
 
 import {
   AgentInsightsRequestError,
-  fetchInsights,
   type InsightsCall,
   streamInsights,
 } from '@src/app/shared/services/agentInsightsClient';
@@ -608,109 +607,6 @@ describe('agentInsightsClient', () => {
       expect((error as Error).message).toContain('2.96.0');
       expect(consoleError).toHaveBeenCalledTimes(1);
       expect(fetchMock).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('fetchInsights', () => {
-    it('should fetch recommendations as one JSON document', async () => {
-      fetchMock.mockResolvedValue(
-        new Response(JSON.stringify({ result_id: 'r1', message: 'Pairs' }), {
-          headers: { 'Content-Type': 'application/json' },
-        })
-      );
-      const client = siteClient();
-      const spy = vi.spyOn(
-        agentPrototype(client),
-        'getRecommendationsInsights'
-      );
-
-      const body = await fetchInsights(client, 'agent-recommendations', {
-        mode: 'recommendations',
-        strategy: 'complementary_pod',
-        pageContext: { page_type: 'pdp', item_id: 'i1', variation_id: 'v1' },
-        shopperInput: 'for work',
-        threadId: 't1',
-      });
-
-      expect(body).toEqual({ result_id: 'r1', message: 'Pairs' });
-      expect(spy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          strategy: 'complementary_pod',
-          stream: false,
-        })
-      );
-      expect(sentUrl().pathname).toBe('/v1/agent_insights/recommendations');
-      expect(sentUrl().searchParams.get('thread_id')).toBe('t1');
-      expect(sentUrl().searchParams.get('c')).toBe(
-        componentTag('agent-recommendations')
-      );
-      expect(sentBody()).toEqual({
-        shopper_input: 'for work',
-        page_context: { page_type: 'pdp', item_id: 'i1', variation_id: 'v1' },
-        parameters: { strategy: 'complementary_pod' },
-      });
-    });
-
-    it("should keep the site client's network timeout", async () => {
-      vi.useFakeTimers();
-      try {
-        fetchMock.mockImplementation(
-          (_url, init) =>
-            new Promise<Response>((_res, reject) => {
-              init?.signal?.addEventListener('abort', () =>
-                reject(new DOMException('Aborted', 'AbortError'))
-              );
-            })
-        );
-        const client = siteClient({ networkParameters: { timeout: 100 } });
-        const body = fetchInsights(client, 'agent-recommendations', {
-          mode: 'recommendations',
-          strategy: 'complementary_pod',
-          pageContext: { page_type: 'pdp', item_id: 'i1' },
-        });
-        const outcome = body.then(
-          () => 'resolved',
-          () => 'rejected'
-        );
-
-        await vi.advanceTimersByTimeAsync(200);
-        await expect(outcome).resolves.toBe('rejected');
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it('should send a numeric item id as a string', async () => {
-      fetchMock.mockResolvedValue(
-        new Response(JSON.stringify({ result_id: 'r1' }), {
-          headers: { 'Content-Type': 'application/json' },
-        })
-      );
-
-      await fetchInsights(siteClient(), 'agent-recommendations', {
-        mode: 'recommendations',
-        strategy: 'complementary_pod',
-        pageContext: { page_type: 'pdp', item_id: 123 as unknown as string },
-      });
-
-      expect(sentBody()).toMatchObject({
-        page_context: { page_type: 'pdp', item_id: '123' },
-      });
-    });
-
-    it('should throw AgentInsightsRequestError for a failed request', async () => {
-      fetchMock.mockResolvedValue(new Response('nope', { status: 500 }));
-
-      await expect(
-        fetchInsights(siteClient(), 'agent-recommendations', {
-          mode: 'recommendations',
-          strategy: 'complementary_pod',
-          pageContext: { page_type: 'pdp', item_id: 'i1' },
-        })
-      ).rejects.toMatchObject({
-        name: 'AgentInsightsRequestError',
-        status: 500,
-      });
     });
   });
 });

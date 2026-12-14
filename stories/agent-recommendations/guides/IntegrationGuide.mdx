@@ -5,7 +5,7 @@ import * as RecommendationsStories from '../reference/CioAgentRecommendations.st
 
 # Integration Guide
 
-Agent Recommendations is a recommendations pod for a product page: an AI-written title, a carousel of products picked for the product being viewed, and options such as "Slim cardholders" that reload the pod for one interest.
+Agent Recommendations is a recommendations pod for a product page: the pod's heading, a carousel of products picked for the product being viewed, and, when the pod has them, item sets such as "For the weekend" that switch the products without a new request and notes on some products.
 
 1. **Install**
 
@@ -53,11 +53,11 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
    />;
    ```
 
-   - Ask your Integration Engineer which pod to use, such as `complementary_items`. For now `podId` only identifies the pod for tracking purposes.
+   - Ask your Integration Engineer which pod to use, such as `complementary_items`. The pod chooses the products, the heading and the item sets.
    - A new `podId`, `itemId` or `variationId` starts a new pod.
    - The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
 
-   This is the pod with the stylesheet and no customization, live against a demo key:
+   This is the pod with the stylesheet and no customization, with example content until the demo key is served:
 
    <Canvas of={RecommendationsStories.Default} />
 
@@ -71,16 +71,15 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
 
 ### Checking it works
 
-Open a product page. In the network tab, filter on `agent_insights/recommendations`: a `POST` answers 200 and the pod appears. Scroll it into view, then filter on `behavioral_action`: the view event is sent, and clicking a product sends the click event.
+Open a product page. In the network tab, filter on `agent_insights/recommendations/zero_state`: a `POST` answers 200 and the pod appears. Scroll it into view, then filter on `behavioral_action`: the view event is sent, and clicking a product sends the click event.
 
 ### Nothing renders
 
 One of these happened:
 
-- **No products.** The agent found nothing to recommend for the product.
+- **No products.** The pod found nothing to recommend for the product.
 - **No request.** Without a key, or in the control arm of an A/B test (`abTest.isControl`), which renders only an invisible placeholder for the view event.
 - **It fails.** An error status or a network failure.
-- **The client is too old.** A `cioJsClient` older than 2.96.0 has no agent methods: the pod logs a console error. Upgrade `@constructor-io/constructorio-client-javascript`.
 
 ### No tracking events are sent
 

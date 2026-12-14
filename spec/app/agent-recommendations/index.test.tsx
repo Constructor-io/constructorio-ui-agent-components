@@ -1,3 +1,4 @@
+// cspell:ignore gizeh footbed
 import {
   act,
   fireEvent,
@@ -8,8 +9,15 @@ import {
 
 import CioAgentRecommendations from '@src/app/agent-recommendations';
 import { fetchRecommendations } from '@src/app/agent-recommendations/agentRecommendationsClient';
-import { PLACEHOLDER_STRATEGY_ID } from '@src/app/agent-recommendations/useAgentRecommendationsTracking';
+import { type Pod, readPod } from '@src/app/agent-recommendations/podModule';
 import { createCioClient } from '@src/app/shared/services/cioClient';
+
+import {
+  classicBody,
+  exampleBody,
+  POD_RESULT_ID,
+  products,
+} from './zeroStateBody';
 
 const { tracker } = vi.hoisted(() => ({
   tracker: {
@@ -93,36 +101,13 @@ function resetTracking() {
   observers.length = 0;
 }
 
-const pod = {
-  title: 'Everyday Carry',
-  products: [
-    {
-      itemName: 'Card Holder',
-      imageUrl: 'https://example.com/a.jpg',
-      price: 15,
-      url: 'https://example.com/a',
-      itemId: '127684',
-      variationId: '156837',
-      strategyId: 'alternative_items',
-    },
-    {
-      itemName: 'Key Ring',
-      imageUrl: 'https://example.com/b.jpg',
-      price: 9,
-      url: 'https://example.com/b',
-      itemId: '127685',
-    },
-  ],
-  refinementOptions: ['Slim cardholders', 'Commuter bags'],
-  threadId: 'thread-1',
-  resultId: 'result-1',
-  status: 'complete',
-};
+/** RFC Example 1: a heading, the item sets "Dressier" and "For water", and a note. */
+const pod = readPod(exampleBody()) as Pod;
 
 const props = {
   apiKey: 'key_test',
-  podId: 'complementary_items',
-  itemId: '119801',
+  podId: 'pdp_alternatives',
+  itemId: 'arizona-suede',
 };
 
 describe('CioAgentRecommendations', () => {
@@ -131,7 +116,7 @@ describe('CioAgentRecommendations', () => {
     resetTracking();
   });
 
-  it('should show its label over a placeholder, then the title, products and options', async () => {
+  it('should show its label over a placeholder, then the title, description, products and item sets', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { container } = render(<CioAgentRecommendations {...props} />);
 
@@ -145,10 +130,13 @@ describe('CioAgentRecommendations', () => {
     /* eslint-enable testing-library/no-container, testing-library/no-node-access */
 
     expect(
-      await screen.findByRole('heading', { name: 'Everyday Carry' })
+      await screen.findByRole('heading', { name: 'Other ways to go' })
     ).toBeInTheDocument();
-    expect(screen.getByText('Card Holder')).toBeInTheDocument();
-    // The title leads the pod, then the options with no visible lead-in text.
+    expect(
+      screen.getByText('Same easy slip-on, different strengths.')
+    ).toHaveClass('cio-agent-recommendations-description');
+    expect(screen.getByText('Madrid Big Buckle')).toBeInTheDocument();
+    // The title leads the pod, then the item sets with no visible lead-in text.
     expect(screen.queryByText(/looking for/i)).not.toBeInTheDocument();
     const options = screen.getByRole('group', {
       name: 'Refine recommendations',
@@ -157,63 +145,96 @@ describe('CioAgentRecommendations', () => {
       screen.getByRole('heading').compareDocumentPosition(options) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Slim cardholders' })
-    ).toHaveAttribute('aria-pressed', 'false');
+    const chips = screen
+      .getAllByRole('button')
+      .filter((button) => button.hasAttribute('aria-pressed'));
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      'Dressier',
+      'For water',
+    ]);
+    chips.forEach((chip) => {
+      expect(chip).toHaveClass('cio-agent-recommendations-option');
+      expect(chip).toHaveAttribute('aria-pressed', 'false');
+    });
   });
 
-  it('should reload for a clicked option and mark it pressed', async () => {
-    mockedFetch.mockResolvedValueOnce(pod);
+  it("should switch to a pressed item set's products and description without a request, and back on a second press", async () => {
+    mockedFetch.mockResolvedValue(pod);
     render(<CioAgentRecommendations {...props} />);
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
+    await screen.findByRole('heading', { name: 'Other ways to go' });
 
-    mockedFetch.mockResolvedValueOnce({ ...pod, title: 'Slim Card Carry' });
-    fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
-
-    expect(
-      await screen.findByRole('heading', { name: 'Slim Card Carry' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Slim cardholders' })
-    ).toHaveAttribute('aria-pressed', 'true');
-    // The sparkle marks the AI label only, not the options.
-    const pressed = screen.getByRole('button', { name: 'Slim cardholders' });
-    // eslint-disable-next-line testing-library/no-node-access
-    expect(pressed.querySelector('svg')).toBeNull();
-    expect(mockedFetch).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        shopperInput: 'Slim cardholders',
-        threadId: 'thread-1',
-      }),
-      expect.any(AbortSignal)
-    );
-  });
-
-  it('should keep focus on a pressed option while it reloads, and ignore presses until then', async () => {
-    mockedFetch.mockResolvedValueOnce(pod);
-    render(<CioAgentRecommendations {...props} />);
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
-
-    let resolve: (value: typeof pod) => void = () => {};
-    mockedFetch.mockReturnValueOnce(new Promise((r) => (resolve = r)));
-    const option = screen.getByRole('button', { name: 'Slim cardholders' });
-    option.focus();
+    const option = screen.getByRole('button', { name: 'Dressier' });
     fireEvent.click(option);
 
-    await waitFor(() =>
-      expect(option).toHaveAttribute('aria-disabled', 'true')
+    expect(option).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'For water' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
     );
-    expect(option).not.toBeDisabled();
-    expect(option).toHaveFocus();
-    fireEvent.click(screen.getByRole('button', { name: 'Commuter bags' }));
-    expect(mockedFetch).toHaveBeenCalledTimes(2);
-
-    act(() => resolve({ ...pod, title: 'Slim Card Carry' }));
+    expect(screen.getByText('Gizeh Gold')).toBeInTheDocument();
+    expect(screen.queryByText('Boston Suede')).not.toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Slim Card Carry' })
+      screen.getByText('Polished buckles for a night out.')
     ).toBeInTheDocument();
-    expect(option).not.toHaveAttribute('aria-disabled');
+    expect(
+      screen.queryByText('Same easy slip-on, different strengths.')
+    ).not.toBeInTheDocument();
+    // The sparkle marks the AI label only, not the options.
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(option.querySelector('svg')).toBeNull();
+
+    fireEvent.click(option);
+
+    expect(option).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Boston Suede')).toBeInTheDocument();
+    expect(screen.queryByText('Gizeh Gold')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Same easy slip-on, different strengths.')
+    ).toBeInTheDocument();
+    expect(mockedFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show a note on its card, wherever the card is shown', async () => {
+    mockedFetch.mockResolvedValue(pod);
+    render(<CioAgentRecommendations {...props} />);
+
+    const note = await screen.findByText('Waterproof EVA, same footbed.');
+    expect(note).toHaveClass(
+      'cio-agent-product-note',
+      'cio-agent-recommendations-card-note'
+    );
+    expect(screen.getByRole('link', { name: /Arizona EVA/ })).toContainElement(
+      note
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'For water' }));
+    expect(
+      screen.getByText('Waterproof EVA, same footbed.')
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Waterproof EVA, same footbed.')).toHaveLength(
+      1
+    );
+  });
+
+  it('should show a classic pod without item sets, notes or description', async () => {
+    mockedFetch.mockResolvedValue(readPod(classicBody()));
+    const { container } = render(<CioAgentRecommendations {...props} />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'You might also consider' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Arizona EVA')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: 'Refine recommendations' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Waterproof EVA, same footbed.')
+    ).not.toBeInTheDocument();
+    /* eslint-disable testing-library/no-container, testing-library/no-node-access */
+    expect(
+      container.querySelector('.cio-agent-recommendations-description')
+    ).toBeNull();
+    /* eslint-enable testing-library/no-container, testing-library/no-node-access */
   });
 
   it('should announce loading and done to screen readers', async () => {
@@ -222,43 +243,16 @@ describe('CioAgentRecommendations', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Loading recommendations'
     );
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
+    await screen.findByRole('heading', { name: 'Other ways to go' });
     expect(screen.getByRole('status')).toHaveTextContent(
       'Recommendations loaded'
     );
   });
 
-  it('should keep the chosen option in the row, selected, when the new options leave it out', async () => {
-    mockedFetch.mockResolvedValueOnce(pod);
-    render(<CioAgentRecommendations {...props} />);
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
-
-    mockedFetch.mockResolvedValueOnce({
-      ...pod,
-      title: 'Slim Card Carry',
-      refinementOptions: ['Leather wallets'],
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
-    await screen.findByRole('heading', { name: 'Slim Card Carry' });
-
-    const chips = screen
-      .getAllByRole('button')
-      .filter((button) => button.hasAttribute('aria-pressed'));
-    expect(chips.map((chip) => chip.textContent)).toEqual([
-      'Slim cardholders',
-      'Leather wallets',
-    ]);
-    expect(chips[0]).toHaveAttribute('aria-pressed', 'true');
-
-    // Clicking the selected option again does not reload the pod.
-    fireEvent.click(chips[0]);
-    expect(mockedFetch).toHaveBeenCalledTimes(2);
-  });
-
   it('should show add to cart only with onAddToCart, outside the product link, without tracking a product click', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { unmount } = render(<CioAgentRecommendations {...props} />);
-    await screen.findByText('Card Holder');
+    await screen.findByText('Madrid Big Buckle');
     expect(
       screen.queryByRole('button', { name: 'Add to cart' })
     ).not.toBeInTheDocument();
@@ -280,7 +274,7 @@ describe('CioAgentRecommendations', () => {
 
     expect(onAddToCart).toHaveBeenCalledWith(
       expect.anything(),
-      pod.products[0]
+      products.madrid
     );
     // The button sits beside the product link, not inside it, so a click never reaches the link.
     expect(screen.getAllByRole('link')[0]).not.toContainElement(button);
@@ -291,7 +285,7 @@ describe('CioAgentRecommendations', () => {
   it('should label the pod as AI picks, and hide the label when its translation is blank', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { unmount } = render(<CioAgentRecommendations {...props} />);
-    await screen.findByText('Card Holder');
+    await screen.findByText('Madrid Big Buckle');
     expect(screen.getByText('AI picks')).toBeInTheDocument();
     unmount();
 
@@ -301,14 +295,14 @@ describe('CioAgentRecommendations', () => {
         translations={{ 'CioAgentRecommendations.badge': '' }}
       />
     );
-    await screen.findByText('Card Holder');
+    await screen.findByText('Madrid Big Buckle');
     expect(screen.queryByText('AI picks')).not.toBeInTheDocument();
   });
 
   it('should show prices in dollars, or as callbacks.formatPrice formats them', async () => {
     mockedFetch.mockResolvedValue(pod);
     const { unmount } = render(<CioAgentRecommendations {...props} />);
-    expect(await screen.findByText('$15.00')).toBeInTheDocument();
+    expect(await screen.findByText('$120.00')).toBeInTheDocument();
     unmount();
 
     render(
@@ -317,11 +311,18 @@ describe('CioAgentRecommendations', () => {
         callbacks={{ formatPrice: (product) => `£${product.price}` }}
       />
     );
-    expect(await screen.findByText('£15')).toBeInTheDocument();
+    expect(await screen.findByText('£120')).toBeInTheDocument();
   });
 
   it('should render nothing when the pod has no products', async () => {
     mockedFetch.mockResolvedValue({ ...pod, products: [] });
+    const { container } = render(<CioAgentRecommendations {...props} />);
+
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it('should render nothing when the body has no pod', async () => {
+    mockedFetch.mockResolvedValue(null);
     const { container } = render(<CioAgentRecommendations {...props} />);
 
     await waitFor(() => expect(container).toBeEmptyDOMElement());
@@ -341,56 +342,63 @@ describe('CioAgentRecommendations tracking', () => {
     resetTracking();
   });
 
-  const item = {
-    itemId: '127684',
-    itemName: 'Card Holder',
-    variationId: '156837',
+  const arizona = {
+    itemId: 'arizona-eva',
+    itemName: 'Arizona EVA',
+    variationId: 'arizona-eva-black',
   };
 
   it('should send one view per response, once the pod and a tile are in view, listing the tiles in view', async () => {
     mockedFetch.mockResolvedValueOnce(pod);
     render(<CioAgentRecommendations {...props} />);
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
+    await screen.findByRole('heading', { name: 'Other ways to go' });
 
     // Half the pod is on screen, but none of its tiles yet.
     setInView(true, []);
     expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
 
-    setInView(true, [0]);
+    setInView(true, [1]);
     expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
     expect(tracker.trackRecommendationView).toHaveBeenCalledWith({
       url: window.location.href,
-      podId: 'complementary_items',
+      podId: 'pdp_alternatives',
       numResultsViewed: 1,
-      resultCount: 2,
-      items: [item],
-      resultId: 'result-1',
-      seedItemIds: '119801',
+      resultCount: 3,
+      items: [arizona],
+      resultId: POD_RESULT_ID,
+      seedItemIds: 'arizona-suede',
       section: 'Products',
     });
 
-    // Scrolling away and back sends nothing more.
+    // Scrolling away and back, or switching item sets, sends nothing more: it is the same response.
     setInView(false);
     setInView(true);
+    fireEvent.click(screen.getByRole('button', { name: 'For water' }));
+    setInView(true);
     expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
+    expect(mockedFetch).toHaveBeenCalledTimes(1);
+  });
 
-    // A refinement is a new response, so it gets its own view.
-    mockedFetch.mockResolvedValueOnce({
-      ...pod,
-      title: 'Slim Card Carry',
-      resultId: 'result-2',
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Slim cardholders' }));
-    await screen.findByRole('heading', { name: 'Slim Card Carry' });
+  it("should list the selected item set's tiles in the view", async () => {
+    mockedFetch.mockResolvedValueOnce(pod);
+    render(<CioAgentRecommendations {...props} />);
+    await screen.findByRole('heading', { name: 'Other ways to go' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'For water' }));
     setInView(true);
 
-    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(2);
-    expect(tracker.trackRecommendationView).toHaveBeenLastCalledWith(
-      expect.objectContaining({ resultId: 'result-2', numResultsViewed: 2 })
+    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
+      expect.objectContaining({
+        numResultsViewed: 2,
+        resultCount: 2,
+        items: [arizona, { itemId: 'boston', itemName: 'Boston Suede' }],
+        resultId: POD_RESULT_ID,
+      })
     );
   });
 
-  it('should send a click with the pod, the strategy and the 1-based position', async () => {
+  it("should send a click with the pod's result id, the tile's strategy and the 1-based position", async () => {
     mockedFetch.mockResolvedValue(pod);
     const onProductClick = vi.fn((event: React.MouseEvent) =>
       event.preventDefault()
@@ -399,30 +407,34 @@ describe('CioAgentRecommendations tracking', () => {
       <CioAgentRecommendations {...props} callbacks={{ onProductClick }} />
     );
 
-    fireEvent.click(await screen.findByRole('link', { name: /Card Holder/ }));
-    fireEvent.click(screen.getByRole('link', { name: /Key Ring/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /Arizona EVA/ }));
 
     expect(tracker.trackRecommendationClick).toHaveBeenNthCalledWith(1, {
-      ...item,
-      podId: 'complementary_items',
+      ...arizona,
+      podId: 'pdp_alternatives',
       strategyId: 'alternative_items',
-      resultId: 'result-1',
-      resultCount: 2,
-      resultPositionOnPage: 1,
-      numResultsPerPage: 2,
-      seedItemIds: '119801',
+      resultId: POD_RESULT_ID,
+      resultCount: 3,
+      resultPositionOnPage: 2,
+      numResultsPerPage: 3,
+      seedItemIds: 'arizona-suede',
       section: 'Products',
     });
-    // A tile the response gives no strategy falls back to the placeholder.
+
+    // A module-only tile carries the strategy the module gave it.
+    fireEvent.click(screen.getByRole('button', { name: 'Dressier' }));
+    fireEvent.click(screen.getByRole('link', { name: /Gizeh Gold/ }));
     expect(tracker.trackRecommendationClick).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        itemId: '127685',
-        strategyId: PLACEHOLDER_STRATEGY_ID,
+        itemId: 'gizeh-gold',
+        strategyId: 'module_generated',
+        resultId: POD_RESULT_ID,
+        resultCount: 2,
         resultPositionOnPage: 2,
       })
     );
-    expect(onProductClick).toHaveBeenCalled();
+    expect(onProductClick).toHaveBeenCalledTimes(2);
   });
 
   it('should send nothing when tracking is turned off', async () => {
@@ -435,7 +447,9 @@ describe('CioAgentRecommendations tracking', () => {
       />
     );
 
-    fireEvent.click(await screen.findByRole('link', { name: /Card Holder/ }));
+    fireEvent.click(
+      await screen.findByRole('link', { name: /Madrid Big Buckle/ })
+    );
     setInView(true);
 
     expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
@@ -462,10 +476,10 @@ describe('CioAgentRecommendations A/B tests', () => {
     setInView(true);
     expect(tracker.trackRecommendationView).toHaveBeenCalledWith({
       url: window.location.href,
-      podId: 'complementary_items',
+      podId: 'pdp_alternatives',
       numResultsViewed: 0,
       resultCount: 0,
-      seedItemIds: '119801',
+      seedItemIds: 'arizona-suede',
       section: 'Products',
     });
   });
@@ -478,7 +492,7 @@ describe('CioAgentRecommendations A/B tests', () => {
         abTest={{ isControl: false, testCells: { constructorio: 'cell_a' } }}
       />
     );
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
+    await screen.findByRole('heading', { name: 'Other ways to go' });
 
     expect(createCioClient).toHaveBeenCalledWith({
       apiKey: 'key_test',
@@ -497,7 +511,7 @@ describe('CioAgentRecommendations A/B tests', () => {
         abTest={{ isControl: false, testCells: { constructorio: 'cell_a' } }}
       />
     );
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
+    await screen.findByRole('heading', { name: 'Other ways to go' });
 
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('abTest.testCells is ignored')
@@ -531,7 +545,7 @@ describe('CioAgentRecommendations with a supplied client', () => {
         trackingConfigs={trackingConfigs}
       />
     );
-    await screen.findByRole('heading', { name: 'Everyday Carry' });
+    await screen.findByRole('heading', { name: 'Other ways to go' });
 
     const warned = warn.mock.calls.some(([message]) =>
       String(message).includes('sendTrackingEvents off')

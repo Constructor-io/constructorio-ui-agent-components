@@ -1,17 +1,19 @@
+// cspell:ignore unstub -- vitest's vi.unstubAllGlobals
 import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
 import { fetchRecommendations } from '@src/app/agent-recommendations/agentRecommendationsClient';
 import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
 import { componentTag } from '@src/utils/libraryTag';
 
+import { exampleBody, POD_RESULT_ID, products } from './zeroStateBody';
+
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
-/** The site's Constructor client, sending through `fetchMock`. */
+/** The site's Constructor client. The request goes through the global `fetch`, not the client's. */
 const clientWith = (options: Record<string, unknown>) =>
   new ConstructorIOClient({
     sendTrackingEvents: false,
     ...options,
-    fetch: fetchMock,
   } as unknown as ConstructorParameters<typeof ConstructorIOClient>[0]);
 
 function respondWith(body: unknown, status = 200) {
@@ -21,6 +23,7 @@ function respondWith(body: unknown, status = 200) {
       headers: { 'Content-Type': 'application/json' },
     })
   );
+  vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
 
@@ -31,11 +34,11 @@ function sentRequest(fetchMock: ReturnType<typeof respondWith>) {
 
 describe('fetchRecommendations', () => {
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it("should POST the pod request with the client's shopper identity", async () => {
-    const fetchMock = respondWith({});
+  it("should POST the pod request to zero_state with the client's shopper identity", async () => {
+    const fetchMock = respondWith(exampleBody());
 
     await fetchRecommendations(
       clientWith({
@@ -49,29 +52,28 @@ describe('fetchRecommendations', () => {
         agentServiceUrl: 'https://agent.example.com/',
       }),
       {
-        podId: 'complementary_items',
-        itemId: '119801',
-        variationId: '156837',
-        shopperInput: 'Slim cardholders',
-        threadId: 'thread-1',
+        podId: 'pdp_alternatives',
+        itemId: 'arizona-suede',
+        variationId: 'arizona-suede-taupe',
       }
     );
 
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     const { url, init, body } = sentRequest(fetchMock);
     const parsed = new URL(url);
     expect(parsed.origin + parsed.pathname).toBe(
-      'https://agent.example.com/v1/agent_insights/recommendations'
+      'https://agent.example.com/v1/agent_insights/recommendations/zero_state'
     );
-    expect(Object.fromEntries(parsed.searchParams)).toMatchObject({
-      key: 'key_test',
-      c: componentTag('agent-recommendations'),
-      i: 'client-1',
-      s: '3',
-      ui: 'user-1',
-      'ef-exp': 'cell_a',
-      thread_id: 'thread-1',
-    });
-    expect(parsed.searchParams.getAll('us')).toEqual(['vip', 'new']);
+    expect([...parsed.searchParams]).toEqual([
+      ['key', 'key_test'],
+      ['c', componentTag('agent-recommendations')],
+      ['i', 'client-1'],
+      ['s', '3'],
+      ['ui', 'user-1'],
+      ['us', 'vip'],
+      ['us', 'new'],
+      ['ef-exp', 'cell_a'],
+    ]);
     expect(init).toMatchObject({
       method: 'POST',
       headers: {
@@ -80,28 +82,27 @@ describe('fetchRecommendations', () => {
       },
     });
     expect(body).toEqual({
-      shopper_input: 'Slim cardholders',
-      parameters: { strategy: 'complementary_pod' },
+      parameters: { pod_id: 'pdp_alternatives', module_types: ['item_sets'] },
       page_context: {
         page_type: 'pdp',
-        item_id: '119801',
-        variation_id: '156837',
+        item_id: 'arizona-suede',
+        variation_id: 'arizona-suede-taupe',
       },
     });
   });
 
-  it('should leave out what a first load does not have', async () => {
-    const fetchMock = respondWith({});
+  it('should leave out what the client and the page do not have, on the default service', async () => {
+    const fetchMock = respondWith(exampleBody());
 
     await fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
-      podId: 'complementary_items',
-      itemId: '119801',
+      podId: 'pdp_alternatives',
+      itemId: 'arizona-suede',
     });
 
     const { url, body } = sentRequest(fetchMock);
     const parsed = new URL(url);
     expect(parsed.origin + parsed.pathname).toBe(
-      'https://agent.cnstrc.com/v1/agent_insights/recommendations'
+      'https://agent.cnstrc.com/v1/agent_insights/recommendations/zero_state'
     );
     expect(parsed.searchParams.get('key')).toBe('key_test');
     expect(parsed.searchParams.get('c')).toBe(
@@ -111,75 +112,65 @@ describe('fetchRecommendations', () => {
       expect(parsed.searchParams.has(param)).toBe(false)
     );
     expect(body).toEqual({
-      parameters: { strategy: 'complementary_pod' },
-      page_context: { page_type: 'pdp', item_id: '119801' },
+      parameters: { pod_id: 'pdp_alternatives', module_types: ['item_sets'] },
+      page_context: { page_type: 'pdp', item_id: 'arizona-suede' },
     });
   });
 
-  it('should map the response to a pod', async () => {
-    respondWith({
-      result_id: 'result-1',
-      thread_id: 'thread-1',
-      status: 'complete',
-      message: ' Everyday Carry ',
-      item_results: [
-        {
-          response: {
-            results: [
-              {
-                value: 'Card Holder',
-                data: {
-                  image_url: 'https://example.com/a.jpg',
-                  url: 'https://example.com/a',
-                  price: 15,
-                },
-              },
-              {
-                value: 'Chino',
-                data: {
-                  image_url: 'https://example.com/c.jpg',
-                  url: 'https://example.com/c',
-                  price: 79,
-                },
-              },
-              { value: 'No image', data: { url: 'https://example.com/b' } },
-            ],
-          },
-        },
-      ],
-      follow_up_refinement: { options: ['Slim cardholders', '', 3] },
-    });
+  it('should pass the abort signal to the request', async () => {
+    const fetchMock = respondWith(exampleBody());
+    const controller = new AbortController();
 
-    const result = await fetchRecommendations(
+    await fetchRecommendations(
       clientWith({ apiKey: 'key_test' }),
-      { podId: 'complementary_items', itemId: '1' }
+      { podId: 'pdp_alternatives', itemId: 'arizona-suede' },
+      controller.signal
     );
 
-    expect(result).toEqual({
-      title: 'Everyday Carry',
-      products: [
-        {
-          itemName: 'Card Holder',
-          imageUrl: 'https://example.com/a.jpg',
-          price: 15,
-          url: 'https://example.com/a',
-        },
-        {
-          itemName: 'Chino',
-          imageUrl: 'https://example.com/c.jpg',
-          price: 79,
-          url: 'https://example.com/c',
-        },
-      ],
-      refinementOptions: ['Slim cardholders'],
-      threadId: 'thread-1',
-      resultId: 'result-1',
-      status: 'complete',
-    });
+    expect(sentRequest(fetchMock).init.signal).toBe(controller.signal);
   });
 
-  it('should reject with the status of a failed response', async () => {
-    respondWith({ message: 'Unknown pod' }, 400);
+  it('should read the response as a pod', async () => {
+    respondWith(exampleBody());
+
+    const pod = await fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
+      podId: 'pdp_alternatives',
+      itemId: 'arizona-suede',
+    });
+
+    expect(pod).toMatchObject({
+      resultId: POD_RESULT_ID,
+      title: 'Other ways to go',
+      description: 'Same easy slip-on, different strengths.',
+      moduleType: 'item_sets',
+      products: [products.madrid, products.arizona, products.boston],
+    });
+    expect(pod?.itemSets.map((each) => each.label)).toEqual([
+      'Dressier',
+      'For water',
+    ]);
+  });
+
+  it('should give null for a body with no pod', async () => {
+    respondWith({ result_id: 'response-1', item_results: [] });
+
+    await expect(
+      fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
+        podId: 'pdp_alternatives',
+        itemId: 'arizona-suede',
+      })
+    ).resolves.toBeNull();
+  });
+
+  it('should reject with the status and code of a failed response', async () => {
+    respondWith(
+      {
+        message: 'Unknown pod',
+        errors: [{ code: 'pod_not_found' }],
+        trace_id: 'trace-1',
+      },
+      404
+    );
 
     const request = fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
       podId: 'nope',
@@ -187,6 +178,28 @@ describe('fetchRecommendations', () => {
     });
 
     await expect(request).rejects.toBeInstanceOf(AgentInsightsRequestError);
-    await expect(request).rejects.toMatchObject({ status: 400 });
+    await expect(request).rejects.toMatchObject({
+      status: 404,
+      message: 'Unknown pod',
+      code: 'pod_not_found',
+      traceId: 'trace-1',
+    });
+  });
+
+  it('should reject a status other than 200 even when it is a success', async () => {
+    fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
+        podId: 'pdp_alternatives',
+        itemId: 'arizona-suede',
+      })
+    ).rejects.toMatchObject({
+      name: 'AgentInsightsRequestError',
+      status: 204,
+    });
   });
 });
