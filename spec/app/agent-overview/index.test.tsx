@@ -518,7 +518,11 @@ describe('CioAgentOverview', () => {
       });
       controlled.push(end);
     });
-    await waitFor(() => expect(console.warn).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(console.warn).toHaveBeenCalledWith(expect.any(String), {
+        resultId: 'r1',
+      })
+    );
     expect(onError).not.toHaveBeenCalled();
     expect(find(container, '.cio-agent-overview-card')).not.toBeNull();
     expect(screen.getByRole('link')).toBeInTheDocument();
