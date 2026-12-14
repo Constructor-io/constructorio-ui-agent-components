@@ -347,7 +347,8 @@ export async function fetchRecommendationsZeroState(
   };
   const clientTimeout = agent.options.networkParameters?.timeout;
   const networkParameters =
-    typeof clientTimeout === 'number' || options.defaultTimeoutMs === undefined
+    (typeof clientTimeout === 'number' && clientTimeout > 0) ||
+    options.defaultTimeoutMs === undefined
       ? undefined
       : { timeout: options.defaultTimeoutMs };
   return agent[RECOMMENDATIONS_ZERO_STATE_METHOD](

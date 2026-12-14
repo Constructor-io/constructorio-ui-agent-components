@@ -284,6 +284,22 @@ describe('fetchRecommendations', () => {
       });
     });
 
+    it.each([0, -1])(
+      'should keep the 30-second default over a client timeout of %s',
+      async (timeout) => {
+        respondWith(exampleBody());
+
+        await fetchRecommendations(
+          clientWith({ apiKey: 'key_test', networkParameters: { timeout } }),
+          { podId: 'pdp_alternatives', itemId: 'arizona-suede' }
+        );
+
+        expect(sdk.method.mock.calls[0][1]).toEqual({
+          timeout: IDLE_TIMEOUT_MS,
+        });
+      }
+    );
+
     it('should not time out a request that answered in time', async () => {
       vi.useFakeTimers();
       respondWith(exampleBody());
