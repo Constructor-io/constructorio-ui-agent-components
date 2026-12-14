@@ -170,6 +170,27 @@ describe('fetchRecommendations', () => {
     }
   );
 
+  it("should call the client's fetch unbound, as the browser's own fetch requires", async () => {
+    // The JS client always sets `options.fetch`, to the browser's fetch when the site sets none,
+    // and the browser's fetch throws "Illegal invocation" when called on any other object.
+    const browserLikeFetch = vi.fn(function (this: unknown) {
+      if (this !== undefined && this !== globalThis) {
+        return Promise.reject(new TypeError('Illegal invocation'));
+      }
+      return Promise.resolve(new Response(JSON.stringify(exampleBody())));
+    }) as unknown as typeof fetch;
+    const client = {
+      options: { apiKey: 'key_test', fetch: browserLikeFetch },
+    } as unknown as ConstructorIOClient;
+
+    const pod = await fetchRecommendations(client, {
+      podId: 'pdp_alternatives',
+      itemId: 'arizona-suede',
+    });
+
+    expect(pod?.resultId).toBe(POD_RESULT_ID);
+  });
+
   describe('cancelling', () => {
     /** A request that only ends when its signal aborts, as fetch rejects then. */
     function hangUntilAborted() {

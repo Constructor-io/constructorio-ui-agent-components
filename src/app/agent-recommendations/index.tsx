@@ -164,12 +164,14 @@ export default function CioAgentRecommendations(
                 ))}
               </div>
             )}
-            <ProductCarousel
-              products={products}
-              label={title}
-              translations={translations}
-              productCardOverride={cardRenderer(props, trackClick, noteFor)}
-            />
+            {products.length > 0 && (
+              <ProductCarousel
+                products={products}
+                label={title}
+                translations={translations}
+                productCardOverride={cardRenderer(props, trackClick, noteFor)}
+              />
+            )}
           </>
         )}
       </section>

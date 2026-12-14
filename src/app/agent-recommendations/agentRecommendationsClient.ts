@@ -62,7 +62,8 @@ export async function fetchRecommendations(
   const identity = resolveIdentity(client);
   if (!identity) throw new Error('The Constructor client has no API key');
   const params = identityParams(identity, 'agent-recommendations');
-  const transport = transportOf(client);
+  // Called unbound: the browser's fetch rejects any `this` but the window.
+  const { fetch: send, timeoutMs } = transportOf(client);
 
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -72,10 +73,10 @@ export async function fetchRecommendations(
   const timer = setTimeout(() => {
     timedOut = true;
     abort();
-  }, transport.timeoutMs);
+  }, timeoutMs);
 
   try {
-    const response = await transport.fetch(
+    const response = await send(
       modeUrl(identity, 'recommendations/zero_state', params),
       {
         method: 'POST',
@@ -104,7 +105,7 @@ export async function fetchRecommendations(
     if (timedOut) {
       throw new AgentInsightsRequestError(
         0,
-        `No response from the agent in ${transport.timeoutMs / 1000} seconds`,
+        `No response from the agent in ${timeoutMs / 1000} seconds`,
         { code: 'timeout' }
       );
     }
