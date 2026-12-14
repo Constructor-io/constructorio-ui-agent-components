@@ -4,7 +4,7 @@ import { expect, waitFor } from 'storybook/test';
 import { CioAgentRecommendations } from '@src/index';
 
 import { demoArgs } from '../fixtures';
-import { answerZeroStateWith, modulePodBody } from '../zeroStateFixtures';
+import { answerZeroState } from '../zeroStateFixtures';
 
 const meta: Meta<typeof CioAgentRecommendations> = {
   title: 'Agent Recommendations/Examples/Layout',
@@ -13,7 +13,7 @@ const meta: Meta<typeof CioAgentRecommendations> = {
   parameters: { a11y: { test: 'error' } },
   args: demoArgs,
   // TODO: remove once the demo key is served on /recommendations/zero_state.
-  beforeEach: answerZeroStateWith(modulePodBody),
+  beforeEach: answerZeroState,
   render: (args) => (
     <div data-testid="container" style={{ width: 360 }}>
       <CioAgentRecommendations {...args} />

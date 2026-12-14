@@ -6,6 +6,8 @@ import * as factories from '@spec/factory';
 import { fetchRecommendations } from '@src/app/agent-recommendations/agentRecommendationsClient';
 import { type Pod, readPod } from '@src/app/agent-recommendations/podModule';
 import useAgentRecommendationsData from '@src/app/agent-recommendations/useAgentRecommendationsData';
+import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
+import { componentName } from '@src/utils/libraryTag';
 
 import {
   classicBody,
@@ -32,6 +34,14 @@ function pod(
 }
 
 const client = factories.hostClient({ apiKey: 'key_test' });
+
+/** Moves the pod's results into its item_sets event: every tile then sits only in a set. */
+function moduleOnly(body: ReturnType<typeof exampleBody>) {
+  const response = body.item_results[0].response as { results: unknown[] };
+  const event = body.item_set_lists[0] as { results: unknown[] };
+  event.results = [...response.results, ...event.results];
+  response.results = [];
+}
 
 const baseProps = {
   podId: 'pdp_alternatives',
@@ -136,6 +146,75 @@ describe('useAgentRecommendationsData', () => {
     expect(result.current.description).toBe('Rinse off and go.');
   });
 
+  it('should ignore a toggle that would leave no tiles, keeping the set selected', async () => {
+    mockedFetch.mockResolvedValue(
+      pod((body) => {
+        moduleOnly(body);
+        body.item_set_lists[0].default_item_set_id = 'for_water';
+      })
+    );
+    const { result } = renderHook(() =>
+      useAgentRecommendationsData(baseProps, client)
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.itemSets.selected).toEqual(['for_water']);
+
+    // Clearing the only selected set would show the pod's own results, and it has none.
+    act(() => result.current.itemSets.toggle('for_water'));
+
+    expect(result.current.itemSets.selected).toEqual(['for_water']);
+    expect(result.current.products).toEqual([arizona, boston]);
+
+    // Another set still has tiles, so switching to it works.
+    act(() => result.current.itemSets.toggle('dressier'));
+
+    expect(result.current.itemSets.selected).toEqual(['dressier']);
+    expect(result.current.products).toEqual([madrid, gizeh]);
+  });
+
+  it("should start a new response's selection afresh when the same product loads again with other sets", async () => {
+    const singleRequired = (body: ReturnType<typeof exampleBody>) => {
+      body.item_set_lists[0].selection = 'single_required';
+    };
+    mockedFetch.mockResolvedValueOnce(pod(singleRequired));
+    mockedFetch.mockResolvedValueOnce(
+      pod((body) => {
+        singleRequired(body);
+        const event = body.item_set_lists[0] as {
+          item_sets: Array<Record<string, unknown>>;
+        };
+        event.item_sets = [
+          { id: 'casual', label: 'Casual', items: [{ item_id: 'boston' }] },
+          {
+            id: 'buckled',
+            label: 'Buckled',
+            items: [{ item_id: 'madrid-bb' }],
+          },
+        ];
+      })
+    );
+    const { result, rerender } = renderHook(
+      (hostClient) => useAgentRecommendationsData(baseProps, hostClient),
+      { initialProps: client }
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.itemSets.toggle('for_water'));
+    expect(result.current.itemSets.selected).toEqual(['for_water']);
+
+    // A site that builds its client on render passes a new one: the same pod is asked for again.
+    rerender(factories.hostClient({ apiKey: 'key_test' }));
+
+    await waitFor(() =>
+      expect(result.current.itemSets.options.map((each) => each.id)).toEqual([
+        'casual',
+        'buckled',
+      ])
+    );
+    expect(mockedFetch).toHaveBeenCalledTimes(2);
+    expect(result.current.itemSets.selected).toEqual(['casual']);
+    expect(result.current.products).toEqual([boston]);
+  });
+
   it('should give the note on a tile', async () => {
     mockedFetch.mockResolvedValue(pod());
     const { result } = renderHook(() =>
@@ -182,6 +261,9 @@ describe('useAgentRecommendationsData', () => {
   });
 
   it('should report a failed load with no products', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     mockedFetch.mockRejectedValue(new Error('status 400'));
 
     const { result } = renderHook(() =>
@@ -192,6 +274,39 @@ describe('useAgentRecommendationsData', () => {
     expect(result.current.error).toBe('status 400');
     expect(result.current.products).toEqual([]);
     expect(result.current.title).toBe('');
+    consoleError.mockRestore();
+  });
+
+  it("should log a failed request once, tagged with the component's name, with its status, code and trace id", async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    mockedFetch.mockRejectedValue(
+      new AgentInsightsRequestError(404, 'Unknown pod', {
+        code: 'pod_not_found',
+        traceId: 'trace-1',
+      })
+    );
+
+    const { result } = renderHook(() =>
+      useAgentRecommendationsData(baseProps, client)
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringMatching(
+        new RegExp(`^\\[${componentName('agent-recommendations')}\\]`)
+      ),
+      {
+        status: 404,
+        code: 'pod_not_found',
+        message: 'Unknown pod',
+        traceId: 'trace-1',
+      }
+    );
+    expect(result.current.error).toBe('Unknown pod');
+    consoleError.mockRestore();
   });
 
   it('should show no products for a body with no pod', async () => {
@@ -208,6 +323,7 @@ describe('useAgentRecommendationsData', () => {
   });
 
   it('should start a new pod and a new selection when the product changes', async () => {
+    // The same pod object for both products: the selection still starts afresh.
     mockedFetch.mockResolvedValue(pod());
     const { result, rerender } = renderHook(
       (props) => useAgentRecommendationsData(props, client),

@@ -212,6 +212,12 @@ export function readPod(body: unknown): Pod | null {
   };
 }
 
+/** The item sets to show as chips. Under `single_required`, one set left is always selected. */
+export function chipsFor(pod: Pod): ItemSet[] {
+  if (pod.selection === 'single_required' && pod.itemSets.length < 2) return [];
+  return pod.itemSets;
+}
+
 /** The item sets selected when the pod first renders. */
 export function initialSelection(pod: Pod): string[] {
   if (pod.defaultItemSetId) return [pod.defaultItemSetId];

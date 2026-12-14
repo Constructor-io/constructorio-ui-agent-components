@@ -343,30 +343,46 @@ export const classicPodBody = {
 
 const ZERO_STATE_PATH = '/v1/agent_insights/recommendations/zero_state';
 
+/** The pod id the classic fixture answers; every other pod gets the module fixture. */
+export const CLASSIC_POD_ID = 'classic_items';
+
+function urlOf(input: RequestInfo | URL): string {
+  if (typeof input === 'string') return input;
+  return input instanceof URL ? input.href : input.url;
+}
+
+function podIdOf(init?: RequestInit): string | undefined {
+  try {
+    const body = JSON.parse(
+      typeof init?.body === 'string' ? init.body : '{}'
+    ) as {
+      parameters?: { pod_id?: string };
+    };
+    return body.parameters?.pod_id;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * A story `beforeEach` that answers the pod's zero_state request with `body` and passes every
- * other request through, restoring `fetch` after the story.
+ * A story `beforeEach` that answers the pod's zero_state request, by its `pod_id`, and passes every
+ * other request through, restoring `fetch` after the story. One answer for every story on a docs
+ * page, which renders them all at once.
  */
-export function answerZeroStateWith(body: unknown) {
+export function answerZeroState() {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    if (!urlOf(input).includes(ZERO_STATE_PATH)) return realFetch(input, init);
+    const body =
+      podIdOf(init) === CLASSIC_POD_ID ? classicPodBody : modulePodBody;
+    return Promise.resolve(
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+  };
   return () => {
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = (input, init) => {
-      const url =
-        typeof input === 'string'
-          ? input
-          : input instanceof URL
-            ? input.href
-            : input.url;
-      if (!url.includes(ZERO_STATE_PATH)) return realFetch(input, init);
-      return Promise.resolve(
-        new Response(JSON.stringify(body), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      );
-    };
-    return () => {
-      globalThis.fetch = realFetch;
-    };
+    globalThis.fetch = realFetch;
   };
 }

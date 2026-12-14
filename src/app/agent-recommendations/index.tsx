@@ -105,7 +105,9 @@ export default function CioAgentRecommendations(
   }
 
   const isFirstLoad = isLoading && products.length === 0;
-  if (!isFirstLoad && products.length === 0) return null;
+  // A pod whose tiles all sit in its item sets shows its chips until one is picked.
+  const isEmpty = products.length === 0 && itemSets.options.length === 0;
+  if (!isFirstLoad && isEmpty) return null;
 
   return (
     <div

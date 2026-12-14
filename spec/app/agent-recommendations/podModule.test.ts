@@ -1,5 +1,6 @@
 // cspell:ignore gizeh footbed
 import {
+  chipsFor,
   initialSelection,
   type Pod,
   readPod,
@@ -330,6 +331,42 @@ describe('readPod', () => {
         'Waterproof EVA, same footbed.'
       );
     });
+  });
+});
+
+describe('chipsFor', () => {
+  const podWith = (change: (event: ReturnType<typeof itemSetsOf>) => void) => {
+    const body = exampleBody();
+    change(itemSetsOf(body));
+    return podOf(body);
+  };
+
+  it('should show no chips under single_required with one set, since it is always selected', () => {
+    const pod = podWith((event) => {
+      event.selection = 'single_required';
+      event.item_sets = [event.item_sets[1]];
+    });
+
+    expect(chipsFor(pod)).toEqual([]);
+  });
+
+  it.each([
+    ['single_required with two sets', 'single_required', 2],
+    ['single with one set', 'single', 1],
+    ['multiple with one set', 'multiple', 1],
+    ['single with two sets', 'single', 2],
+  ])('should show every set as a chip under %s', (_, selection, count) => {
+    const pod = podWith((event) => {
+      event.selection = selection;
+      event.item_sets = event.item_sets.slice(0, count);
+    });
+
+    expect(chipsFor(pod)).toEqual(pod.itemSets);
+    expect(chipsFor(pod)).toHaveLength(count);
+  });
+
+  it('should show no chips for a pod without item sets', () => {
+    expect(chipsFor(podOf(classicBody()))).toEqual([]);
   });
 });
 

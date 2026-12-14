@@ -5,7 +5,11 @@ import {
   modeUrl,
   resolveIdentity,
 } from '../shared/services/agentIdentity';
-import { toRequestError } from '../shared/services/agentInsightsClient';
+import {
+  AgentInsightsRequestError,
+  toRequestError,
+} from '../shared/services/agentInsightsClient';
+import { IDLE_TIMEOUT_MS } from '../shared/services/agentRequest';
 
 import { MODULE_TYPE, type Pod, readPod } from './podModule';
 
@@ -13,6 +17,27 @@ export interface RecommendationsRequest {
   podId: string;
   itemId: string;
   variationId?: string;
+}
+
+/** What the site's client sends with: its own `fetch` and network timeout, when it sets them. */
+function transportOf(client: ConstructorIOClient) {
+  const raw = client as unknown as {
+    agent?: { options?: Record<string, unknown> };
+    options?: Record<string, unknown>;
+  };
+  const options = raw.agent?.options ?? raw.options ?? {};
+  const network = options.networkParameters as
+    { timeout?: unknown } | undefined;
+  return {
+    fetch:
+      typeof options.fetch === 'function'
+        ? (options.fetch as typeof fetch)
+        : (...args: Parameters<typeof fetch>) => fetch(...args),
+    timeoutMs:
+      typeof network?.timeout === 'number' && network.timeout > 0
+        ? network.timeout
+        : IDLE_TIMEOUT_MS,
+  };
 }
 
 /**
@@ -23,7 +48,11 @@ export interface RecommendationsRequest {
  * TODO: call the JS client's agent module once it has a method for this path. Until then the
  * request is built from the client's options, as every mode was before the SDK had them.
  *
- * @throws AgentInsightsRequestError for any status but 200.
+ * Sent through the site client's `fetch`, and given up after its network timeout (30 seconds when
+ * it sets none), as the SDK does.
+ *
+ * @throws AgentInsightsRequestError for any status but 200, and with code `timeout` when the
+ *   request runs out of time. Aborting `signal` rejects with the `fetch` AbortError.
  */
 export async function fetchRecommendations(
   client: ConstructorIOClient,
@@ -33,27 +62,55 @@ export async function fetchRecommendations(
   const identity = resolveIdentity(client);
   if (!identity) throw new Error('The Constructor client has no API key');
   const params = identityParams(identity, 'agent-recommendations');
+  const transport = transportOf(client);
 
-  const response = await fetch(
-    modeUrl(identity, 'recommendations/zero_state', params),
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        parameters: { pod_id: request.podId, module_types: [MODULE_TYPE] },
-        page_context: {
-          page_type: 'pdp',
-          item_id: request.itemId,
-          ...(request.variationId && { variation_id: request.variationId }),
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort, { once: true });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    abort();
+  }, transport.timeoutMs);
+
+  try {
+    const response = await transport.fetch(
+      modeUrl(identity, 'recommendations/zero_state', params),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-      }),
-      signal,
-    }
-  );
+        body: JSON.stringify({
+          parameters: { pod_id: request.podId, module_types: [MODULE_TYPE] },
+          page_context: {
+            page_type: 'pdp',
+            // A site may pass a numeric id from plain JavaScript; the API takes strings only.
+            item_id: String(request.itemId),
+            ...(request.variationId && {
+              variation_id: String(request.variationId),
+            }),
+          },
+        }),
+        signal: controller.signal,
+      }
+    );
 
-  if (response.status !== 200) throw await toRequestError(response);
-  return readPod(await response.json());
+    if (response.status !== 200) throw await toRequestError(response);
+    return readPod(await response.json());
+  } catch (err) {
+    if (timedOut) {
+      throw new AgentInsightsRequestError(
+        0,
+        `No response from the agent in ${transport.timeoutMs / 1000} seconds`,
+        { code: 'timeout' }
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
 }

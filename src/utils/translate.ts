@@ -12,7 +12,7 @@ const defaultTranslations: Translations = {
   'CioAgentOverview.status.loading': 'Loading AI Overview',
   'CioAgentOverview.status.done': 'AI Overview loaded',
   'CioAgentRecommendations.fallbackTitle': 'You may also like',
-  'CioAgentRecommendations.refinement.label': 'Refine recommendations',
+  'CioAgentRecommendations.refinement.label': 'Recommendation sets',
   'CioAgentRecommendations.badge': 'AI picks',
   'CioAgentRecommendations.addToCart': 'Add to cart',
   'CioAgentRecommendations.status.loading': 'Loading recommendations',

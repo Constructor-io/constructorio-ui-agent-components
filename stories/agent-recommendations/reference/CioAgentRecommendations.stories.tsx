@@ -3,11 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { CioAgentRecommendations } from '@src/index';
 
 import { argTypes, demoArgs } from '../fixtures';
-import {
-  answerZeroStateWith,
-  classicPodBody,
-  modulePodBody,
-} from '../zeroStateFixtures';
+import { answerZeroState, CLASSIC_POD_ID } from '../zeroStateFixtures';
 
 const meta: Meta<typeof CioAgentRecommendations> = {
   title: 'Agent Recommendations/Components & Utilities/CioAgentRecommendations',
@@ -25,7 +21,7 @@ const meta: Meta<typeof CioAgentRecommendations> = {
   },
   argTypes,
   // TODO: remove once the demo key is served on /recommendations/zero_state.
-  beforeEach: answerZeroStateWith(modulePodBody),
+  beforeEach: answerZeroState,
 };
 
 export default meta;
@@ -43,6 +39,5 @@ export const Default: Story = {
 
 /** A pod served without a module: its products under its title, with no item sets. */
 export const ClassicPod: Story = {
-  args: demoArgs,
-  beforeEach: answerZeroStateWith(classicPodBody),
+  args: { ...demoArgs, podId: CLASSIC_POD_ID },
 };

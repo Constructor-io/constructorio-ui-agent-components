@@ -10,7 +10,9 @@ import {
 import CioAgentRecommendations from '@src/app/agent-recommendations';
 import { fetchRecommendations } from '@src/app/agent-recommendations/agentRecommendationsClient';
 import { type Pod, readPod } from '@src/app/agent-recommendations/podModule';
+import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
 import { createCioClient } from '@src/app/shared/services/cioClient';
+import { componentName } from '@src/utils/libraryTag';
 
 import {
   classicBody,
@@ -38,7 +40,7 @@ const mockedFetch = vi.mocked(fetchRecommendations);
 
 /**
  * Stands in for the browser's IntersectionObserver, so a test decides what is in view: the pod's
- * root, and each carousel tile, numbered by its position among them.
+ * root, and each carousel tile on the page, numbered by its position among them.
  */
 const observers: FakeIntersectionObserver[] = [];
 const box = (size: number) =>
@@ -62,18 +64,22 @@ class FakeIntersectionObserver {
     this.elements.clear();
   }
 
-  /** A carousel tile's position among the observed tiles, or `null` for the pod's root. */
+  /** A tile's position among the observed tiles still on the page, or `null` for the pod's root. */
   private tileIndex(element: Element): number | null {
     const isTile = (el: Element) =>
       el.getAttribute('data-slot') === 'carousel-item';
     return isTile(element)
-      ? [...this.elements].filter(isTile).indexOf(element)
+      ? [...this.elements]
+          .filter((el) => isTile(el) && el.isConnected)
+          .indexOf(element)
       : null;
   }
 
   report(isInView: (element: Element, tile: number | null) => boolean) {
     const entries = [...this.elements].map((target) => {
-      const visible = isInView(target, this.tileIndex(target));
+      // As in a browser, an element taken off the page is never in view.
+      const visible =
+        target.isConnected && isInView(target, this.tileIndex(target));
       return {
         target,
         isIntersecting: visible,
@@ -139,7 +145,7 @@ describe('CioAgentRecommendations', () => {
     // The title leads the pod, then the item sets with no visible lead-in text.
     expect(screen.queryByText(/looking for/i)).not.toBeInTheDocument();
     const options = screen.getByRole('group', {
-      name: 'Refine recommendations',
+      name: 'Recommendation sets',
     });
     expect(
       screen.getByRole('heading').compareDocumentPosition(options) &
@@ -225,7 +231,7 @@ describe('CioAgentRecommendations', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Arizona EVA')).toBeInTheDocument();
     expect(
-      screen.queryByRole('group', { name: 'Refine recommendations' })
+      screen.queryByRole('group', { name: 'Recommendation sets' })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText('Waterproof EVA, same footbed.')
@@ -314,8 +320,35 @@ describe('CioAgentRecommendations', () => {
     expect(await screen.findByText('£120')).toBeInTheDocument();
   });
 
-  it('should render nothing when the pod has no products', async () => {
-    mockedFetch.mockResolvedValue({ ...pod, products: [] });
+  it("should show the heading and item sets of a pod whose tiles all sit in its sets, and a set's tiles once tapped", async () => {
+    const body = exampleBody();
+    const response = body.item_results[0].response as { results: unknown[] };
+    const event = body.item_set_lists[0] as { results: unknown[] };
+    event.results = [...response.results, ...event.results];
+    response.results = [];
+    mockedFetch.mockResolvedValue(readPod(body));
+    render(<CioAgentRecommendations {...props} />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Other ways to go' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Recommendation sets' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dressier' }));
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(
+      [
+        expect.stringContaining('Madrid Big Buckle'),
+        expect.stringContaining('Gizeh Gold'),
+      ]
+    );
+  });
+
+  it('should render nothing when the pod has no products and no item sets', async () => {
+    mockedFetch.mockResolvedValue({ ...pod, products: [], itemSets: [] });
     const { container } = render(<CioAgentRecommendations {...props} />);
 
     await waitFor(() => expect(container).toBeEmptyDOMElement());
@@ -328,11 +361,31 @@ describe('CioAgentRecommendations', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
-  it('should render nothing when the request fails', async () => {
-    mockedFetch.mockRejectedValue(new Error('status 400'));
+  it('should render nothing when the request fails, and log why once', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    mockedFetch.mockRejectedValue(
+      new AgentInsightsRequestError(403, 'Key has no access', {
+        code: 'forbidden',
+        traceId: 'trace-9',
+      })
+    );
     const { container } = render(<CioAgentRecommendations {...props} />);
 
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    await waitFor(() => expect(consoleError).toHaveBeenCalledTimes(1));
+    expect(container).toBeEmptyDOMElement();
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringMatching(
+        new RegExp(`^\\[${componentName('agent-recommendations')}\\]`)
+      ),
+      expect.objectContaining({
+        status: 403,
+        code: 'forbidden',
+        traceId: 'trace-9',
+      })
+    );
+    consoleError.mockRestore();
   });
 });
 
@@ -377,6 +430,29 @@ describe('CioAgentRecommendations tracking', () => {
     setInView(true);
     expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
     expect(mockedFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('should watch the tiles of an item set picked before any tile was in view, and send one view for them', async () => {
+    mockedFetch.mockResolvedValueOnce(pod);
+    render(<CioAgentRecommendations {...props} />);
+    await screen.findByRole('heading', { name: 'Other ways to go' });
+
+    // The pod is on screen, but none of its tiles yet.
+    setInView(true, []);
+    fireEvent.click(screen.getByRole('button', { name: 'For water' }));
+    expect(tracker.trackRecommendationView).not.toHaveBeenCalled();
+
+    setInView(true);
+
+    expect(tracker.trackRecommendationView).toHaveBeenCalledTimes(1);
+    expect(tracker.trackRecommendationView).toHaveBeenCalledWith(
+      expect.objectContaining({
+        numResultsViewed: 2,
+        resultCount: 2,
+        items: [arizona, { itemId: 'boston', itemName: 'Boston Suede' }],
+        resultId: POD_RESULT_ID,
+      })
+    );
   });
 
   it("should list the selected item set's tiles in the view", async () => {

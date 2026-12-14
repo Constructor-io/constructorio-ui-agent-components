@@ -3,10 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
 import type { IAgentRecommendationsProps, IProduct } from '@src/types';
+import { componentName } from '@src/utils/libraryTag';
 import translate from '@src/utils/translate';
+
+import { AgentInsightsRequestError } from '../shared/services/agentInsightsClient';
 
 import { fetchRecommendations } from './agentRecommendationsClient';
 import {
+  chipsFor,
   initialSelection,
   type ItemSet,
   type Pod,
@@ -69,8 +73,10 @@ export default function useAgentRecommendationsData(
   const canLoad = !!client && !!podId && !!itemId && !props.abTest?.isControl;
 
   const [settled, setSettled] = useState<Settled | null>(null);
+  // Tagged with the pod it was made on, so a new response for the same product starts afresh.
   const [selection, setSelection] = useState<{
     podKey: string;
+    pod: Pod;
     ids: string[];
   } | null>(null);
 
@@ -90,6 +96,19 @@ export default function useAgentRecommendationsData(
         if (controller.signal.aborted) return;
         const error =
           err instanceof Error ? err.message : 'Failed to load recommendations';
+        // The pod stays off the page, so this is the only sign of why: a wrong pod id, a key
+        // without the path, or a request the API rejected.
+        console.error(
+          `[${componentName('agent-recommendations')}] The pod could not be loaded`,
+          err instanceof AgentInsightsRequestError
+            ? {
+                status: err.status,
+                code: err.code,
+                message: err.message,
+                traceId: err.traceId,
+              }
+            : err
+        );
         setSettled({ podKey, pod: null, error });
       });
     return () => controller.abort();
@@ -99,7 +118,7 @@ export default function useAgentRecommendationsData(
   const pod = current?.pod ?? null;
   const selected = useMemo(
     () =>
-      selection?.podKey === podKey
+      pod && selection?.podKey === podKey && selection.pod === pod
         ? selection.ids
         : pod
           ? initialSelection(pod)
@@ -110,7 +129,11 @@ export default function useAgentRecommendationsData(
   const toggle = useCallback(
     (id: string) => {
       if (!pod) return;
-      setSelection({ podKey, ids: toggleSelection(pod, selected, id) });
+      const ids = toggleSelection(pod, selected, id);
+      // A selection that would leave nothing on screen, such as clearing the only set of a pod
+      // without results of its own, is ignored, so the pod and its chips stay.
+      if (shownFor(pod, ids).products.length === 0) return;
+      setSelection({ podKey, pod, ids });
     },
     [pod, podKey, selected]
   );
@@ -124,7 +147,7 @@ export default function useAgentRecommendationsData(
   return {
     ...podState(pod, selected, translations),
     noteFor,
-    itemSets: { options: chipsFor(pod), selected, toggle },
+    itemSets: { options: pod ? chipsFor(pod) : [], selected, toggle },
     isLoading: canLoad && !current,
     error: current?.error ?? null,
   };
@@ -155,11 +178,4 @@ function podState(
     resultId: pod.resultId,
     moduleType: pod.moduleType,
   };
-}
-
-/** The item sets to show as chips. Under `single_required`, one set left is always selected. */
-function chipsFor(pod: Pod | null): ItemSet[] {
-  if (!pod) return [];
-  if (pod.selection === 'single_required' && pod.itemSets.length < 2) return [];
-  return pod.itemSets;
 }

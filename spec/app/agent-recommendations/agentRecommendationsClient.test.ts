@@ -3,13 +3,14 @@ import ConstructorIOClient from '@constructor-io/constructorio-client-javascript
 
 import { fetchRecommendations } from '@src/app/agent-recommendations/agentRecommendationsClient';
 import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
+import { IDLE_TIMEOUT_MS } from '@src/app/shared/services/agentRequest';
 import { componentTag } from '@src/utils/libraryTag';
 
 import { exampleBody, POD_RESULT_ID, products } from './zeroStateBody';
 
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
-/** The site's Constructor client. The request goes through the global `fetch`, not the client's. */
+/** The site's Constructor client. Without a `fetch` option, the request goes through the global one. */
 const clientWith = (options: Record<string, unknown>) =>
   new ConstructorIOClient({
     sendTrackingEvents: false,
@@ -117,17 +118,168 @@ describe('fetchRecommendations', () => {
     });
   });
 
-  it('should pass the abort signal to the request', async () => {
+  it('should send numeric ids from plain JavaScript as strings', async () => {
     const fetchMock = respondWith(exampleBody());
-    const controller = new AbortController();
 
-    await fetchRecommendations(
-      clientWith({ apiKey: 'key_test' }),
-      { podId: 'pdp_alternatives', itemId: 'arizona-suede' },
-      controller.signal
-    );
+    await fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
+      podId: 'pdp_alternatives',
+      itemId: 119801 as unknown as string,
+      variationId: 119802 as unknown as string,
+    });
 
-    expect(sentRequest(fetchMock).init.signal).toBe(controller.signal);
+    expect(sentRequest(fetchMock).body).toMatchObject({
+      page_context: { item_id: '119801', variation_id: '119802' },
+    });
+  });
+
+  it.each([
+    [
+      "the client's agent module",
+      (siteFetch: typeof fetch) =>
+        ({
+          agent: { options: { apiKey: 'key_test', fetch: siteFetch } },
+          options: { apiKey: 'key_test' },
+        }) as unknown as ConstructorIOClient,
+    ],
+    [
+      "the client's own options",
+      (siteFetch: typeof fetch) =>
+        ({
+          options: { apiKey: 'key_test', fetch: siteFetch },
+        }) as unknown as ConstructorIOClient,
+    ],
+  ])(
+    "should send through the site's fetch when %s sets one",
+    async (_, client) => {
+      const globalFetch = respondWith(exampleBody());
+      const siteFetch = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(JSON.stringify(exampleBody())));
+
+      const pod = await fetchRecommendations(client(siteFetch), {
+        podId: 'pdp_alternatives',
+        itemId: 'arizona-suede',
+      });
+
+      expect(siteFetch).toHaveBeenCalledTimes(1);
+      expect(sentRequest(siteFetch).url).toContain(
+        '/v1/agent_insights/recommendations/zero_state'
+      );
+      expect(globalFetch).not.toHaveBeenCalled();
+      expect(pod?.resultId).toBe(POD_RESULT_ID);
+    }
+  );
+
+  describe('cancelling', () => {
+    /** A request that only ends when its signal aborts, as fetch rejects then. */
+    function hangUntilAborted() {
+      fetchMock = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            const abort = () =>
+              reject(new DOMException('Aborted', 'AbortError'));
+            if (init?.signal?.aborted) abort();
+            init?.signal?.addEventListener('abort', abort);
+          })
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      return fetchMock;
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("should reject with the fetch AbortError when the caller's signal aborts", async () => {
+      hangUntilAborted();
+      const controller = new AbortController();
+
+      const request = fetchRecommendations(
+        clientWith({ apiKey: 'key_test' }),
+        { podId: 'pdp_alternatives', itemId: 'arizona-suede' },
+        controller.signal
+      );
+      controller.abort();
+
+      await expect(request).rejects.toMatchObject({ name: 'AbortError' });
+    });
+
+    it('should not send a request for a signal aborted already', async () => {
+      const fetchMock = hangUntilAborted();
+      const controller = new AbortController();
+      controller.abort();
+
+      await expect(
+        fetchRecommendations(
+          clientWith({ apiKey: 'key_test' }),
+          { podId: 'pdp_alternatives', itemId: 'arizona-suede' },
+          controller.signal
+        )
+      ).rejects.toMatchObject({ name: 'AbortError' });
+      expect(sentRequest(fetchMock).init.signal?.aborted).toBe(true);
+    });
+
+    it('should give up with a timeout error after 30 seconds by default', async () => {
+      vi.useFakeTimers();
+      hangUntilAborted();
+
+      const request = fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
+        podId: 'pdp_alternatives',
+        itemId: 'arizona-suede',
+      });
+      const settled = vi.fn();
+      request.catch(settled);
+
+      await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS - 1);
+      expect(settled).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(request).rejects.toBeInstanceOf(AgentInsightsRequestError);
+      await expect(request).rejects.toMatchObject({
+        status: 0,
+        code: 'timeout',
+      });
+    });
+
+    it("should give up after the client's network timeout when it sets one", async () => {
+      vi.useFakeTimers();
+      hangUntilAborted();
+
+      const request = fetchRecommendations(
+        clientWith({
+          apiKey: 'key_test',
+          networkParameters: { timeout: 5000 },
+        }),
+        { podId: 'pdp_alternatives', itemId: 'arizona-suede' }
+      );
+      const settled = vi.fn();
+      request.catch(settled);
+
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(settled).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(request).rejects.toMatchObject({
+        name: 'AgentInsightsRequestError',
+        code: 'timeout',
+      });
+    });
+
+    it('should not time out a request that answered in time', async () => {
+      vi.useFakeTimers();
+      respondWith(exampleBody());
+      const client = clientWith({ apiKey: 'key_test' });
+      const timers = vi.getTimerCount();
+
+      const pod = await fetchRecommendations(client, {
+        podId: 'pdp_alternatives',
+        itemId: 'arizona-suede',
+      });
+
+      expect(pod?.resultId).toBe(POD_RESULT_ID);
+      // The timeout is cleared once the response is in.
+      expect(vi.getTimerCount()).toBe(timers);
+    });
   });
 
   it('should read the response as a pod', async () => {
