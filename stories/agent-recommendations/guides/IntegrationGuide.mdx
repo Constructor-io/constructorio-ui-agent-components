@@ -80,6 +80,7 @@ One of these happened:
 - **No products.** The agent found nothing to recommend for the product.
 - **No request.** Without a key, or in the control arm of an A/B test (`abTest.isControl`), which renders only an invisible placeholder for the view event.
 - **It fails.** An error status or a network failure.
+- **The client is too old.** A `cioJsClient` older than 2.96.0 has no agent methods: the pod logs a console error. Upgrade `@constructor-io/constructorio-client-javascript`.
 
 ### No tracking events are sent
 

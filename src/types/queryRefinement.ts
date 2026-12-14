@@ -36,8 +36,9 @@ export interface IQueryRefinementCallbacks {
   ) => void;
   /**
    * Called when a refinement fails: any status but 200, a network failure (`status` 0), a
-   * `server_error` while it streams, or no event for 30 seconds. The summary and chips are hidden
-   * and the listing stays as it was. If the shopper asked, an error message says so.
+   * `server_error` while it streams, or no event for 30 seconds. The listing stays as it was. The
+   * summary and chips are hidden, except a summary or chips that arrived before a `server_error`,
+   * which stay. If the shopper asked, an error message says so.
    */
   onError?: (error: IAgentError) => void;
   /**
@@ -57,7 +58,10 @@ export interface IQueryRefinementProps extends IAgentClientProps {
    * conversation thread. `null` renders nothing and sends nothing.
    */
   pageContext: IListingPageContext | null;
-  /** The `result_id` of the search or browse response the listing came from. Analytics only. */
+  /**
+   * The `result_id` of the search or browse response the listing came from. Analytics only. Not sent
+   * yet: the JS client has no parameter for it.
+   */
   parentResultId?: string;
   /** Callback functions for a refinement's outcome. */
   callbacks?: IQueryRefinementCallbacks;

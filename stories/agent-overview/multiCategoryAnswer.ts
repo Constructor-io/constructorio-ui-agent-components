@@ -1,4 +1,6 @@
-import type { IAgenticPromise } from '@src/types';
+import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
+
+import { DEMO_API_KEY } from './fixtures';
 
 /** Products from the demo index, as the stories' fixed answer shows them. */
 interface DemoProduct {
@@ -145,14 +147,23 @@ const stream = [
   event('end', {}),
 ].join('');
 
-/** An overview request answered by the fixed stream above, without calling the agent. */
-export const multiCategoryPromise: IAgenticPromise = {
-  pod: { id: 'search_ai_overview', display_name: 'AI Overview' },
-  mode: 'search',
-  method: 'POST',
-  callback_url: `data:text/event-stream;charset=utf-8,${encodeURIComponent(stream)}`,
-  body: {
-    shopper_input: 'summer wardrobe',
-    page_context: { page_type: 'plp', search_term: 'summer wardrobe' },
-  },
-};
+/** The search the fixed answer is for. */
+export const multiCategoryFixedSearch = 'summer wardrobe';
+
+/**
+ * A Constructor client whose agent requests are answered by the fixed stream above, without calling
+ * the agent. Its other requests (tracking) go to the network as usual.
+ */
+export function multiCategoryClient(): ConstructorIOClient {
+  return new ConstructorIOClient({
+    apiKey: DEMO_API_KEY,
+    fetch: (input: string, init?: RequestInit) =>
+      input.includes('/v1/agent_insights/')
+        ? Promise.resolve(
+            new Response(stream, {
+              headers: { 'Content-Type': 'text/event-stream' },
+            })
+          )
+        : fetch(input, init),
+  });
+}

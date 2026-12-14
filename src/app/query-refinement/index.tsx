@@ -22,14 +22,10 @@ import translate, { translateLabel } from '@src/utils/translate';
 import AgentLabel from '../shared/components/AgentLabel/AgentLabel';
 import { SkeletonLine } from '../shared/components/Skeleton/Skeleton';
 import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
+import { toFilterList } from '../shared/services/filterList';
 
 import defaultFilterLabel from './filterLabel';
-import {
-  filterKey,
-  isEditable,
-  listingKey,
-  toFilterList,
-} from './queryRefinementClient';
+import { filterKey, isEditable, listingKey } from './queryRefinementClient';
 import useQueryRefinement from './useQueryRefinement';
 
 import '../../styles.css';
@@ -45,7 +41,7 @@ function badgeKeyFor(
   shopperAsked: boolean,
   listing: IListingChange | null
 ): keyof Translations {
-  if (status !== 'done') {
+  if (status !== 'done' && status !== 'error') {
     return shopperAsked
       ? 'CioQueryRefinement.badge.loading'
       : 'CioQueryRefinement.badge.summary';
@@ -334,6 +330,21 @@ function useFocusAfterRender(shopperFailed: boolean) {
 /** The statuses the answer shows in: from the moment a turn starts until it's done. */
 const ANSWER_SHOWN: QueryRefinementStatus[] = ['loading', 'streaming', 'done'];
 
+/**
+ * Whether the answer shows: from the moment a turn starts until it's done, and after a turn that
+ * failed once its summary or chips had arrived, above the failure.
+ */
+function isAnswerShown(
+  status: QueryRefinementStatus,
+  hasSummary: boolean,
+  hasChips: boolean
+): boolean {
+  return (
+    ANSWER_SHOWN.includes(status) ||
+    (status === 'error' && (hasSummary || hasChips))
+  );
+}
+
 /** The filters of the listing the last refinement produced, in list form. */
 function activeFilters(
   listing: ReturnType<typeof useQueryRefinement>['listing']
@@ -389,7 +400,9 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
   const done = status === 'done';
   const filters = activeFilters(listing);
   const paragraphs = toParagraphs(message);
-  const isOpen = ANSWER_SHOWN.includes(status);
+  const isOpen = isAnswerShown(status, paragraphs.length > 0, !!chips);
+  // Nothing more is coming: the turn is done, or failed after its summary or chips arrived.
+  const settled = done || status === 'error';
 
   const startShopperTurn = () => {
     setShopperAsked(true);
@@ -444,7 +457,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
           ref={answerRef}
           tabIndex={-1}
           className="cio-agent-surface cio-query-refinement-answer"
-          aria-busy={!done}
+          aria-busy={!settled}
         >
           <AgentLabel
             text={translate(
@@ -453,7 +466,7 @@ export default function CioQueryRefinement(props: IQueryRefinementProps) {
             )}
             className="cio-query-refinement-badge"
           />
-          {paragraphs.length === 0 && !done && (
+          {paragraphs.length === 0 && !settled && (
             <SkeletonLine className="cio-query-refinement-skeleton" />
           )}
           {paragraphs.map((part, index) => (
