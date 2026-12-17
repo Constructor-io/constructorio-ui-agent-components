@@ -149,10 +149,11 @@ export async function toRequestError(
       : {};
   return new AgentInsightsRequestError(response.status, message, {
     code: typeof firstError.code === 'string' ? firstError.code : undefined,
+    // The header is set on every response of the routes that expose it, error bodies or not.
     traceId:
       isObject(body) && typeof body.trace_id === 'string'
         ? body.trace_id
-        : undefined,
+        : (response.headers.get('X-Trace-Id') ?? undefined),
   });
 }
 

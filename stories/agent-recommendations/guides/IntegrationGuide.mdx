@@ -57,7 +57,7 @@ Agent Recommendations is a recommendations pod for a product page: the pod's hea
    - A new `podId`, `itemId` or `variationId` starts a new pod.
    - The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
 
-   Until `/recommendations/zero_state` is live for your key, its request answers 404 and the pod renders nothing.
+   Until `/recommendations/zero_state` is turned on for your key, its request answers 403 with the code `forbidden` and the pod renders nothing.
 
    This is the pod with the stylesheet and no customization, with example content until the demo key is served:
 
@@ -81,7 +81,7 @@ One of these happened:
 
 - **No products.** The pod found nothing to recommend for the product.
 - **No request.** Without a key, or in the control arm of an A/B test (`abTest.isControl`), which renders only an invisible placeholder for the view event.
-- **It fails.** An error status, a network failure, or no answer within the client's network timeout (30 seconds when it sets none). The pod logs the status, error code and trace id to the console. A 404 with the code `not_found` usually means `podId` doesn't match a pod in the Merchant Dashboard for your key; it can also mean `/recommendations/zero_state` is not live for your key yet.
+- **It fails.** An error status, a network failure, or no answer within the client's network timeout (30 seconds when it sets none). The pod logs the status, error code and trace id to the console. A 404 with the code `not_found` usually means `podId` doesn't match a pod in the Merchant Dashboard for your key. A 403 with the code `forbidden` means `/recommendations/zero_state` is not turned on for your key yet: ask your Integration Engineer.
 
 ### No tracking events are sent
 

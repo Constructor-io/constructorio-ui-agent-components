@@ -359,6 +359,23 @@ describe('fetchRecommendations', () => {
     });
   });
 
+  it('should take the trace id from the X-Trace-Id header when the body has none', async () => {
+    fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response('upstream failed', {
+        status: 500,
+        headers: { 'X-Trace-Id': 'Root=1-abc' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      fetchRecommendations(clientWith({ apiKey: 'key_test' }), {
+        podId: 'pdp_alternatives',
+        itemId: 'arizona-suede',
+      })
+    ).rejects.toMatchObject({ status: 500, traceId: 'Root=1-abc' });
+  });
+
   it('should reject a status other than 200 even when it is a success', async () => {
     fetchMock = vi
       .fn<typeof fetch>()
