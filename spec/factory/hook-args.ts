@@ -35,14 +35,8 @@ export function overviewPromise(
   podId = 'search_ai_overview'
 ): IAgenticPromise {
   return {
-    pod: { id: podId, display_name: 'AI Overview' },
-    mode: 'search',
-    method: 'POST',
-    callback_url: 'https://agent.cnstrc.com/v1/agent_insights/search?key=k',
-    body: {
-      shopper_input: searchTerm,
-      page_context: { page_type: 'plp', search_term: searchTerm },
-    },
+    pod: { id: podId },
+    body: { page_context: { search_term: searchTerm } },
   };
 }
 
@@ -50,10 +44,7 @@ export function overviewPromise(
 export function searchResponseWith(
   ...agenticPromises: IAgenticPromise[]
 ): IAgentOverviewSearchResponse {
-  return {
-    result_id: 'search-result-1',
-    response: { results: [], agentic_promises: agenticPromises },
-  };
+  return { response: { results: [], agentic_promises: agenticPromises } };
 }
 
 /**

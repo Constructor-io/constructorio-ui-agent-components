@@ -26,18 +26,12 @@ export function demoSearchResponse(
   search: string
 ): IAgentOverviewSearchResponse {
   return {
-    result_id: 'demo-search-result',
     response: {
       results: [],
       agentic_promises: [
         {
-          pod: { id: 'search_ai_overview', display_name: 'AI Overview' },
-          mode: 'search',
-          method: 'POST',
-          body: {
-            shopper_input: search,
-            page_context: { page_type: 'plp', search_term: search },
-          },
+          pod: { id: 'search_ai_overview' },
+          body: { page_context: { search_term: search } },
         },
       ],
     },

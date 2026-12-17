@@ -292,15 +292,10 @@ export interface IAgentTrackingConfigs {
  */
 export interface IAgenticPromise {
   /** The slot the promise fills. The AI Overview's is `search_ai_overview`. */
-  pod?: { id?: string; display_name?: string } | null;
-  mode?: string;
-  method?: string;
-  callback_url?: string;
+  pod?: { id?: string } | null;
   /** The request search prepared, with the search it was made for. */
   body?: {
-    shopper_input?: string;
-    page_context?: { search_term?: string; [key: string]: unknown } | null;
-    [key: string]: unknown;
+    page_context?: { search_term?: string } | null;
   } | null;
 }
 
@@ -313,7 +308,6 @@ export interface IAgentOverviewSearchResponse {
     agentic_promises?: IAgenticPromise[] | null;
     [key: string]: unknown;
   } | null;
-  result_id?: string;
 }
 
 /** Props for the CioAgentOverview component. */
