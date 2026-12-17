@@ -204,11 +204,14 @@ describe('CioAgentRecommendations', () => {
     mockedFetch.mockResolvedValue(pod);
     render(<CioAgentRecommendations {...props} />);
 
-    const note = await screen.findByText('Waterproof EVA, same footbed.');
-    expect(note).toHaveClass(
-      'cio-agent-product-note',
-      'cio-agent-recommendations-card-note'
+    const note = await screen.findByText(
+      (_, element) =>
+        !!element?.classList.contains('cio-agent-recommendations-card-note') &&
+        element.textContent === 'Waterproof EVA, same footbed.'
     );
+    expect(note).toHaveClass('cio-agent-product-note');
+    // The sparkle beside the text is decorative.
+    expect(note.innerHTML).toMatch(/^<svg[^>]*aria-hidden="true"/);
     expect(screen.getByRole('link', { name: /Arizona EVA/ })).toContainElement(
       note
     );

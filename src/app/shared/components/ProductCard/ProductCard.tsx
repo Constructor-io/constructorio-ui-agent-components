@@ -4,6 +4,8 @@ import { ProductCard as CioProductCard } from '@constructor-io/constructorio-ui-
 import type { IProduct } from '@src/types';
 import { priceOf } from '@src/utils/formatPrice';
 
+import SparkleSVG from '../icons/SparkleSVG';
+
 import './ProductCard.css';
 
 interface IProductCardProps {
@@ -88,7 +90,8 @@ export default function ProductCard({
                   .filter(Boolean)
                   .join(' ')}
               >
-                {note}
+                <SparkleSVG />
+                <span>{note}</span>
               </p>
             )}
           </CioProductCard.Content>
