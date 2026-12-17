@@ -140,15 +140,17 @@ function viewOf(
 /**
  * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
  * shopper's search, for the top of a search results page. The agent may answer with text alone,
- * and the overview then shows just the text. Pass your Constructor client (or `apiKey`) and the
- * search on screen as `pageContext`. A search with neither text nor products, and a failed request,
- * render nothing.
+ * and the overview then shows just the text. Pass your Constructor client (or `apiKey`), the
+ * search on screen as `pageContext`, and its search response as `searchResponse`: the overview is
+ * requested only when that response holds the AI Overview's agentic promise. A search without one,
+ * a search with neither text nor products, and a failed request render nothing.
  *
  * @example
  * ```tsx
  * <CioAgentOverview
  *   apiKey="YOUR_API_KEY"
  *   pageContext={{ page_type: 'plp', search_term: query, filters }}
+ *   searchResponse={searchResponse}
  * />
  * ```
  */

@@ -286,6 +286,36 @@ export interface IAgentTrackingConfigs {
   enabled?: boolean;
 }
 
+/**
+ * One entry of a Constructor search response's `agentic_promises`: an agent call that search's
+ * classifier found worth making for the query. Only the fields the components read are typed.
+ */
+export interface IAgenticPromise {
+  /** The slot the promise fills. The AI Overview's is `search_ai_overview`. */
+  pod?: { id?: string; display_name?: string } | null;
+  mode?: string;
+  method?: string;
+  callback_url?: string;
+  /** The request search prepared, with the search it was made for. */
+  body?: {
+    shopper_input?: string;
+    page_context?: { search_term?: string; [key: string]: unknown } | null;
+    [key: string]: unknown;
+  } | null;
+}
+
+/**
+ * A Constructor search response, as `cioJsClient.search.getSearchResults` returns it. The AI
+ * Overview reads only its `agentic_promises`.
+ */
+export interface IAgentOverviewSearchResponse {
+  response?: {
+    agentic_promises?: IAgenticPromise[] | null;
+    [key: string]: unknown;
+  } | null;
+  result_id?: string;
+}
+
 /** Props for the CioAgentOverview component. */
 export interface IAgentOverviewProps extends IAgentClientProps {
   /**
@@ -294,6 +324,13 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    * filter starts a new one. A listing without a search term gets no overview.
    */
   pageContext?: IListingPageContext | null;
+  /**
+   * Required for an overview: the response of the search on screen. The overview is requested only
+   * when its `agentic_promises` holds the AI Overview's promise (`pod.id` `search_ai_overview`) for
+   * the search term in `pageContext`: search's classifier gives one only for intent-rich queries.
+   * Until it arrives, or without that promise, nothing is requested or shown.
+   */
+  searchResponse?: IAgentOverviewSearchResponse | null;
   /**
    * Recommended: the `result_id` of the search response, which joins the overview to its search in
    * analytics. Not sent yet: the JS client has no parameter for it, so pass it now and the join

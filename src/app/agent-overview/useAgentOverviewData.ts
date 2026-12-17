@@ -52,6 +52,34 @@ type OverviewState = UseAgentOverviewReturn & { key: string };
  */
 const NO_OVERVIEW_STATUSES = new Set([204, 422]);
 
+/** The pod id of the AI Overview's promise in a search response's `agentic_promises`. */
+const OVERVIEW_POD_ID = 'search_ai_overview';
+
+/** A search term as compared with the promise's: case and spacing don't count. */
+const normalizeTerm = (term: string) =>
+  term.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Whether the search response holds the AI Overview's promise for this search term. A promise
+ * made for another term belongs to the previous search, whose response is still on the page while
+ * the new one loads. A promise that names no term is taken as the current search's.
+ */
+function hasOverviewPromise(
+  searchResponse: IAgentOverviewProps['searchResponse'],
+  searchTerm: string
+): boolean {
+  const promises = searchResponse?.response?.agentic_promises;
+  if (!Array.isArray(promises)) return false;
+  return promises.some((promise) => {
+    if (promise?.pod?.id !== OVERVIEW_POD_ID) return false;
+    const promised = promise.body?.page_context?.search_term;
+    return (
+      typeof promised !== 'string' ||
+      normalizeTerm(promised) === normalizeTerm(searchTerm)
+    );
+  });
+}
+
 /** What the overview sends: the client, and the search on screen. */
 interface OverviewRequest {
   client: ConstructorIOClient;
@@ -59,15 +87,18 @@ interface OverviewRequest {
 }
 
 /**
- * The request for the props: none for the control arm of an A/B test, without a client, or for a
- * listing without a search term, which a browse page has.
+ * The request for the props: none for the control arm of an A/B test, without a client, for a
+ * listing without a search term, which a browse page has, or for a search whose response holds no
+ * AI Overview promise for it.
  */
 function toRequest(
   props: IAgentOverviewProps,
   client: ConstructorIOClient | null
 ): OverviewRequest | null {
   if (props.abTest?.isControl || !client || !props.pageContext) return null;
-  if (!props.pageContext.search_term?.trim()) return null;
+  const searchTerm = props.pageContext.search_term;
+  if (!searchTerm?.trim()) return null;
+  if (!hasOverviewPromise(props.searchResponse, searchTerm)) return null;
   return { client, pageContext: props.pageContext };
 }
 

@@ -548,6 +548,19 @@ describe('CioAgentOverview', () => {
     expect(mockedStream).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['without a search response', undefined],
+    [
+      'for a search response without its promise',
+      factories.searchResponseWith(),
+    ],
+  ])('should render nothing, and make no request, %s', (_, searchResponse) => {
+    const props = { ...factories.agentOverviewProps.build(), searchResponse };
+    const { container } = render(<CioAgentOverview {...props} />);
+    expectNothingShown(container);
+    expect(mockedStream).not.toHaveBeenCalled();
+  });
+
   it("should pass the product's section to onProductClick", async () => {
     const onProductClick = vi.fn((event: React.MouseEvent) =>
       event.preventDefault()
