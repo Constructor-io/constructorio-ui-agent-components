@@ -328,7 +328,9 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    * Required for an overview: the response of the search on screen. The overview is requested only
    * when its `agentic_promises` holds the AI Overview's promise (`pod.id` `search_ai_overview`) for
    * the search term in `pageContext`: search's classifier gives one only for intent-rich queries.
-   * Until it arrives, or without that promise, nothing is requested or shown.
+   * Until it arrives, or without that promise, nothing is requested or shown. Once an overview
+   * starts, it stays for that `pageContext` even if the response goes away or loses the promise, as
+   * when a sort or a second page reloads the same search.
    */
   searchResponse?: IAgentOverviewSearchResponse | null;
   /**

@@ -803,19 +803,54 @@ describe('useAgentOverview', () => {
       expect(mockedStream.mock.calls[0][2]!.aborted).toBe(false);
     });
 
-    it('should stop and reset to idle when a new response drops the promise', async () => {
-      mockedStream.mockReturnValue(
-        streamOf(start, itemResults('A', 's1', ['a']), end)
-      );
-      const { result, rerender } = renderHook(
+    it.each([
+      ['goes null', null],
+      ['loses the promise', factories.searchResponseWith()],
+    ])(
+      'should keep the overview when the response for the same search %s',
+      async (_, searchResponse) => {
+        mockedStream.mockReturnValue(
+          streamOf(start, itemResults('A', 's1', ['a']), end)
+        );
+        const { result, rerender } = renderHook(
+          (props) => useAgentOverview(props),
+          { initialProps: build() }
+        );
+        await waitFor(() => expect(result.current.status).toBe('done'));
+
+        // A sort or a second page reloads the same search: its response may go away meanwhile.
+        rerender(withResponse(searchResponse));
+        rerender(build());
+        expect(result.current.status).toBe('done');
+        expect(result.current.sections).toHaveLength(1);
+        expect(mockedStream).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('should keep streaming while the response for the same search reloads', () => {
+      mockedStream.mockImplementation(() => controlledStream().stream);
+      const { rerender } = renderHook((props) => useAgentOverview(props), {
+        initialProps: build(),
+      });
+      rerender(withResponse(null));
+      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(false);
+      rerender(build());
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+    });
+
+    it('should still need a new promise for a new search', () => {
+      mockedStream.mockImplementation(() => controlledStream().stream);
+      const { rerender, result } = renderHook(
         (props) => useAgentOverview(props),
         { initialProps: build() }
       );
-      await waitFor(() => expect(result.current.status).toBe('done'));
-
-      rerender(withResponse(factories.searchResponseWith()));
+      rerender({
+        ...build({ pageContext: nextSearch() }),
+        searchResponse: factories.searchResponseWith(),
+      });
       expect(result.current.status).toBe('idle');
-      expect(result.current.sections).toEqual([]);
+      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(true);
+      expect(mockedStream).toHaveBeenCalledTimes(1);
     });
   });
 });

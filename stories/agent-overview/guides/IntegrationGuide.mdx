@@ -66,7 +66,7 @@ The overview runs only for searches that Constructor search's classifier finds i
    />;
    ```
 
-   - `searchResponse` is the response of that search, as `cioJsClient.search.getSearchResults` returns it. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview` for the search term in `pageContext`. Until the response arrives, pass `null` or the previous one: a promise made for another search term is ignored, so the overview waits for the new response.
+   - `searchResponse` is the response of that search, as `cioJsClient.search.getSearchResults` returns it. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview` for the search term in `pageContext`. Until the response arrives, pass `null` or the previous one: a promise made for another search term is ignored, so the overview waits for the new response. Once an overview starts, it stays until `pageContext` changes, so a sort or a second page that reloads the same search keeps it.
    - `pageContext` is the search term and active filters of your search request: the same filters, including any your search applied itself. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
    - A new search term or filter starts a new overview and stops the one still streaming.
    - Pass `parentResultId`, the `result_id` of your search response, once search returns: it will join the overview to its search in analytics. It isn't sent yet: the JS client has no parameter for it, and the join starts in a later release. Adding it doesn't restart the overview.

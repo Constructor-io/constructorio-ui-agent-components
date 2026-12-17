@@ -87,19 +87,30 @@ interface OverviewRequest {
 }
 
 /**
- * The request for the props: none for the control arm of an A/B test, without a client, for a
- * listing without a search term, which a browse page has, or for a search whose response holds no
- * AI Overview promise for it.
+ * The request the props describe, before the promise is checked: none for the control arm of an
+ * A/B test, without a client, or for a listing without a search term, which a browse page has.
  */
 function toRequest(
   props: IAgentOverviewProps,
   client: ConstructorIOClient | null
 ): OverviewRequest | null {
   if (props.abTest?.isControl || !client || !props.pageContext) return null;
-  const searchTerm = props.pageContext.search_term;
-  if (!searchTerm?.trim()) return null;
-  if (!hasOverviewPromise(props.searchResponse, searchTerm)) return null;
+  if (!props.pageContext.search_term?.trim()) return null;
   return { client, pageContext: props.pageContext };
+}
+
+/** Whether the search response promises an overview for the request. */
+function isPromised(
+  props: IAgentOverviewProps,
+  request: OverviewRequest | null
+): request is OverviewRequest {
+  return (
+    request !== null &&
+    hasOverviewPromise(
+      props.searchResponse,
+      request.pageContext.search_term ?? ''
+    )
+  );
 }
 
 function initialState(request: OverviewRequest | null): UseAgentOverviewReturn {
@@ -155,18 +166,30 @@ export default function useAgentOverviewData(
   client: ConstructorIOClient | null
 ): UseAgentOverviewReturn {
   const { callbacks } = props;
-  const next = toRequest(props, client);
-  const key = requestKey(next);
+  const described = toRequest(props, client);
+  const describedKey = requestKey(described);
+  const promised = isPromised(props, described);
+  const initial = promised
+    ? { key: describedKey, sent: described }
+    : { key: '', sent: null };
 
   const [state, setState] = useState<OverviewState>(() => ({
-    ...initialState(next),
-    key,
+    ...initialState(initial.sent),
+    key: initial.key,
   }));
 
   // A new request starts from a clean state in the same render, so no frame shows the previous
   // search's overview (React's "adjusting state when a prop changes"). The request keeps what it
   // started with, so equal props on a re-render don't restart it.
-  const [request, setRequest] = useState({ key, sent: next });
+  const [request, setRequest] = useState<{
+    key: string;
+    sent: OverviewRequest | null;
+  }>(initial);
+  // The promise starts a request; it doesn't have to stay. A sort or a second page reloads the same
+  // search, and its response may be null or lack the promise meanwhile: the overview stays.
+  const running = request.sent !== null && request.key === describedKey;
+  const next = promised || running ? described : null;
+  const key = next ? describedKey : '';
   if (request.key !== key) {
     setRequest({ key, sent: next });
     setState({ ...initialState(next), key });
