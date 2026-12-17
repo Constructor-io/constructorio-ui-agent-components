@@ -1,6 +1,9 @@
 import type { ArgTypes } from '@storybook/react-vite';
 
-import type { IAgentOverviewProps } from '@src/index';
+import type {
+  IAgentOverviewProps,
+  IAgentOverviewSearchResponse,
+} from '@src/index';
 
 export const DEMO_API_KEY = 'key_x6UnCVRZaJgIHFQD';
 /** The demo index answers this with one product from each of several categories. */
@@ -14,6 +17,32 @@ export type DemoArgs = IAgentOverviewProps & {
   /** The search on screen, passed as `pageContext.search_term`. */
   search: string;
 };
+
+/**
+ * Stands in for the site's search response: the AI Overview's promise for the search, as
+ * Constructor search returns it when its classifier finds the query intent-rich.
+ */
+export function demoSearchResponse(
+  search: string
+): IAgentOverviewSearchResponse {
+  return {
+    result_id: 'demo-search-result',
+    response: {
+      results: [],
+      agentic_promises: [
+        {
+          pod: { id: 'search_ai_overview', display_name: 'AI Overview' },
+          mode: 'search',
+          method: 'POST',
+          body: {
+            shopper_input: search,
+            page_context: { page_type: 'plp', search_term: search },
+          },
+        },
+      ],
+    },
+  };
+}
 
 export const demoArgs: Pick<DemoArgs, 'search'> = {
   search: multiCategorySearch,
@@ -31,6 +60,12 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
     table: { type: { summary: 'IListingPageContext | null' } },
     description:
       "The search on screen: `{ page_type: 'plp', search_term, filters }`. Set by this demo from `search`.",
+  },
+  searchResponse: {
+    control: false,
+    table: { type: { summary: 'IAgentOverviewSearchResponse | null' } },
+    description:
+      'The response of the search on screen. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview` for the search term. Set by this demo to a response with that promise.',
   },
   cioJsClient: { control: false },
   theme: {

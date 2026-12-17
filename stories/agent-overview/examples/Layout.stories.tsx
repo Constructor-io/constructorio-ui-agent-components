@@ -7,6 +7,7 @@ import {
   DEMO_API_KEY,
   type DemoArgs,
   demoArgs,
+  demoSearchResponse,
   singleCategorySearch,
 } from '../fixtures';
 import {
@@ -20,6 +21,7 @@ function Demo({ search, ...props }: DemoArgs) {
       apiKey={DEMO_API_KEY}
       {...props}
       pageContext={{ page_type: 'plp', search_term: search }}
+      searchResponse={demoSearchResponse(search)}
     />
   );
 }
@@ -90,6 +92,7 @@ export const MultiCategoryChips: Story = {
       {...args}
       cioJsClient={multiCategoryClient()}
       pageContext={{ page_type: 'plp', search_term: multiCategoryFixedSearch }}
+      searchResponse={demoSearchResponse(multiCategoryFixedSearch)}
     />
   ),
   play: async ({ canvasElement }) => {

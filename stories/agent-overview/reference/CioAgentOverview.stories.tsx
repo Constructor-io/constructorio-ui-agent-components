@@ -2,7 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { CioAgentOverview } from '@src/index';
 
-import { argTypes, DEMO_API_KEY, type DemoArgs, demoArgs } from '../fixtures';
+import {
+  argTypes,
+  DEMO_API_KEY,
+  type DemoArgs,
+  demoArgs,
+  demoSearchResponse,
+} from '../fixtures';
 
 function Demo({ search, ...props }: DemoArgs) {
   return (
@@ -10,6 +16,7 @@ function Demo({ search, ...props }: DemoArgs) {
       apiKey={DEMO_API_KEY}
       {...props}
       pageContext={{ page_type: 'plp', search_term: search }}
+      searchResponse={demoSearchResponse(search)}
     />
   );
 }
@@ -24,7 +31,7 @@ const meta: Meta<DemoArgs> = {
     docs: {
       description: {
         component:
-          'Streams an AI Overview for the search on screen: a short summary, then the products picked for the search. Pass your Constructor client (or `apiKey`) and the search as `pageContext`. See the [Integration Guide](./?path=/docs/agent-overview-integration-guide--docs).',
+          'Streams an AI Overview for the search on screen: a short summary, then the products picked for the search. Pass your Constructor client (or `apiKey`), the search as `pageContext`, and its search response as `searchResponse`: the overview is requested only when that response holds an AI Overview agentic promise. See the [Integration Guide](./?path=/docs/agent-overview-integration-guide--docs).',
       },
     },
   },

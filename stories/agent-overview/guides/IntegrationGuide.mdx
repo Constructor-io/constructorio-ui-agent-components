@@ -7,7 +7,9 @@ import * as OverviewStories from '../reference/CioAgentOverview.stories';
 
 Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. The agent may also answer with the summary alone, and the overview then shows just the text. When the agent has nothing to show for a search, it renders nothing.
 
-**Before you start**, ask your Integration Engineer to turn AI Overview on for your index key.
+The overview runs only for searches that Constructor search's classifier finds intent-rich, such as "gift for my dad who loves grilling". For those, your search response carries an AI Overview **agentic promise**. A keyword search such as "nike" gets none, so the overview makes no request and renders nothing.
+
+**Before you start**, ask your Integration Engineer to turn AI Overview on for your index key, and agentic promises on for your search.
 
 1. **Install**
 
@@ -34,15 +36,23 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
      segments,
    });
 
-   <CioAgentOverview cioJsClient={cioJsClient} pageContext={pageContext} />;
+   <CioAgentOverview
+     cioJsClient={cioJsClient}
+     pageContext={pageContext}
+     searchResponse={searchResponse}
+   />;
 
    // Fallback, without one:
-   <CioAgentOverview apiKey="YOUR_API_KEY" pageContext={pageContext} />;
+   <CioAgentOverview
+     apiKey="YOUR_API_KEY"
+     pageContext={pageContext}
+     searchResponse={searchResponse}
+   />;
    ```
 
    Pass one or the other. If you pass both, `cioJsClient` is used.
 
-3. **Render it** above your search results, with the search on screen as `pageContext`.
+3. **Render it** above your search results, with the search on screen as `pageContext` and its response as `searchResponse`.
 
    ```jsx
    import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
@@ -51,10 +61,12 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
    <CioAgentOverview
      cioJsClient={cioJsClient}
      pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
-     parentResultId={searchResponse.result_id}
+     searchResponse={searchResponse}
+     parentResultId={searchResponse?.result_id}
    />;
    ```
 
+   - `searchResponse` is the response of that search, as `cioJsClient.search.getSearchResults` returns it. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview` for the search term in `pageContext`. Until the response arrives, pass `null` or the previous one: a promise made for another search term is ignored, so the overview waits for the new response.
    - `pageContext` is the search term and active filters of your search request: the same filters, including any your search applied itself. A page without a search term, such as a category page, gets no overview. To leave a search without one, pass `null`.
    - A new search term or filter starts a new overview and stops the one still streaming.
    - Pass `parentResultId`, the `result_id` of your search response, once search returns: it will join the overview to its search in analytics. It isn't sent yet: the JS client has no parameter for it, and the join starts in a later release. Adding it doesn't restart the overview.
@@ -74,18 +86,19 @@ Agent Overview is an AI Overview above your search results: an AI-written summar
 
 ### Checking it works
 
-Search a descriptive query, such as "gift for my dad who loves grilling". In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results.
+Search a descriptive query, such as "gift for my dad who loves grilling". Its search response holds a `search_ai_overview` entry in `agentic_promises`. In the network tab, filter on `agent_insights/search`: a `POST` answers 200 with an event stream, and the overview appears above your results. A keyword search such as "nike" makes no `agent_insights/search` request.
 
 ### Nothing renders
 
 One of these happened:
 
 - **No overview.** The agent had neither text nor products for the search. The component calls `callbacks.onNoOverview`. An answer with text and no products is still shown, as text alone.
+- **No promise.** The search response has no AI Overview promise for the search term: the classifier found a keyword search, agentic promises are off for your search, or `searchResponse` isn't passed. No request is made and `onNoOverview` isn't called.
 - **No request.** Without a key, on a page without a search term, with a `null` `pageContext`, or in the control arm of an A/B test (`abTest.isControl`).
 - **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming. The component calls `callbacks.onError`. A failure after text alone counts, since the text may lead into products that never came. A `server_error`, dropped connection or timeout after products arrive doesn't: the overview stays as it is, finished, and `onError` isn't called.
 - **The client is too old.** A `cioJsClient` older than 2.96.0 has no agent methods: the component logs a console error and calls `callbacks.onError` with `code: 'unsupported_client'`. Upgrade `@constructor-io/constructorio-client-javascript`.
 
-If no search ever shows one, check that you pass a key and `pageContext.search_term`, and see [Requests fail with a 400](#requests-fail-with-a-400).
+If no search ever shows one, check that you pass a key, `pageContext.search_term` and `searchResponse`, that `searchResponse.response.agentic_promises` holds a `search_ai_overview` promise for a descriptive query, and see [Requests fail with a 400](#requests-fail-with-a-400).
 
 ### Requests fail with a 400
 

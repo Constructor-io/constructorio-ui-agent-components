@@ -25,10 +25,12 @@ window.CioAgentOverview.init({
   selector: '#agent-overview',
   apiKey: 'YOUR_API_KEY',
   pageContext: { page_type: 'plp', search_term: searchTerm, filters },
+  searchResponse, // the response of that search
 });
-// After the next search:
+// After the next search, with its response:
 window.CioAgentOverview.update('#agent-overview', {
   pageContext: { page_type: 'plp', search_term: nextSearchTerm, filters },
+  searchResponse: nextSearchResponse,
 });
 window.CioAgentOverview.destroy('#agent-overview');
 ```
