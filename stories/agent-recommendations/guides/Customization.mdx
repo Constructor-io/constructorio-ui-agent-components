@@ -1,26 +1,136 @@
-import { Meta, Markdown } from '@storybook/addon-docs/blocks';
+import { Meta, Canvas, Markdown } from '@storybook/addon-docs/blocks';
+import * as DesignStories from '../examples/Designs.stories';
 
 <Meta title="Agent Recommendations/Customization" />
 
 # Customization
 
+## Designs
+
+The pod can take your store's look without forking it. Each design below uses only the `theme` prop and CSS on [the documented classes](./?path=/docs/agent-recommendations-customization--docs#styling). Scope your CSS under a class of your own, as these do, so it applies only where you place the pod.
+
+### Dark store
+
+`theme` alone: a dark pod, light text, and the selected item set and sparkles in a light accent. `imageBackground` keeps product photos on white, so packshots don't disappear into the dark.
+
+<Canvas of={DesignStories.DarkStore} />
+
+```jsx
+<CioAgentRecommendations
+  theme={{
+    background: '#16181d',
+    backgroundMuted: '#22252c',
+    imageBackground: '#ffffff',
+    primaryColor: '#f2f2f2',
+    productNameColor: '#f2f2f2',
+    borderColor: '#3a3e47',
+    accentColor: '#8ab4ff',
+  }}
+/>
+```
+
+### Editorial
+
+A serif face, square corners, a rule above the pod, and notes set off by a line instead of a callout.
+
+<Canvas of={DesignStories.Editorial} />
+
+```jsx
+<div className="editorial-recommendations">
+  <CioAgentRecommendations
+    theme={{
+      fontFamily: 'Georgia, "Times New Roman", serif',
+      primaryColor: '#111111',
+      accentColor: '#111111',
+      radiusLg: '0',
+      chipRadius: '0',
+    }}
+  />
+</div>
+```
+
+```css
+.editorial-recommendations .cio-agent-recommendations {
+  padding-top: 24px;
+  border-top: 2px solid #111111;
+}
+
+.editorial-recommendations .cio-agent-recommendations-badge {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.editorial-recommendations .cio-agent-recommendations-card-note {
+  padding: 0 0 0 8px;
+  border-left: 2px solid #111111;
+  border-radius: 0;
+  background: none;
+}
+```
+
+### Brand tint
+
+`theme` alone: the selected item set, the sparkles and the item sets' borders in a brand color, notes on a tint of it, and rounder corners.
+
+<Canvas of={DesignStories.BrandTint} />
+
+```jsx
+<CioAgentRecommendations
+  theme={{
+    backgroundMuted: '#fff4ec',
+    borderColor: '#f3d3bd',
+    accentColor: '#b93a0b',
+    radiusLg: '20px',
+    radiusMd: '12px',
+  }}
+/>
+```
+
+### Underlined tabs
+
+CSS alone: item sets as tabs, the selected one underlined and bold. A selected item set has `aria-pressed="true"`, so style it by that rather than by its color.
+
+<Canvas of={DesignStories.UnderlinedTabs} />
+
+```css
+.tabs-recommendations .cio-agent-recommendations-refinement {
+  gap: 0;
+  border-bottom: 1px solid var(--cio-color-border);
+}
+
+.tabs-recommendations .cio-agent-recommendations-option {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--cio-color-primary);
+}
+
+.tabs-recommendations .cio-agent-recommendations-option[aria-pressed='true'] {
+  border-bottom-color: var(--cio-color-accent);
+  font-weight: var(--cio-font-weight-semibold);
+}
+```
+
 ## Styling
 
 The styles come from the stylesheet you [import once](./?path=/docs/introduction--docs#every-component).
 
-The pod is scoped to `.cio-agent-recommendations-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the carousel, the product card, the options' chip style and the loading skeleton. The classes below are [the parts you can style](./?path=/docs/introduction--docs#every-component): each one stays, naming the same part, in every minor and patch release. The tree shows where each part sits today; its parent, its order and its HTML element can change, so style a part by its own class:
+The pod is scoped to `.cio-agent-recommendations-root`, and every element has a class to style against. `cio-agent-` classes belong to the parts every component shares: the AI label, the carousel, the product card, the item sets' chip style and the loading skeleton. The classes below are [the parts you can style](./?path=/docs/introduction--docs#every-component): each one stays, naming the same part, in every minor and patch release. The tree shows where each part sits today; its parent, its order and its HTML element can change, so style a part by its own class:
 
 ```
 .cio-agent-recommendations-root
   .cio-agent-recommendations                    the pod
     .cio-agent-recommendations-badge            "AI picks", also .cio-agent-label
-    .cio-agent-recommendations-title
-    .cio-agent-recommendations-refinement       the refinement options, one row that scrolls sideways
-      .cio-agent-recommendations-option         each option, also .cio-agent-chip
+    .cio-agent-recommendations-title            the pod's heading
+    .cio-agent-recommendations-description      one line under it: the selected item set's, else the pod's
+    .cio-agent-recommendations-refinement       the item sets, one row that scrolls sideways
+      .cio-agent-recommendations-option         each item set, also .cio-agent-chip
     .cio-agent-carousel                         the products
       .cio-agent-product                        each product: the link and the add-to-cart button
         .cio-agent-recommendations-card         the product's link, also .cio-agent-product-card
           .cio-agent-recommendations-card-price also .cio-agent-product-price
+          .cio-agent-recommendations-card-note  a short note on the product, also .cio-agent-product-note
         .cio-agent-add-to-cart                  the add-to-cart button, under the link
 ```
 
@@ -41,24 +151,24 @@ Until the first products arrive, the pod holds its label and a `.cio-agent-skele
 | Property | Variable | Used for |
 |---|---|---|
 | \`fontFamily\` | \`--cio-font-family\` | All text |
-| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label and category labels |
-| \`fontSizeSm\` | \`--cio-font-size-sm\` | Options, product names, prices and the add-to-cart button |
+| \`fontSizeXs\` | \`--cio-font-size-xs\` | The label, category labels and product notes |
+| \`fontSizeSm\` | \`--cio-font-size-sm\` | Item sets, the heading's description, product names, prices and the add-to-cart button |
 | \`fontSizeBase\` | \`--cio-font-size-base\` | Text without a size of its own |
 | \`fontSizeLg\` | \`--cio-font-size-lg\` | The title |
-| \`lineHeight\` | \`--cio-line-height\` | The label, options and the add-to-cart button |
+| \`lineHeight\` | \`--cio-line-height\` | The label, item sets, the description, product notes and the add-to-cart button |
 | \`fontWeightNormal\` | \`--cio-font-weight-normal\` | Product names |
-| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, title, options and the add-to-cart button |
+| \`fontWeightMedium\` | \`--cio-font-weight-medium\` | The label, title, item sets and the add-to-cart button |
 | \`fontWeightSemibold\` | \`--cio-font-weight-semibold\` | Prices |
-| \`primaryColor\` | \`--cio-color-primary\` | Text, prices, a hovered option's or button's border, the focus rings and the add-to-cart button's text |
-| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle, category labels, and the selected option's fill and border |
+| \`primaryColor\` | \`--cio-color-primary\` | Text, prices, the description, notes, a hovered item set's or button's border, the focus rings and the add-to-cart button's text |
+| \`accentColor\` | \`--cio-color-accent\` | The label's sparkle, category labels, and the selected item set's fill and border |
 | \`productNameColor\` | \`--cio-color-product-name\` | Product names |
-| \`borderColor\` | \`--cio-color-border\` | The options' and add-to-cart button's border, and the loading placeholders |
-| \`background\` | \`--cio-color-background\` | The pod, options and the add-to-cart button, and a selected option's text |
+| \`borderColor\` | \`--cio-color-border\` | The item sets' and add-to-cart button's border, and the loading placeholders |
+| \`background\` | \`--cio-color-background\` | The pod, item sets and the add-to-cart button, and a selected item set's text |
 | \`backgroundMuted\` | \`--cio-color-background-muted\` | Behind product images unless \`imageBackground\` is set, and the loading shimmer |
 | \`imageBackground\` | \`--cio-color-image-background\` | Behind product images, which are multiplied onto it. A store with a dark \`background\` sets a light one |
 | \`radiusSm\` | \`--cio-radius-sm\` | Loading placeholders |
 | \`radiusMd\` | \`--cio-radius-md\` | The add-to-cart button |
-| \`chipRadius\` | \`--cio-radius-chip\` | Options. Pills by default; \`0\` for square corners |
+| \`chipRadius\` | \`--cio-radius-chip\` | Item sets. Pills by default; \`0\` for square corners |
 | \`radiusLg\` | \`--cio-radius-lg\` | Product images |
 | \`spacingXs\` … \`spacingLg\` | \`--cio-spacing-xs\` … \`--cio-spacing-lg\` | Xs, Sm, Md, Lg |
 `}
@@ -84,7 +194,7 @@ Agent Recommendations doesn't use the other properties: `fontWeightBold`, `secon
 |---|---|
 | \`CioAgentRecommendations.badge\` | AI picks |
 | \`CioAgentRecommendations.fallbackTitle\` | You may also like |
-| \`CioAgentRecommendations.refinement.label\` | Refine recommendations |
+| \`CioAgentRecommendations.refinement.label\` | Recommendation sets |
 | \`CioAgentRecommendations.addToCart\` | Add to cart |
 | \`CioAgentRecommendations.status.loading\` | Loading recommendations |
 | \`CioAgentRecommendations.status.done\` | Recommendations loaded |
@@ -93,4 +203,4 @@ Agent Recommendations doesn't use the other properties: `fontWeightBold`, `secon
 `}
 </Markdown>
 
-The `CioAgent.` keys are the strings of the shared carousel. `fallbackTitle` is shown when the agent returns no title, or a degraded response. An empty `badge` hides the label. `refinement.label`, the two `status` keys and the two carousel keys are read only by screen readers, and `addToCart` names a button, so an empty string falls back to the default. Content from the API, such as titles, options and product names, isn't translated.
+The `CioAgent.` keys are the strings of the shared carousel. `fallbackTitle` is shown when the pod has no heading and no display name. An empty `badge` hides the label. `refinement.label`, the two `status` keys and the two carousel keys are read only by screen readers, and `addToCart` names a button, so an empty string falls back to the default. Content from the API, such as headings, item set labels, notes and product names, isn't translated.

@@ -19,7 +19,8 @@ import './index.css';
 /** Renders each product as the pod's card, with its click tracking and callbacks. */
 function cardRenderer(
   { callbacks, translations }: IAgentRecommendationsProps,
-  trackClick: (product: IProduct, index: number) => void
+  trackClick: (product: IProduct, index: number) => void,
+  noteFor: (product: IProduct) => string | undefined
 ): RenderPropsChildren<{ product: IProduct; index: number }> {
   const onAddToCart = callbacks?.onAddToCart;
   return ({ product, index }) => (
@@ -29,6 +30,8 @@ function cardRenderer(
       linkClassName="cio-agent-recommendations-card"
       priceClassName="cio-agent-recommendations-card-price"
       formatPrice={callbacks?.formatPrice}
+      note={noteFor(product)}
+      noteClassName="cio-agent-recommendations-card-note"
       onClick={(event) => {
         trackClick(product, index);
         callbacks?.onProductClick?.(event, product);
@@ -48,14 +51,10 @@ function cardRenderer(
   );
 }
 
-/** The chip behind the products on screen stays in the row, selected, though the new options rarely repeat it. */
-function chipsOnScreen(options: string[], active: string | null): string[] {
-  return active && !options.includes(active) ? [active, ...options] : options;
-}
-
 /**
- * Pre-built recommendations pod for a product page: an AI-written title, options that narrow the
- * pod to one interest, and a carousel of products picked for the product being viewed.
+ * Pre-built recommendations pod for a product page: the pod's heading, item sets that switch its
+ * products without a new request, and a carousel of products picked for the product being viewed,
+ * with a note on some of them.
  *
  * Renders nothing once a request settles without products, so whatever the page already had in
  * that slot shows through instead of an empty shell.
@@ -72,8 +71,16 @@ function chipsOnScreen(options: string[], active: string | null): string[] {
 export default function CioAgentRecommendations(
   props: IAgentRecommendationsProps
 ) {
-  const { title, products, isLoading, refinement, containerRef, trackClick } =
-    useAgentRecommendations(props);
+  const {
+    title,
+    description,
+    products,
+    noteFor,
+    itemSets,
+    isLoading,
+    containerRef,
+    trackClick,
+  } = useAgentRecommendations(props);
   const { translations } = props;
 
   // A control-group shopper gets no pod, only a node the view event can be tied to, so both arms of
@@ -97,10 +104,10 @@ export default function CioAgentRecommendations(
     );
   }
 
-  const chips = chipsOnScreen(refinement.options, refinement.active);
-
   const isFirstLoad = isLoading && products.length === 0;
-  if (!isFirstLoad && products.length === 0) return null;
+  // A pod whose tiles all sit in its item sets shows its chips until one is picked.
+  const isEmpty = products.length === 0 && itemSets.options.length === 0;
+  if (!isFirstLoad && isEmpty) return null;
 
   return (
     <div
@@ -130,7 +137,12 @@ export default function CioAgentRecommendations(
         ) : (
           <>
             <h2 className="cio-agent-recommendations-title">{title}</h2>
-            {chips.length > 0 && (
+            {description && (
+              <p className="cio-agent-recommendations-description">
+                {description}
+              </p>
+            )}
+            {itemSets.options.length > 0 && (
               <div
                 className="cio-agent-recommendations-refinement"
                 role="group"
@@ -139,31 +151,27 @@ export default function CioAgentRecommendations(
                   translations
                 )}
               >
-                {chips.map((option) => (
+                {itemSets.options.map((itemSet) => (
                   <button
-                    key={option}
+                    key={itemSet.id}
                     type="button"
                     className="cio-agent-chip cio-agent-recommendations-option"
-                    aria-pressed={option === refinement.active}
-                    // Not `disabled`: that would drop keyboard focus from the chip just pressed.
-                    aria-disabled={isLoading || undefined}
-                    onClick={() => {
-                      if (!isLoading && option !== refinement.active) {
-                        refinement.refine(option);
-                      }
-                    }}
+                    aria-pressed={itemSets.selected.includes(itemSet.id)}
+                    onClick={() => itemSets.toggle(itemSet.id)}
                   >
-                    {option}
+                    {itemSet.label}
                   </button>
                 ))}
               </div>
             )}
-            <ProductCarousel
-              products={products}
-              label={title}
-              translations={translations}
-              productCardOverride={cardRenderer(props, trackClick)}
-            />
+            {products.length > 0 && (
+              <ProductCarousel
+                products={products}
+                label={title}
+                translations={translations}
+                productCardOverride={cardRenderer(props, trackClick, noteFor)}
+              />
+            )}
           </>
         )}
       </section>

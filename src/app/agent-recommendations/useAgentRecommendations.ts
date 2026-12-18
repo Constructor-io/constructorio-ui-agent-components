@@ -6,6 +6,7 @@ import { componentName } from '@src/utils/libraryTag';
 import useCioClient from '../shared/hooks/useCioClient';
 import useViewportTracking from '../shared/hooks/useViewportTracking';
 
+import { tileKey } from './podModule';
 import useAgentRecommendationsData, {
   type RecommendationsData,
 } from './useAgentRecommendationsData';
@@ -20,8 +21,8 @@ export interface UseAgentRecommendationsReturn extends RecommendationsData {
 }
 
 /**
- * Everything CioAgentRecommendations renders and tracks: the pod's state, the refinement options,
- * the ref that sends the view event, and the click tracking for its cards.
+ * Everything CioAgentRecommendations renders and tracks: the pod's state, its item sets, the ref
+ * that sends the view event, and the click tracking for its cards.
  */
 export default function useAgentRecommendations(
   props: IAgentRecommendationsProps
@@ -62,6 +63,10 @@ export default function useAgentRecommendations(
     contentKey: isControl
       ? 'control'
       : (products.length > 0 && resultId) || null,
+    // An item set swaps the tiles without a new response: the new ones are watched for the view.
+    tilesKey: products
+      .map((product) => tileKey(product.itemId, product.variationId))
+      .join(),
   });
 
   return { ...data, containerRef, trackClick: tracking.trackClick };

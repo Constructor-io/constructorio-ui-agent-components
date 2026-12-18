@@ -18,8 +18,8 @@ The pod sends Constructor's recommendation tracking events itself, through its J
   {`
 | Event | Sent when |
 |---|---|
-| \`trackRecommendationView\` | Once per response, when at least half the pod and at least one product are in view (half of the viewport for an element taller or wider than it). \`items\` = the products in view, \`resultId\` = the response's \`result_id\`, \`seedItemIds\` = \`itemId\`. Scrolling away and back sends nothing more |
-| \`trackRecommendationClick\` | A product card is clicked, with its 1-based \`resultPositionOnPage\` in the carousel and the \`strategyId\` that picked it |
+| \`trackRecommendationView\` | Once per response, when at least half the pod and at least one product are in view (half of the viewport for an element taller or wider than it). \`items\` = the products in view, \`resultId\` = the pod's \`result_id\`, \`seedItemIds\` = \`itemId\`. Scrolling away and back sends nothing more |
+| \`trackRecommendationClick\` | A product card is clicked, with its 1-based \`resultPositionOnPage\` among the products on screen (those of the selected item set, if any) and the \`strategyId\` that picked it (\`module_generated\` for a product only an item set shows) |
 `}
 </Markdown>
 

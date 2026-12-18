@@ -8,7 +8,7 @@ React components for Constructor.io's agentic experiences.
 | Component | |
 |---|---|
 | Agent Overview | AI Overview above your search results: a short AI-written summary and the products picked for the search |
-| Agent Recommendations | A recommendations pod for a product page, refined by the shopper |
+| Agent Recommendations | A recommendations pod for a product page, with item sets the shopper switches between |
 | Query Refinement | Shoppers narrow your product listing page in their own words or with a chip; the agent rewrites the filters and your page runs its search |
 
 **[Documentation →](https://constructor-io.github.io/constructorio-ui-agent-components/)**

@@ -5,7 +5,7 @@ import * as RecommendationsStories from '../reference/CioAgentRecommendations.st
 
 # Integration Guide
 
-Agent Recommendations is a recommendations pod for a product page: an AI-written title, a carousel of products picked for the product being viewed, and options such as "Slim cardholders" that reload the pod for one interest.
+Agent Recommendations is a recommendations pod for a product page: the pod's heading, a carousel of products picked for the product being viewed, and, when the pod has them, item sets such as "For the weekend" that switch the products without a new request and notes on some products.
 
 1. **Install**
 
@@ -21,21 +21,15 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
    - **Fallback: pass your index key as `apiKey`**, and the pod creates its own client, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`. Use it only when your site has no Constructor JS client.
 
    ```jsx
-   // Your site's client, the one your search uses:
    import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
-   import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
 
+   // Your site's client, the one your search uses:
    const cioJsClient = new ConstructorIOClient({
      apiKey: 'YOUR_API_KEY',
      sendTrackingEvents: true, // needed for Agent Recommendations' tracking events
      userId, // when the shopper is logged in
      segments,
    });
-
-   <CioAgentRecommendations cioJsClient={cioJsClient} podId="complementary_items" itemId={product.id} />;
-
-   // Fallback, without one:
-   <CioAgentRecommendations apiKey="YOUR_API_KEY" podId="complementary_items" itemId={product.id} />;
    ```
 
    Pass one or the other. If you pass both, `cioJsClient` is used. The pod sends its tracking events through that client, so create it with `sendTrackingEvents: true`: without it the pod sends no events and logs a warning.
@@ -47,17 +41,19 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
    import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
    <CioAgentRecommendations
-     cioJsClient={cioJsClient}
+     cioJsClient={cioJsClient} // or apiKey="YOUR_API_KEY"
      podId="complementary_items"
      itemId={product.id}
    />;
    ```
 
-   - Ask your Integration Engineer which pod to use, such as `complementary_items`. For now `podId` only identifies the pod for tracking purposes.
+   - Set `podId` to the ID of a pod set up for your index key in the Merchant Dashboard, such as `complementary_items`, exactly as it is written there. The pod chooses the products, the heading and the item sets. Ask your Integration Engineer if you're unsure which pod to use.
    - A new `podId`, `itemId` or `variationId` starts a new pod.
    - The pod renders nothing when the request fails or returns no products, so the page looks as it did without it.
 
-   This is the pod with the stylesheet and no customization, live against a demo key:
+   Until `/recommendations/zero_state` is turned on for your key, its request answers 403 with the code `forbidden` and the pod renders nothing.
+
+   This is the pod with the stylesheet and no customization, with example content until the demo key is served:
 
    <Canvas of={RecommendationsStories.Default} />
 
@@ -71,16 +67,15 @@ Agent Recommendations is a recommendations pod for a product page: an AI-written
 
 ### Checking it works
 
-Open a product page. In the network tab, filter on `agent_insights/recommendations`: a `POST` answers 200 and the pod appears. Scroll it into view, then filter on `behavioral_action`: the view event is sent, and clicking a product sends the click event.
+Open a product page. In the network tab, filter on `agent_insights/recommendations/zero_state`: a `POST` answers 200 and the pod appears. Scroll it into view, then filter on `behavioral_action`: the view event is sent, and clicking a product sends the click event.
 
 ### Nothing renders
 
 One of these happened:
 
-- **No products.** The agent found nothing to recommend for the product.
+- **No products.** The pod found nothing to recommend for the product.
 - **No request.** Without a key, or in the control arm of an A/B test (`abTest.isControl`), which renders only an invisible placeholder for the view event.
-- **It fails.** An error status or a network failure.
-- **The client is too old.** A `cioJsClient` older than 2.96.0 has no agent methods: the pod logs a console error. Upgrade `@constructor-io/constructorio-client-javascript`.
+- **It fails.** An error status, a network failure, or no answer within the client's network timeout (30 seconds when it sets none). The pod logs the status, error code and trace id to the console. A 404 with the code `not_found` usually means `podId` doesn't match a pod in the Merchant Dashboard for your key. A 403 with the code `forbidden` means `/recommendations/zero_state` is not turned on for your key yet: ask your Integration Engineer.
 
 ### No tracking events are sent
 

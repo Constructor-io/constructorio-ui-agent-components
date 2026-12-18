@@ -40,6 +40,11 @@ interface UseViewportTrackingProps {
   onView: (viewed: number[] | null) => void;
   /** Identifies the response on screen, or `null` while the pod has nothing to show. */
   contentKey: string | null;
+  /**
+   * Identifies the tiles on screen, when they can change within one response (an item set the
+   * shopper picks): the new tiles are observed, and still count toward the response's one view.
+   */
+  tilesKey?: string;
 }
 
 /**
@@ -50,6 +55,7 @@ interface UseViewportTrackingProps {
 export default function useViewportTracking({
   onView,
   contentKey,
+  tilesKey,
 }: UseViewportTrackingProps): (node: HTMLElement | null) => void {
   const onViewRef = useRef(onView);
   const contentKeyRef = useRef(contentKey);
@@ -98,7 +104,7 @@ export default function useViewportTracking({
     contentKeyRef.current = contentKey;
     observeTiles();
     evaluate();
-  }, [contentKey, observeTiles, evaluate]);
+  }, [contentKey, tilesKey, observeTiles, evaluate]);
 
   const containerRef = useCallback(
     (node: HTMLElement | null) => {

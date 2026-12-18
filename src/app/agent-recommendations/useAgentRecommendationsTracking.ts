@@ -5,10 +5,6 @@ import type ConstructorIOClient from '@constructor-io/constructorio-client-javas
 import type { IProduct } from '@src/types';
 import { withLibraryTag } from '@src/utils/libraryTag';
 
-// TODO: placeholder for a tile whose response carries no `strategy.id`. The current endpoint does
-// not always send one; its replacement sends it on every tile, `module_generated` for module tiles.
-export const PLACEHOLDER_STRATEGY_ID = 'cio-agent-recommendations-placeholder';
-
 // The index section the pod's items come from. The events RFC asks for it explicitly on every event,
 // matching the request's section, rather than relying on the tracker's default.
 const SECTION = 'Products';
@@ -19,9 +15,9 @@ interface UseAgentRecommendationsTrackingProps {
   podId: string;
   /** The product on the page, sent as the recommendations' seed. */
   itemId: string;
-  /** The products on screen. */
+  /** The tiles on screen, for the current item set selection. */
   products: IProduct[];
-  /** The `result_id` of the response on screen. */
+  /** The pod's own `result_id` (`response.result_id`), not the response's. */
   resultId: string | null;
 }
 
@@ -83,10 +79,12 @@ export default function useAgentRecommendationsTracking({
 
   const trackClick = useCallback(
     (product: IProduct, index: number) => {
+      // A pod's tiles always carry `strategy.id` (`module_generated` on a module-only tile); one
+      // without it is sent without, rather than with a made-up value.
       tracker?.trackRecommendationClick({
         ...toItem(product),
         podId,
-        strategyId: product.strategyId ?? PLACEHOLDER_STRATEGY_ID,
+        strategyId: product.strategyId as string,
         ...(resultId && { resultId }),
         resultCount: products.length,
         resultPositionOnPage: index + 1,

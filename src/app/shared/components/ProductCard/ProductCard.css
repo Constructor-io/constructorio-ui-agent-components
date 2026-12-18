@@ -72,3 +72,27 @@
   color: var(--cio-color-primary);
   white-space: nowrap;
 }
+
+/* A short note on the product from the pod, under its price: a sparkle and the text in a soft
+   callout, so it reads as the agent's remark rather than product data. */
+.cio-agent-product-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border-radius: var(--cio-radius-md);
+  background: var(--cio-color-background-muted);
+  font-family: var(--cio-font-family);
+  font-size: var(--cio-font-size-xs);
+  line-height: 1.35;
+  color: var(--cio-color-primary);
+}
+
+.cio-agent-product-note svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--cio-color-accent);
+}

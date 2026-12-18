@@ -1,0 +1,39 @@
+.dark-store-recommendations {
+  padding: 24px;
+  background: #16181d;
+}
+
+.editorial-recommendations .cio-agent-recommendations {
+  padding-top: 24px;
+  border-top: 2px solid #111111;
+}
+
+.editorial-recommendations .cio-agent-recommendations-badge {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.editorial-recommendations .cio-agent-recommendations-card-note {
+  padding: 0 0 0 8px;
+  border-left: 2px solid #111111;
+  border-radius: 0;
+  background: none;
+}
+
+.tabs-recommendations .cio-agent-recommendations-refinement {
+  gap: 0;
+  border-bottom: 1px solid var(--cio-color-border);
+}
+
+.tabs-recommendations .cio-agent-recommendations-option {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--cio-color-primary);
+}
+
+.tabs-recommendations .cio-agent-recommendations-option[aria-pressed='true'] {
+  border-bottom-color: var(--cio-color-accent);
+  font-weight: var(--cio-font-weight-semibold);
+}
