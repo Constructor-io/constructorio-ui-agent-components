@@ -1,8 +1,105 @@
-import { Meta, Markdown } from '@storybook/addon-docs/blocks';
+import { Meta, Canvas, Markdown } from '@storybook/addon-docs/blocks';
+import * as DesignStories from '../examples/Designs.stories';
 
 <Meta title="Query Refinement/Customization" />
 
 # Customization
+
+## Designs
+
+Query Refinement can take your store's look without forking it. Each design below uses only the `theme` prop and CSS on [the documented classes](./?path=/docs/query-refinement-customization--docs#styling), live against a demo key. Scope your CSS under a class of your own, as these do, so it applies only where you place the component.
+
+### Dark store
+
+`theme` alone: a dark panel with light text, and chips that sit dark on it.
+
+<Canvas of={DesignStories.DarkStore} />
+
+```jsx
+<CioQueryRefinement
+  theme={{
+    background: '#16181d',
+    backgroundMuted: '#22252c',
+    primaryColor: '#f2f2f2',
+    mutedColor: '#a6aab3',
+    borderColor: '#3a3e47',
+    accentColor: '#8ab4ff',
+  }}
+/>
+```
+
+### Editorial
+
+No panel: a serif face, square chips and filters, and rules above and below in place of the muted surface.
+
+<Canvas of={DesignStories.Editorial} />
+
+```jsx
+<div className="editorial-refinement">
+  <CioQueryRefinement
+    theme={{
+      fontFamily: 'Georgia, "Times New Roman", serif',
+      primaryColor: '#111111',
+      accentColor: '#111111',
+      backgroundMuted: '#ffffff',
+      radiusLg: '0',
+      chipRadius: '0',
+    }}
+  />
+</div>
+```
+
+```css
+.editorial-refinement .cio-query-refinement-answer {
+  padding: 24px 0;
+  border-top: 2px solid #111111;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.editorial-refinement .cio-query-refinement-badge {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+```
+
+### Brand tint
+
+`theme` alone: the panel tinted in a brand colour, with the label's sparkle and the active filters in the accent.
+
+<Canvas of={DesignStories.BrandTint} />
+
+```jsx
+<CioQueryRefinement
+  theme={{
+    backgroundMuted: '#fff4ec',
+    borderColor: '#f3d3bd',
+    accentColor: '#b93a0b',
+    radiusLg: '20px',
+  }}
+/>
+```
+
+### Text links
+
+CSS alone: the chips as underlined links, for a quieter row that reads like suggestions in the copy.
+
+<Canvas of={DesignStories.TextLinks} />
+
+```css
+.text-links-refinement .cio-query-refinement-chips {
+  column-gap: var(--cio-spacing-lg);
+}
+
+.text-links-refinement .cio-query-refinement-chip,
+.text-links-refinement .cio-query-refinement-other {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+```
 
 ## Styling
 
@@ -30,11 +127,7 @@ The component is scoped to `.cio-query-refinement-root`, and every element has a
   .cio-query-refinement-error                 a notice, when the shopper's refinement fails
 ```
 
-Until the summary arrives, the answer holds the label and a `.cio-query-refinement-skeleton`. The box for the shopper's own words opens from "Something else", or shows at once when the agent sends no chips. When the shopper's refinement fails, the answer gives way to the error message and the box, which keeps their words; when a refinement the page started fails, there's only the box. The component fills its container's width.
-
-### Deprecated
-
-- `.cio-query-refinement-filter-new` and the `CioQueryRefinement.filters.added` translation are no longer used: an added filter shows no "New". They go in the next major release.
+Until the summary arrives, the answer holds the label and a `.cio-query-refinement-skeleton`. The box for the shopper's own words opens from "Something else", or shows at once when the agent sends no chips. When the shopper's refinement fails, the answer gives way to the error message and the box, which keeps their words; when a refinement the page started fails, there's only the box.
 
 ## Theming
 

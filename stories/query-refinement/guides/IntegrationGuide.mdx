@@ -23,24 +23,18 @@ Query Refinement narrows a product listing page (PLP) with the agent: shoppers t
    - **Fallback: pass your index key as `apiKey`**, and the component creates its own client, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`. Use it only when your site has no Constructor JS client.
 
    ```jsx
-   // Your site's client, the one your search uses:
    import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
-   import { CioQueryRefinement } from '@constructor-io/constructorio-ui-agent-components';
 
+   // Your site's client, the one your search uses:
    const cioJsClient = new ConstructorIOClient({
      apiKey: 'YOUR_API_KEY',
      sendTrackingEvents: true, // needed for Agent Recommendations' tracking events
      userId, // when the shopper is logged in
      segments,
    });
-
-   <CioQueryRefinement cioJsClient={cioJsClient} pageContext={pageContext} />;
-
-   // Fallback, without one:
-   <CioQueryRefinement apiKey="YOUR_API_KEY" pageContext={pageContext} />;
    ```
 
-   Pass one or the other. If you pass both, `cioJsClient` is used. The examples below use `cioJsClient`.
+   If you pass both, `cioJsClient` is used. It must be version 2.96.0 or later: an older one fails every refinement with `code: 'unsupported_client'`.
 
 3. **Render it** above your products, with the listing on screen as `pageContext`.
 
@@ -49,16 +43,16 @@ Query Refinement narrows a product listing page (PLP) with the agent: shoppers t
    import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
    <CioQueryRefinement
-     cioJsClient={cioJsClient}
+     cioJsClient={cioJsClient} // or apiKey="YOUR_API_KEY"
      pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
      parentResultId={searchResponse.result_id}
      callbacks={{ onListingChange: (next) => runSearch(next) }}
    />;
    ```
 
-   - `pageContext` is the listing on screen: its search term or category, and its active filters, as in your search or browse request. For a category page, send `browse_filter: { name: 'group_id', value: '<group id>' }` in place of, or beside, `search_term`.
+   - `pageContext` holds the listing's search term or category, and its active filters, as in your search or browse request. For a category page, send `browse_filter: { name: 'group_id', value: '<group id>' }` in place of, or beside, `search_term`.
    - `parentResultId` is the `result_id` of the search or browse response the listing came from. Pass it: it will join refinements to their page in analytics. It isn't sent yet: the JS client has no parameter for it, and the join starts in a later release.
-   - Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready. A refinement that fails leaves the listing as it was and shows no summary or chips, except those that arrived before the agent reported a `server_error`. A `cioJsClient` older than 2.96.0 fails every refinement with `code: 'unsupported_client'`.
+   - Never hold your page for it: render your products right away, and the summary and chips arrive when they're ready. A refinement that fails leaves the listing as it was and shows no summary or chips, except those that arrived before the agent reported a `server_error`.
 
    This is the component with the stylesheet and no customization, on the demo index:
 

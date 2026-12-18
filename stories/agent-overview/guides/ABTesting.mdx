@@ -15,12 +15,12 @@ const testCell = window.cnstrc?.testCell;
 
 <CioAgentOverview
   apiKey="YOUR_API_KEY"
-  pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
+  agenticPromises={searchResponse?.response?.agentic_promises}
   abTest={{
     isControl: shopperIsInControlArm,
     testCells: testCell ? { constructorio: testCell } : undefined,
   }}
-/>
+/>;
 ```
 
 - `abTest.testCells` is sent as `ef-<testName>` on the overview's request. If you pass your own `cioJsClient`, set `testCells` on that client instead: the overview logs a warning and ignores `abTest.testCells`.

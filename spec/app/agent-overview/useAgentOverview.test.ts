@@ -14,7 +14,7 @@ import * as factories from '@spec/factory';
 import { streamAgentOverview } from '@src/app/agent-overview/agentOverviewClient';
 import useAgentOverview from '@src/app/agent-overview/useAgentOverview';
 import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
-import type { IAgentOverviewProps } from '@src/types';
+import type { IAgentOverviewProps, IListingPageContext } from '@src/types';
 
 vi.mock(
   '@src/app/agent-overview/agentOverviewClient',
@@ -27,9 +27,9 @@ vi.mock(
 const mockedStream = vi.mocked(streamAgentOverview);
 
 // build() deep-copies its params, so every call makes new but equal objects, as a page does when it
-// re-renders with the same search.
+// re-renders with the same search. Overrides replace, not merge into, the built props.
 function build(overrides: Partial<IAgentOverviewProps> = {}) {
-  return factories.agentOverviewProps.build(overrides);
+  return { ...factories.agentOverviewProps.build(), ...overrides };
 }
 
 const nextSearch = () => factories.overviewSearch('gift for dad');
@@ -516,7 +516,12 @@ describe('useAgentOverview', () => {
       }
     );
 
-    rerender(build({ pageContext: nextSearch(), callbacks: { onNoOverview } }));
+    rerender(
+      build({
+        agenticPromises: factories.promisesFor(nextSearch()),
+        callbacks: { onNoOverview },
+      })
+    );
     act(() => {
       first.push(start);
       first.push(message('stale'));
@@ -543,7 +548,7 @@ describe('useAgentOverview', () => {
     });
     const firstSignal = mockedStream.mock.calls[0][2]!;
 
-    rerender(build({ pageContext: nextSearch() }));
+    rerender(build({ agenticPromises: factories.promisesFor(nextSearch()) }));
 
     expect(firstSignal.aborted).toBe(true);
     expect(mockedStream).toHaveBeenCalledTimes(2);
@@ -582,13 +587,14 @@ describe('useAgentOverview', () => {
     );
     await waitFor(() => expect(result.current.status).toBe('done'));
 
-    rerender({
-      ...build(),
-      pageContext: {
-        page_type: 'plp',
-        browse_filter: { name: 'group_id', value: 'shoes' },
-      },
-    });
+    rerender(
+      build({
+        agenticPromises: factories.promisesFor({
+          page_type: 'plp',
+          browse_filter: { name: 'group_id', value: 'shoes' },
+        }),
+      })
+    );
     expect(result.current.status).toBe('idle');
     expect(result.current.sections).toEqual([]);
   });
@@ -602,32 +608,21 @@ describe('useAgentOverview', () => {
     expect(mockedStream).toHaveBeenCalledTimes(1);
   });
 
-  describe('with a client and pageContext', () => {
+  describe('with a client and the promised search', () => {
+    const search = (filters = { color: ['Black'] }): IListingPageContext => ({
+      page_type: 'plp',
+      search_term: 'gift for dad',
+      filters,
+    });
     const direct = (
       overrides: Partial<IAgentOverviewProps> = {}
     ): IAgentOverviewProps => ({
       cioJsClient: factories.hostClient(),
-      pageContext: {
-        page_type: 'plp',
-        search_term: 'gift for dad',
-        filters: { color: ['Black'] },
-      },
+      agenticPromises: factories.promisesFor(search()),
       ...overrides,
     });
 
-    it('should request the overview for the search on screen', async () => {
-      mockedStream.mockReturnValue(
-        streamOf(start, itemResults('A', 's1', ['a']), end)
-      );
-      const { result } = renderHook(() => useAgentOverview(direct()));
-
-      await waitFor(() => expect(result.current.status).toBe('done'));
-      const [client, pageContext] = mockedStream.mock.calls[0];
-      expect(client).toEqual(factories.hostClient());
-      expect(pageContext).toEqual(direct().pageContext);
-    });
-
-    it('should not refetch for an equal pageContext, but should for a new filter', () => {
+    it('should not refetch for an equal search, but should for a new filter', () => {
       mockedStream.mockImplementation(() => controlledStream().stream);
       const { rerender } = renderHook((props) => useAgentOverview(props), {
         initialProps: direct(),
@@ -637,39 +632,15 @@ describe('useAgentOverview', () => {
 
       rerender(
         direct({
-          pageContext: {
-            page_type: 'plp',
-            search_term: 'gift for dad',
-            filters: { color: ['Red'] },
-          },
+          agenticPromises: factories.promisesFor(search({ color: ['Red'] })),
         })
       );
       expect(mockedStream).toHaveBeenCalledTimes(2);
       expect(mockedStream.mock.calls[0][2]!.aborted).toBe(true);
     });
 
-    it('should not restart when parentResultId arrives for the same search', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const { rerender } = renderHook((props) => useAgentOverview(props), {
-        initialProps: direct(),
-      });
-      rerender(direct({ parentResultId: 'search-result-1' }));
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(false);
-    });
-
     it.each([
       ['no key', direct({ cioJsClient: undefined })],
-      [
-        'a listing without a search term',
-        direct({
-          pageContext: {
-            page_type: 'plp',
-            browse_filter: { name: 'group_id', value: 'shoes' },
-          },
-        }),
-      ],
-      ['no pageContext', direct({ pageContext: null })],
       [
         'the control arm of an A/B test',
         direct({ abTest: { isControl: true } }),

@@ -50,7 +50,7 @@ describe('useAgentOverview: a slow commit', () => {
   function Overview({ search }: { search: IListingPageContext }) {
     latest = useAgentOverview({
       cioJsClient: client,
-      pageContext: search,
+      agenticPromises: factories.promisesFor(search),
       callbacks: { onNoOverview, onError },
     });
     useLayoutEffect(() => {

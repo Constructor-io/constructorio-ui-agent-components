@@ -1,9 +1,108 @@
 import { Meta, Canvas, Markdown } from '@storybook/addon-docs/blocks';
-import * as LayoutStories from '../examples/Layout.stories';
+import * as DesignStories from '../examples/Designs.stories';
 
 <Meta title="Agent Overview/Customization" />
 
 # Customization
+
+## Designs
+
+The overview can take your store's look without forking it. Each design below uses only the `theme` prop and CSS on [the documented classes](./?path=/docs/agent-overview-customization--docs#styling), live against a demo key. Scope your CSS under a class of your own, as these do, so it applies only where you place the overview.
+
+### Dark store
+
+`theme` alone: a dark panel and cards, light text. Product photos stay on white, so packshots don't disappear into the dark.
+
+<Canvas of={DesignStories.DarkStore} />
+
+```jsx
+<CioAgentOverview
+  theme={{
+    background: '#16181d',
+    backgroundMuted: '#22252c',
+    primaryColor: '#f2f2f2',
+    productNameColor: '#f2f2f2',
+    mutedColor: '#a6aab3',
+    borderColor: '#3a3e47',
+    accentColor: '#8ab4ff',
+  }}
+/>
+```
+
+### Editorial
+
+No panel: a serif face, square corners, and rules above and below in place of the muted card. `backgroundMuted` matches the page, so "Show more" fades into it.
+
+<Canvas of={DesignStories.Editorial} />
+
+```jsx
+<div className="editorial-overview">
+  <CioAgentOverview
+    theme={{
+      fontFamily: 'Georgia, "Times New Roman", serif',
+      primaryColor: '#111111',
+      backgroundMuted: '#ffffff',
+      radiusLg: '0',
+      chipRadius: '0',
+    }}
+  />
+</div>
+```
+
+```css
+.editorial-overview .cio-agent-overview-card {
+  padding: 24px 0;
+  border-top: 2px solid #111111;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.editorial-overview .cio-agent-overview-badge {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.editorial-overview .cio-agent-overview-product {
+  border: 1px solid #e5e5e5;
+}
+```
+
+### Brand tint
+
+`theme` alone: the panel tinted in a brand colour, the label's sparkle in the accent, and rounder corners.
+
+<Canvas of={DesignStories.BrandTint} />
+
+```jsx
+<CioAgentOverview
+  theme={{
+    backgroundMuted: '#fff4ec',
+    borderColor: '#f3d3bd',
+    accentColor: '#b93a0b',
+    radiusLg: '20px',
+  }}
+/>
+```
+
+### Tall cards
+
+CSS alone: the photo above the text instead of beside it, for catalogs where the product photo sells. The loading placeholder keeps the compact cards' shape, so the row grows when the products arrive.
+
+<Canvas of={DesignStories.TallCards} />
+
+```css
+.tall-cards-overview .cio-agent-overview-product {
+  flex-basis: 168px;
+}
+
+.tall-cards-overview .cio-agent-overview-product-link {
+  flex-direction: column;
+}
+
+.tall-cards-overview .cio-agent-overview-product-image {
+  width: 100%;
+  aspect-ratio: 1;
+}
+```
 
 ## Styling
 
@@ -34,25 +133,7 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
 
 Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, a row of chips, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-chips` and `.cio-agent-skeleton-products`. Chips are added as categories arrive, and the first stays selected. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
-Each card names its category in muted text above the product's name, and cards keep one width, so a short answer leaves the rest of the row empty instead of stretching its cards. How the row fills depends on the answer's shape:
-
-- **One category**, such as a search for one kind of product: the row shows its products.
-- **Several categories with one product each**: the row shows every product.
-- **Several categories, some with several products**, such as a routine: a chip per category above the row, the first selected; the shopper picks another chip to see its products.
-
-When a category comes without a title, there's nothing to name it by: its cards carry no category, and the row shows every product, without chips.
-
-<Canvas of={LayoutStories.MultiCategory} />
-
-<Canvas of={LayoutStories.MultiCategoryChips} />
-
-The overview fills its container's width:
-
-<Canvas of={LayoutStories.SmallContainer} />
-
-### Deprecated
-
-- `.cio-agent-overview-title` is no longer rendered: each card names its category instead. It goes in the next major release.
+Each card names its category in muted text above the product's name, and cards keep one width, so a short answer leaves the rest of the row empty instead of stretching its cards. The row shows the answer's products: those of its one category, or one from each of several. When a category comes without a title, its cards carry no category.
 
 ## Theming
 

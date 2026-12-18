@@ -286,20 +286,29 @@ export interface IAgentTrackingConfigs {
   enabled?: boolean;
 }
 
+/**
+ * One entry of a Constructor search response's `agentic_promises`: an agent call that search's
+ * classifier found worth making for the query. Only the fields the components read are typed.
+ */
+export interface IAgenticPromise {
+  /** The slot the promise fills. The AI Overview's is `search_ai_overview`. */
+  pod?: { id?: string } | null;
+  /** The request search prepared: the search it was made for, as `page_context`. */
+  body?: { page_context?: IListingPageContext | null } | null;
+}
+
 /** Props for the CioAgentOverview component. */
 export interface IAgentOverviewProps extends IAgentClientProps {
   /**
-   * The search on screen: its `search_term` and active filters, as Query Refinement takes it. With
-   * `apiKey` or `cioJsClient`, the overview is requested for this search; a new search term or
-   * filter starts a new one. A listing without a search term gets no overview.
+   * Required for an overview: the `agentic_promises` of the search response on screen
+   * (`response.agentic_promises`, as `cioJsClient.search.getSearchResults` returns it). Search's
+   * classifier adds the AI Overview's promise (`pod.id` `search_ai_overview`) for queries an
+   * overview helps, and the overview is requested for the search and filters that promise names.
+   * Without it, nothing is requested or shown. Pass `null` (or `undefined`) while the next response
+   * loads: the overview on screen stays until promises replace it, as when a sort or a second page
+   * reloads the same search. Left out altogether, the component warns once in the console.
    */
-  pageContext?: IListingPageContext | null;
-  /**
-   * Recommended: the `result_id` of the search response, which joins the overview to its search in
-   * analytics. Not sent yet: the JS client has no parameter for it, so pass it now and the join
-   * starts once it does.
-   */
-  parentResultId?: string;
+  agenticPromises?: IAgenticPromise[] | null;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
   theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */

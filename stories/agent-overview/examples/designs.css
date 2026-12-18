@@ -1,0 +1,32 @@
+.dark-store-overview {
+  padding: 24px;
+  background: #16181d;
+}
+
+.editorial-overview .cio-agent-overview-card {
+  padding: 24px 0;
+  border-top: 2px solid #111111;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.editorial-overview .cio-agent-overview-badge {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.editorial-overview .cio-agent-overview-product {
+  border: 1px solid #e5e5e5;
+}
+
+.tall-cards-overview .cio-agent-overview-product {
+  flex-basis: 168px;
+}
+
+.tall-cards-overview .cio-agent-overview-product-link {
+  flex-direction: column;
+}
+
+.tall-cards-overview .cio-agent-overview-product-image {
+  width: 100%;
+  aspect-ratio: 1;
+}
