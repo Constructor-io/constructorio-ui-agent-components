@@ -7,7 +7,7 @@ import * as OverviewStories from '../reference/CioAgentOverview.stories';
 
 Agent Overview is an AI Overview above your search results: an AI-written summary and a row of products picked for the search on screen. The agent may also answer with the summary alone, and the overview then shows just the text. When the agent has nothing to show for a search, it renders nothing.
 
-The overview runs only for searches that Constructor search's classifier finds intent-rich, such as "gift for my dad who loves grilling". For those, your search response carries an AI Overview **agentic promise**, which names the search and filters to give an overview for. You pass the search response, and the overview does the rest. A keyword search such as "nike" gets no promise, so the overview makes no request and renders nothing.
+The overview runs only for searches that Constructor search's classifier finds intent-rich, such as "gift for my dad who loves grilling". For those, your search response carries an AI Overview **agentic promise**, which names the search and filters to give an overview for. You pass the search response's promises, and the overview does the rest. A keyword search such as "nike" gets no promise, so the overview makes no request and renders nothing.
 
 **Before you start**, ask your Integration Engineer to turn AI Overview on for your index key, and agentic promises on for your search.
 
@@ -25,44 +25,32 @@ The overview runs only for searches that Constructor search's classifier finds i
    - **Fallback: pass your index key as `apiKey`**, and the overview creates its own client, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`. Use it only when your site has no Constructor JS client.
 
    ```jsx
-   // Your site's client, the one your search uses:
    import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
-   import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
 
+   // Your site's client, the one your search uses:
    const cioJsClient = new ConstructorIOClient({
      apiKey: 'YOUR_API_KEY',
      sendTrackingEvents: true, // needed for Agent Recommendations' tracking events
      userId, // when the shopper is logged in
      segments,
    });
-
-   <CioAgentOverview
-     cioJsClient={cioJsClient}
-     agenticPromises={searchResponse?.response?.agentic_promises}
-   />;
-
-   // Fallback, without one:
-   <CioAgentOverview
-     apiKey="YOUR_API_KEY"
-     agenticPromises={searchResponse?.response?.agentic_promises}
-   />;
    ```
 
    Pass one or the other. If you pass both, `cioJsClient` is used.
 
-3. **Render it** above your search results, with the `agentic_promises` of the search response on screen as `agenticPromises`.
+3. **Render it** above your search results, with your search response's `agentic_promises` as `agenticPromises`.
 
    ```jsx
    import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
    import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
    <CioAgentOverview
-     cioJsClient={cioJsClient}
+     cioJsClient={cioJsClient} // or apiKey="YOUR_API_KEY"
      agenticPromises={searchResponse?.response?.agentic_promises}
    />;
    ```
 
-   - `agenticPromises` is `response.agentic_promises` of the search response on screen, as `cioJsClient.search.getSearchResults` returns it. If your server reshapes search responses, pass that array on unchanged. The overview is requested only when it holds a promise with `pod.id` `search_ai_overview`, for the search term and filters in that promise's `body.page_context`.
+   - Pass `response.agentic_promises` as `cioJsClient.search.getSearchResults` returns it. If your server reshapes search responses, pass that array on unchanged. The overview is requested for the search term and filters its `search_ai_overview` promise names.
    - Promises that name a new search term or filters start a new overview and stop the one still streaming. A sort or a second page of the same search carries the same promise, so the overview stays. Promises without it, such as a keyword search's or a category page's, clear it.
    - While the next response loads, pass `null` or `undefined`, or keep passing the last promises: the overview on screen stays until new promises replace it. Leave the prop out altogether and the component warns once in the console.
    - Render your results as soon as search returns: the overview never holds them up. When the request fails or the agent has neither text nor products for the search, the overview renders nothing, so the page looks as it did without it.
