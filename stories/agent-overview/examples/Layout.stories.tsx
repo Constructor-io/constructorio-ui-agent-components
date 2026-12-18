@@ -20,7 +20,6 @@ function Demo({ search, ...props }: DemoArgs) {
     <CioAgentOverview
       apiKey={DEMO_API_KEY}
       {...props}
-      pageContext={{ page_type: 'plp', search_term: search }}
       searchResponse={demoSearchResponse(search)}
     />
   );
@@ -91,7 +90,6 @@ export const MultiCategoryChips: Story = {
     <CioAgentOverview
       {...args}
       cioJsClient={multiCategoryClient()}
-      pageContext={{ page_type: 'plp', search_term: multiCategoryFixedSearch }}
       searchResponse={demoSearchResponse(multiCategoryFixedSearch)}
     />
   ),

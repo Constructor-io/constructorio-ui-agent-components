@@ -29,12 +29,11 @@ import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
 <CioAgentOverview
   apiKey="YOUR_API_KEY"
-  pageContext={{ page_type: 'plp', search_term: searchTerm, filters }}
   searchResponse={searchResponse}
 />;
 ```
 
-The overview is requested only when `searchResponse`, the response of the search on screen, holds the AI Overview's agentic promise.
+The overview is requested only when `searchResponse`, the response of the search on screen, holds the AI Overview's agentic promise, for the search that promise names.
 
 Agent Recommendations, on your product page:
 

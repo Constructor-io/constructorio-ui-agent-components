@@ -14,7 +14,7 @@ export const singleCategorySearch =
 
 /** The stories' args: the component's props, plus the search on screen. */
 export type DemoArgs = IAgentOverviewProps & {
-  /** The search on screen, passed as `pageContext.search_term`. */
+  /** The search on screen, which the demo's search response promises an overview for. */
   search: string;
 };
 
@@ -31,7 +31,7 @@ export function demoSearchResponse(
       agentic_promises: [
         {
           pod: { id: 'search_ai_overview' },
-          body: { page_context: { search_term: search } },
+          body: { page_context: { page_type: 'plp', search_term: search } },
         },
       ],
     },
@@ -46,20 +46,14 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
   search: {
     control: 'text',
     description:
-      'Not a prop: the search on screen. The demo passes it as `pageContext.search_term` with the demo key.',
+      'Not a prop: the search on screen. The demo builds a search response whose AI Overview promise names it.',
     table: { category: 'Demo' },
-  },
-  pageContext: {
-    control: false,
-    table: { type: { summary: 'IListingPageContext | null' } },
-    description:
-      "The search on screen: `{ page_type: 'plp', search_term, filters }`. Set by this demo from `search`.",
   },
   searchResponse: {
     control: false,
     table: { type: { summary: 'IAgentOverviewSearchResponse | null' } },
     description:
-      'The response of the search on screen. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview` for the search term. Set by this demo to a response with that promise.',
+      'The response of the search on screen. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview`, for the search and filters in its `body.page_context`. Set by this demo to a response with that promise.',
   },
   cioJsClient: { control: false },
   theme: {

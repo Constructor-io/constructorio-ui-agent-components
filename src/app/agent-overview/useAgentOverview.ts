@@ -1,8 +1,7 @@
-import type { IAgentOverviewProps } from '@src/types';
-
 import useCioClient from '../shared/hooks/useCioClient';
 
 import useAgentOverviewData, {
+  type AgentOverviewSearchProps,
   type UseAgentOverviewReturn,
 } from './useAgentOverviewData';
 
@@ -14,7 +13,7 @@ export type { UseAgentOverviewReturn };
  * Recommendations.
  */
 export default function useAgentOverview(
-  props: IAgentOverviewProps
+  props: AgentOverviewSearchProps
 ): UseAgentOverviewReturn {
   const client = useCioClient(props, 'agent-overview');
   return useAgentOverviewData(props, client);

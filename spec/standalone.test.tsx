@@ -1,10 +1,10 @@
 import { act } from '@testing-library/react';
 
-import { overviewSearch } from '@spec/factory';
+import { searchResponseFor } from '@spec/factory';
 
 import CioAgentOverview from '@src/standalone';
 
-const searchFor = (search: string) => overviewSearch(search);
+const searchFor = (search: string) => searchResponseFor(search);
 
 vi.mock('@src/app/query-refinement', () => ({
   default: (props: { pageContext?: { search_term?: string } }) => (
@@ -20,7 +20,7 @@ vi.mock('@src/app/agent-overview', () => ({
   default: (props: Record<string, unknown>) => (
     <div
       data-testid="mock-agent-overview"
-      data-page-context={JSON.stringify(props.pageContext)}
+      data-search-response={JSON.stringify(props.searchResponse)}
     />
   ),
 }));
@@ -52,7 +52,7 @@ describe('CioAgentOverview standalone', () => {
       act(() => {
         result = CioAgentOverview.init({
           selector: '#agent-root',
-          pageContext: searchFor('buy shoes'),
+          searchResponse: searchFor('buy shoes'),
         });
       });
 
@@ -68,7 +68,7 @@ describe('CioAgentOverview standalone', () => {
 
       const result = CioAgentOverview.init({
         selector: '#nonexistent',
-        pageContext: searchFor('buy shoes'),
+        searchResponse: searchFor('buy shoes'),
       });
 
       expect(result).toBeUndefined();
@@ -83,7 +83,7 @@ describe('CioAgentOverview standalone', () => {
       act(() => {
         CioAgentOverview.init({
           selector: '#agent-root',
-          pageContext: searchFor('first intent'),
+          searchResponse: searchFor('first intent'),
         });
       });
 
@@ -91,7 +91,7 @@ describe('CioAgentOverview standalone', () => {
       act(() => {
         result = CioAgentOverview.init({
           selector: '#agent-root',
-          pageContext: searchFor('second intent'),
+          searchResponse: searchFor('second intent'),
         });
       });
 
@@ -103,7 +103,7 @@ describe('CioAgentOverview standalone', () => {
         act(() => {
           CioAgentOverview.init({
             selector: '#agent-root',
-            pageContext: searchFor('buy shoes'),
+            searchResponse: searchFor('buy shoes'),
             includeCSS: false,
           });
         })
@@ -116,14 +116,14 @@ describe('CioAgentOverview standalone', () => {
       act(() => {
         CioAgentOverview.init({
           selector: '#agent-root',
-          pageContext: searchFor('buy shoes'),
+          searchResponse: searchFor('buy shoes'),
         });
       });
 
       expect(() =>
         act(() => {
           CioAgentOverview.update('#agent-root', {
-            pageContext: searchFor('buy pants'),
+            searchResponse: searchFor('buy pants'),
           });
         })
       ).not.toThrow();
@@ -133,7 +133,7 @@ describe('CioAgentOverview standalone', () => {
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       CioAgentOverview.update('#agent-root', {
-        pageContext: searchFor('buy pants'),
+        searchResponse: searchFor('buy pants'),
       });
 
       expect(consoleSpy).toHaveBeenCalledWith(
@@ -149,7 +149,7 @@ describe('CioAgentOverview standalone', () => {
         .mockImplementation(() => {});
 
       CioAgentOverview.update('#nonexistent', {
-        pageContext: searchFor('buy pants'),
+        searchResponse: searchFor('buy pants'),
       });
 
       expect(consoleSpy).toHaveBeenCalledWith(
@@ -165,7 +165,7 @@ describe('CioAgentOverview standalone', () => {
       act(() => {
         CioAgentOverview.init({
           selector: '#agent-root',
-          pageContext: searchFor('buy shoes'),
+          searchResponse: searchFor('buy shoes'),
         });
       });
 
@@ -177,7 +177,7 @@ describe('CioAgentOverview standalone', () => {
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       CioAgentOverview.update('#agent-root', {
-        pageContext: searchFor('buy pants'),
+        searchResponse: searchFor('buy pants'),
       });
       expect(consoleSpy).toHaveBeenCalled();
 
@@ -193,14 +193,14 @@ describe('CioAgentOverview standalone', () => {
       act(() => {
         CioAgentOverview.init({
           selector: '#agent-root',
-          pageContext: searchFor('buy shoes'),
+          searchResponse: searchFor('buy shoes'),
         });
       });
 
       act(() => {
         CioAgentOverview.init({
           selector: '#agent-root-2',
-          pageContext: searchFor('buy pants'),
+          searchResponse: searchFor('buy pants'),
         });
       });
 
@@ -211,10 +211,10 @@ describe('CioAgentOverview standalone', () => {
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       CioAgentOverview.update('#agent-root', {
-        pageContext: searchFor('new'),
+        searchResponse: searchFor('new'),
       });
       CioAgentOverview.update('#agent-root-2', {
-        pageContext: searchFor('new'),
+        searchResponse: searchFor('new'),
       });
       expect(consoleSpy).toHaveBeenCalledTimes(2);
 

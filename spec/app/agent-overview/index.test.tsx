@@ -1,3 +1,4 @@
+import type { SearchResponse } from '@constructor-io/constructorio-client-javascript';
 import {
   act,
   fireEvent,
@@ -20,7 +21,7 @@ import * as factories from '@spec/factory';
 import CioAgentOverview from '@src/app/agent-overview';
 import { streamAgentOverview } from '@src/app/agent-overview/agentOverviewClient';
 import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
-import type { IAgentOverviewProps } from '@src/types';
+import type { IAgentOverviewProps, IListingPageContext } from '@src/types';
 
 vi.mock(
   '@src/app/agent-overview/agentOverviewClient',
@@ -32,8 +33,9 @@ vi.mock(
 
 const mockedStream = vi.mocked(streamAgentOverview);
 
+// Overrides replace the built props: fishery would merge a search response into the default one.
 function renderOverview(overrides: Partial<IAgentOverviewProps> = {}) {
-  const props = factories.agentOverviewProps.build(overrides);
+  const props = { ...factories.agentOverviewProps.build(), ...overrides };
   return render(<CioAgentOverview {...props} />);
 }
 
@@ -288,9 +290,10 @@ describe('CioAgentOverview', () => {
         end
       )
     );
-    const next = factories.agentOverviewProps.build({
-      pageContext: factories.overviewSearch('shampoo for dry hair'),
-    });
+    const next = {
+      ...props,
+      searchResponse: factories.searchResponseFor('shampoo for dry hair'),
+    };
     rerender(<CioAgentOverview {...next} />);
     await waitFor(() => expect(chips()).toEqual(['Mask*', 'Oil']));
     expect(productLinks()).toEqual(['/p/e', '/p/f']);
@@ -394,9 +397,9 @@ describe('CioAgentOverview', () => {
     expect(screen.getByText('AI summary')).toBeInTheDocument();
   });
 
-  it('should render nothing, without throwing, when pageContext is not an object', () => {
+  it('should render nothing, without throwing, when searchResponse is not an object', () => {
     const { container } = renderOverview({
-      pageContext: 'oops' as never,
+      searchResponse: 'oops' as never,
     });
     expectNothingShown(container);
     expect(mockedStream).not.toHaveBeenCalled();
@@ -542,21 +545,10 @@ describe('CioAgentOverview', () => {
     expectNothingShown(container);
   });
 
-  it('should render nothing, and make no request, for a page without a search term', () => {
-    const { container } = renderOverview({ pageContext: null });
-    expectNothingShown(container);
-    expect(mockedStream).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['without a search response', undefined],
-    [
-      'for a search response without its promise',
-      factories.searchResponseWith(),
-    ],
-  ])('should render nothing, and make no request, %s', (_, searchResponse) => {
-    const props = { ...factories.agentOverviewProps.build(), searchResponse };
-    const { container } = render(<CioAgentOverview {...props} />);
+  it('should render nothing, and make no request, when the promise names no search term', () => {
+    const { container } = renderOverview({
+      searchResponse: factories.searchResponseFor({ page_type: 'plp' }),
+    });
     expectNothingShown(container);
     expect(mockedStream).not.toHaveBeenCalled();
   });
@@ -673,5 +665,150 @@ describe('CioAgentOverview', () => {
     expect(root(container).style.getPropertyValue('--cio-color-primary')).toBe(
       '#123456'
     );
+  });
+
+  describe('with the search response', () => {
+    const searched = () =>
+      mockedStream.mock.calls.map(([, pageContext]) => pageContext);
+    const show = (searchResponse: IAgentOverviewProps['searchResponse']) => ({
+      ...factories.agentOverviewProps.build(),
+      searchResponse,
+    });
+
+    it("should take the JS client's search response as it comes", () => {
+      mockedStream.mockReturnValue(controlledStream().stream);
+      // Typed as getSearchResults returns it: the type check fails if a site would need a cast.
+      const searchResponse =
+        factories.searchResponseFor() as unknown as SearchResponse;
+      render(<CioAgentOverview {...show(searchResponse)} />);
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+    });
+
+    it('should request the overview for the search and filters its promise names', () => {
+      mockedStream.mockReturnValue(controlledStream().stream);
+      const promised: IListingPageContext = {
+        page_type: 'plp',
+        search_term: 'comfortable shoes for standing all day',
+        filters: { color: ['Black'] },
+      };
+      const { container } = render(
+        <CioAgentOverview
+          {...show(
+            factories.searchResponseWith(
+              factories.overviewPromise('other', 'search_other'),
+              factories.overviewPromise(promised)
+            )
+          )}
+        />
+      );
+      expect(searched()).toEqual([promised]);
+      expect(find(container, '.cio-agent-overview-card')).not.toBeNull();
+    });
+
+    it.each([
+      ['without a search response', undefined],
+      ['for a null search response', null],
+      ['for a response without agentic promises', { response: {} }],
+      [
+        'for a response whose promises are null',
+        { response: { agentic_promises: null } },
+      ],
+      ['for a response with no promises', factories.searchResponseWith()],
+      [
+        "for a response with another pod's promise only",
+        factories.searchResponseWith(
+          factories.overviewPromise(undefined, 'search_other')
+        ),
+      ],
+    ])(
+      'should render nothing, and make no request, %s',
+      (_, searchResponse) => {
+        const { container } = render(
+          <CioAgentOverview {...show(searchResponse)} />
+        );
+        expect(find(container, '.cio-agent-overview-card')).toBeNull();
+        expect(mockedStream).not.toHaveBeenCalled();
+      }
+    );
+
+    it('should keep the overview, without a new request, for a new response with the same promise', async () => {
+      mockedStream.mockReturnValue(
+        streamOf(start, message('Comfy picks.'), end)
+      );
+      const props = show(factories.searchResponseFor('buy shoes'));
+      const { container, rerender } = render(<CioAgentOverview {...props} />);
+      await screen.findByText('Comfy picks.');
+      // A sort or a second page: a new response, whose promise names the same search.
+      rerender(
+        <CioAgentOverview
+          {...props}
+          searchResponse={factories.searchResponseFor('buy shoes')}
+        />
+      );
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+      expect(find(container, '.cio-agent-overview-card')).not.toBeNull();
+    });
+
+    it('should keep the overview while the next response loads', async () => {
+      mockedStream.mockReturnValue(
+        streamOf(start, message('Comfy picks.'), end)
+      );
+      const props = show(factories.searchResponseFor('buy shoes'));
+      const { rerender } = render(<CioAgentOverview {...props} />);
+      await screen.findByText('Comfy picks.');
+      rerender(<CioAgentOverview {...props} searchResponse={null} />);
+      expect(screen.getByText('Comfy picks.')).toBeInTheDocument();
+      rerender(<CioAgentOverview {...props} searchResponse={undefined} />);
+      expect(screen.getByText('Comfy picks.')).toBeInTheDocument();
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep streaming while the next response loads', async () => {
+      const controlled = controlledStream();
+      mockedStream.mockReturnValue(controlled.stream);
+      const props = show(factories.searchResponseFor('buy shoes'));
+      const { rerender } = render(<CioAgentOverview {...props} />);
+      rerender(<CioAgentOverview {...props} searchResponse={null} />);
+      act(() => {
+        controlled.push(start);
+        controlled.push(message('Still here.'));
+        controlled.push(end);
+      });
+      expect(await screen.findByText('Still here.')).toBeInTheDocument();
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+    });
+
+    it('should clear the overview for a response without the promise', async () => {
+      mockedStream.mockReturnValue(
+        streamOf(start, message('Comfy picks.'), end)
+      );
+      const props = show(factories.searchResponseFor('buy shoes'));
+      const { container, rerender } = render(<CioAgentOverview {...props} />);
+      await screen.findByText('Comfy picks.');
+      rerender(
+        <CioAgentOverview
+          {...props}
+          searchResponse={factories.searchResponseWith()}
+        />
+      );
+      expectNothingShown(container);
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+    });
+
+    it("should request a new overview for a new search's promise", () => {
+      mockedStream.mockReturnValue(controlledStream().stream);
+      const props = show(factories.searchResponseFor('buy shoes'));
+      const { rerender } = render(<CioAgentOverview {...props} />);
+      rerender(
+        <CioAgentOverview
+          {...props}
+          searchResponse={factories.searchResponseFor('buy boots')}
+        />
+      );
+      expect(searched().map((search) => search.search_term)).toEqual([
+        'buy shoes',
+        'buy boots',
+      ]);
+    });
   });
 });

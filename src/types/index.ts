@@ -293,10 +293,8 @@ export interface IAgentTrackingConfigs {
 export interface IAgenticPromise {
   /** The slot the promise fills. The AI Overview's is `search_ai_overview`. */
   pod?: { id?: string } | null;
-  /** The request search prepared, with the search it was made for. */
-  body?: {
-    page_context?: { search_term?: string } | null;
-  } | null;
+  /** The request search prepared: the search it was made for, as `page_context`. */
+  body?: { page_context?: IListingPageContext | null } | null;
 }
 
 /**
@@ -313,18 +311,12 @@ export interface IAgentOverviewSearchResponse {
 /** Props for the CioAgentOverview component. */
 export interface IAgentOverviewProps extends IAgentClientProps {
   /**
-   * The search on screen: its `search_term` and active filters, as Query Refinement takes it. With
-   * `apiKey` or `cioJsClient`, the overview is requested for this search; a new search term or
-   * filter starts a new one. A listing without a search term gets no overview.
-   */
-  pageContext?: IListingPageContext | null;
-  /**
-   * Required for an overview: the response of the search on screen. The overview is requested only
-   * when its `agentic_promises` holds the AI Overview's promise (`pod.id` `search_ai_overview`) for
-   * the search term in `pageContext`: search's classifier gives one only for intent-rich queries.
-   * Until it arrives, or without that promise, nothing is requested or shown. Once an overview
-   * starts, it stays for that `pageContext` even if the response goes away or loses the promise, as
-   * when a sort or a second page reloads the same search.
+   * Required for an overview: the response of the search on screen, as
+   * `cioJsClient.search.getSearchResults` returns it. Search's classifier adds the AI Overview's
+   * promise to its `agentic_promises` (`pod.id` `search_ai_overview`) for queries an overview
+   * helps, and the overview is requested for the search and filters that promise names. A response
+   * without it shows nothing. Pass `null` while the next response loads: the overview on screen
+   * stays until a response replaces it, as when a sort or a second page reloads the same search.
    */
   searchResponse?: IAgentOverviewSearchResponse | null;
   /**

@@ -1,4 +1,3 @@
-import type { SearchResponse } from '@constructor-io/constructorio-client-javascript';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { MockInstance } from 'vitest';
 
@@ -14,8 +13,8 @@ import * as factories from '@spec/factory';
 
 import { streamAgentOverview } from '@src/app/agent-overview/agentOverviewClient';
 import useAgentOverview from '@src/app/agent-overview/useAgentOverview';
+import type { AgentOverviewSearchProps } from '@src/app/agent-overview/useAgentOverviewData';
 import { AgentInsightsRequestError } from '@src/app/shared/services/agentInsightsClient';
-import type { IAgentOverviewProps } from '@src/types';
 
 vi.mock(
   '@src/app/agent-overview/agentOverviewClient',
@@ -29,8 +28,8 @@ const mockedStream = vi.mocked(streamAgentOverview);
 
 // build() deep-copies its params, so every call makes new but equal objects, as a page does when it
 // re-renders with the same search.
-function build(overrides: Partial<IAgentOverviewProps> = {}) {
-  return factories.agentOverviewProps.build(overrides);
+function build(overrides: Partial<AgentOverviewSearchProps> = {}) {
+  return factories.overviewSearchProps.build(overrides);
 }
 
 const nextSearch = () => factories.overviewSearch('gift for dad');
@@ -605,17 +604,14 @@ describe('useAgentOverview', () => {
 
   describe('with a client and pageContext', () => {
     const direct = (
-      overrides: Partial<IAgentOverviewProps> = {}
-    ): IAgentOverviewProps => ({
+      overrides: Partial<AgentOverviewSearchProps> = {}
+    ): AgentOverviewSearchProps => ({
       cioJsClient: factories.hostClient(),
       pageContext: {
         page_type: 'plp',
         search_term: 'gift for dad',
         filters: { color: ['Black'] },
       },
-      searchResponse: factories.searchResponseWith(
-        factories.overviewPromise('gift for dad')
-      ),
       ...overrides,
     });
 
@@ -682,175 +678,6 @@ describe('useAgentOverview', () => {
       const { result } = renderHook(() => useAgentOverview(props));
       expect(result.current.status).toBe('idle');
       expect(mockedStream).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("with the search response's agentic promise", () => {
-    const withResponse = (
-      searchResponse: IAgentOverviewProps['searchResponse']
-    ): IAgentOverviewProps => ({ ...build(), searchResponse });
-
-    it("should take the JS client's search response as it comes", () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      // Typed as getSearchResults returns it: the type check fails if a site would need a cast.
-      const searchResponse = factories.searchResponseWith(
-        factories.overviewPromise()
-      ) as unknown as SearchResponse;
-      renderHook(() => useAgentOverview({ ...build(), searchResponse }));
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-    });
-
-    it('should request the overview when search returns the AI Overview promise', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const { result } = renderHook(() =>
-        useAgentOverview(
-          withResponse(
-            factories.searchResponseWith(
-              factories.overviewPromise('some other pod', 'search_other'),
-              factories.overviewPromise()
-            )
-          )
-        )
-      );
-      expect(result.current.status).toBe('loading');
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      ['no search response', undefined],
-      ['a null search response', null],
-      ['a response without agentic_promises', { response: { results: [] } }],
-      [
-        'a response whose agentic_promises is null',
-        { response: { agentic_promises: null } },
-      ],
-      ['no promises', factories.searchResponseWith()],
-      [
-        'only a promise for another pod',
-        factories.searchResponseWith(
-          factories.overviewPromise(undefined, 'search_other')
-        ),
-      ],
-      [
-        "the previous search's promise",
-        factories.searchResponseWith(factories.overviewPromise('gift for dad')),
-      ],
-    ])('should stay idle and make no request with %s', (_, searchResponse) => {
-      const { result } = renderHook(() =>
-        useAgentOverview(withResponse(searchResponse))
-      );
-      expect(result.current.status).toBe('idle');
-      expect(mockedStream).not.toHaveBeenCalled();
-    });
-
-    it('should match the promise to the search term regardless of case and spacing', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      renderHook(() =>
-        useAgentOverview(
-          withResponse(
-            factories.searchResponseWith(
-              factories.overviewPromise('  i want to BUY   casual style ')
-            )
-          )
-        )
-      );
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-    });
-
-    it('should accept a promise whose body names no search term', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const { body: _body, ...promise } = factories.overviewPromise();
-      renderHook(() =>
-        useAgentOverview(withResponse(factories.searchResponseWith(promise)))
-      );
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-    });
-
-    it('should wait for the new response when the search term changes first', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const first = build();
-      const { rerender, result } = renderHook(
-        (props) => useAgentOverview(props),
-        { initialProps: first }
-      );
-      const firstSignal = mockedStream.mock.calls[0][2]!;
-
-      // The site shows the new search before its response arrives.
-      rerender({ ...first, pageContext: nextSearch() });
-      expect(firstSignal.aborted).toBe(true);
-      expect(result.current.status).toBe('idle');
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-
-      rerender(build({ pageContext: nextSearch() }));
-      expect(mockedStream).toHaveBeenCalledTimes(2);
-    });
-
-    it('should not restart for a new but equal search response', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const { rerender } = renderHook((props) => useAgentOverview(props), {
-        initialProps: build(),
-      });
-      rerender(build());
-      rerender(
-        withResponse(
-          factories.searchResponseWith(
-            factories.overviewPromise(),
-            factories.overviewPromise(undefined, 'search_other')
-          )
-        )
-      );
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(false);
-    });
-
-    it.each([
-      ['goes null', null],
-      ['loses the promise', factories.searchResponseWith()],
-    ])(
-      'should keep the overview when the response for the same search %s',
-      async (_, searchResponse) => {
-        mockedStream.mockReturnValue(
-          streamOf(start, itemResults('A', 's1', ['a']), end)
-        );
-        const { result, rerender } = renderHook(
-          (props) => useAgentOverview(props),
-          { initialProps: build() }
-        );
-        await waitFor(() => expect(result.current.status).toBe('done'));
-
-        // A sort or a second page reloads the same search: its response may go away meanwhile.
-        rerender(withResponse(searchResponse));
-        rerender(build());
-        expect(result.current.status).toBe('done');
-        expect(result.current.sections).toHaveLength(1);
-        expect(mockedStream).toHaveBeenCalledTimes(1);
-      }
-    );
-
-    it('should keep streaming while the response for the same search reloads', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const { rerender } = renderHook((props) => useAgentOverview(props), {
-        initialProps: build(),
-      });
-      rerender(withResponse(null));
-      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(false);
-      rerender(build());
-      expect(mockedStream).toHaveBeenCalledTimes(1);
-    });
-
-    it('should still need a new promise for a new search', () => {
-      mockedStream.mockImplementation(() => controlledStream().stream);
-      const { rerender, result } = renderHook(
-        (props) => useAgentOverview(props),
-        { initialProps: build() }
-      );
-      rerender({
-        ...build({ pageContext: nextSearch() }),
-        searchResponse: factories.searchResponseWith(),
-      });
-      expect(result.current.status).toBe('idle');
-      expect(mockedStream.mock.calls[0][2]!.aborted).toBe(true);
-      expect(mockedStream).toHaveBeenCalledTimes(1);
     });
   });
 });
