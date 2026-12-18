@@ -346,6 +346,22 @@ const ZERO_STATE_PATH = '/v1/agent_insights/recommendations/zero_state';
 /** The pod id the classic fixture answers; every other pod gets the module fixture. */
 export const CLASSIC_POD_ID = 'classic_items';
 
+/** The pod id that gets the module fixture with "For the weekend" selected on load. */
+export const DEFAULT_SET_POD_ID = 'weekend_items';
+
+const defaultSetPodBody = {
+  ...modulePodBody,
+  item_set_lists: modulePodBody.item_set_lists.map((list) => ({
+    ...list,
+    default_item_set_id: 'c_weekend',
+  })),
+};
+
+function bodyFor(podId: string | undefined) {
+  if (podId === CLASSIC_POD_ID) return classicPodBody;
+  return podId === DEFAULT_SET_POD_ID ? defaultSetPodBody : modulePodBody;
+}
+
 function urlOf(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   return input instanceof URL ? input.href : input.url;
@@ -373,8 +389,7 @@ export function answerZeroState() {
   const realFetch = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     if (!urlOf(input).includes(ZERO_STATE_PATH)) return realFetch(input, init);
-    const body =
-      podIdOf(init) === CLASSIC_POD_ID ? classicPodBody : modulePodBody;
+    const body = bodyFor(podIdOf(init));
     return Promise.resolve(
       new Response(JSON.stringify(body), {
         status: 200,
