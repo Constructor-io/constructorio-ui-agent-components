@@ -1,5 +1,4 @@
 import { Meta, Canvas, Markdown } from '@storybook/addon-docs/blocks';
-import * as LayoutStories from '../examples/Layout.stories';
 import * as DesignStories from '../examples/Designs.stories';
 
 <Meta title="Agent Overview/Customization" />
@@ -135,14 +134,6 @@ The overview is scoped to `.cio-agent-overview-root`, and every element has a cl
 Until the first message arrives, the card holds the badge and a `.cio-agent-skeleton-answer`, laid out like the answer (two lines of text, a row of chips, then a row of compact cards), so a two-line answer arrives without moving the page; until the first products arrive, the answer is followed by `.cio-agent-skeleton-chips` and `.cio-agent-skeleton-products`. Chips are added as categories arrive, and the first stays selected. When [nothing renders](./?path=/docs/agent-overview-integration-guide--docs#nothing-renders), the root shows nothing.
 
 Each card names its category in muted text above the product's name, and cards keep one width, so a short answer leaves the rest of the row empty instead of stretching its cards. The row shows the answer's products: those of its one category, or one from each of several. When a category comes without a title, its cards carry no category.
-
-The overview fills its container's width:
-
-<Canvas of={LayoutStories.SmallContainer} />
-
-### Deprecated
-
-- `.cio-agent-overview-title` is no longer rendered: each card names its category instead. It goes in the next major release.
 
 ## Theming
 
