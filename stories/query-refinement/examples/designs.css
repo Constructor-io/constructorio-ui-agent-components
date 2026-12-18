@@ -1,0 +1,29 @@
+.dark-store-refinement {
+  padding: 24px;
+  background: #16181d;
+}
+
+.editorial-refinement .cio-query-refinement-answer {
+  padding: 24px 0;
+  border-top: 2px solid #111111;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.editorial-refinement .cio-query-refinement-badge {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.text-links-refinement .cio-query-refinement-chip,
+.text-links-refinement .cio-query-refinement-other {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-links-refinement .cio-query-refinement-chips {
+  column-gap: var(--cio-spacing-lg);
+}
