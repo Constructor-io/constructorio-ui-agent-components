@@ -21,21 +21,15 @@ Agent Recommendations is a recommendations pod for a product page: the pod's hea
    - **Fallback: pass your index key as `apiKey`**, and the pod creates its own client, reading the shopper's client and session ids from the browser. It sends no user ID and no segments, and no test cells unless you set `abTest.testCells`. Use it only when your site has no Constructor JS client.
 
    ```jsx
-   // Your site's client, the one your search uses:
    import ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
-   import { CioAgentRecommendations } from '@constructor-io/constructorio-ui-agent-components';
 
+   // Your site's client, the one your search uses:
    const cioJsClient = new ConstructorIOClient({
      apiKey: 'YOUR_API_KEY',
      sendTrackingEvents: true, // needed for Agent Recommendations' tracking events
      userId, // when the shopper is logged in
      segments,
    });
-
-   <CioAgentRecommendations cioJsClient={cioJsClient} podId="complementary_items" itemId={product.id} />;
-
-   // Fallback, without one:
-   <CioAgentRecommendations apiKey="YOUR_API_KEY" podId="complementary_items" itemId={product.id} />;
    ```
 
    Pass one or the other. If you pass both, `cioJsClient` is used. The pod sends its tracking events through that client, so create it with `sendTrackingEvents: true`: without it the pod sends no events and logs a warning.
@@ -47,7 +41,7 @@ Agent Recommendations is a recommendations pod for a product page: the pod's hea
    import '@constructor-io/constructorio-ui-agent-components/styles.css';
 
    <CioAgentRecommendations
-     cioJsClient={cioJsClient}
+     cioJsClient={cioJsClient} // or apiKey="YOUR_API_KEY"
      podId="complementary_items"
      itemId={product.id}
    />;
