@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 
-import type { IAgenticPromise, IListingPageContext } from '@src/types';
+import type {
+  IAgenticPromise,
+  IAgentOverviewProps,
+  IListingPageContext,
+} from '@src/types';
 import { componentName } from '@src/utils/libraryTag';
 
 /** The pod id of the AI Overview's promise in a search response's `agentic_promises`. */
 const OVERVIEW_POD_ID = 'search_ai_overview';
 
 /** The search the AI Overview's promise was made for, or null when there is none. */
-export function promisedSearch(
+function promisedSearch(
   promises: IAgenticPromise[]
 ): IListingPageContext | null {
   if (!Array.isArray(promises)) return null;
@@ -19,13 +23,12 @@ export function promisedSearch(
 /**
  * The search to give an overview for: the one the AI Overview's promise names. Without promises,
  * as while the next response loads, the last search stays, and so does the overview on screen.
- * `passed` says whether the site wrote the prop at all: without it no overview can ever show, so the
- * component says so once.
+ * Without the prop at all no overview can ever show, so the component says so once.
  */
 export default function usePromisedSearch(
-  promises: IAgenticPromise[] | null | undefined,
-  passed: boolean
+  props: IAgentOverviewProps
 ): IListingPageContext | null {
+  const passed = 'agenticPromises' in props;
   useEffect(() => {
     if (passed) return;
     console.warn(
@@ -33,9 +36,11 @@ export default function usePromisedSearch(
     );
   }, [passed]);
 
-  const current = promises ? promisedSearch(promises) : undefined;
+  const { agenticPromises } = props;
+  const current = agenticPromises ? promisedSearch(agenticPromises) : undefined;
   const [last, setLast] = useState(current ?? null);
   if (current === undefined) return last;
-  if (current !== last) setLast(current);
+  // By value: a page may build new but equal promises on every render.
+  if (JSON.stringify(current) !== JSON.stringify(last)) setLast(current);
   return current;
 }

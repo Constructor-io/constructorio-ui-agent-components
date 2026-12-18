@@ -309,12 +309,6 @@ export interface IAgentOverviewProps extends IAgentClientProps {
    * reloads the same search. Left out altogether, the component warns once in the console.
    */
   agenticPromises?: IAgenticPromise[] | null;
-  /**
-   * Recommended: the `result_id` of the search response, which joins the overview to its search in
-   * analytics. Not sent yet: the JS client has no parameter for it, so pass it now and the join
-   * starts once it does.
-   */
-  parentResultId?: string;
   /** Theme overrides for customizing visual appearance via CSS custom properties. */
   theme?: CioAgentTheme;
   /** Callback functions for handling user interactions. */

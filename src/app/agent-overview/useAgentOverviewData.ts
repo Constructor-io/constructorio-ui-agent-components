@@ -52,18 +52,6 @@ type OverviewState = UseAgentOverviewReturn & { key: string };
  */
 const NO_OVERVIEW_STATUSES = new Set([204, 422]);
 
-/**
- * The overview for one search: CioAgentOverview's props, with the search its promise names in place
- * of the promises.
- */
-export type AgentOverviewSearchProps = Omit<
-  IAgentOverviewProps,
-  'agenticPromises'
-> & {
-  /** The search to give an overview for, or null for none. */
-  pageContext?: IListingPageContext | null;
-};
-
 /** What the overview sends: the client, and the search on screen. */
 interface OverviewRequest {
   client: ConstructorIOClient;
@@ -71,16 +59,17 @@ interface OverviewRequest {
 }
 
 /**
- * The request for the props: none for the control arm of an A/B test, without a client, or for a
- * listing without a search term, which a browse page has.
+ * The request for the search the promise names: none for the control arm of an A/B test, without a
+ * client, or for a listing without a search term.
  */
 function toRequest(
-  props: AgentOverviewSearchProps,
-  client: ConstructorIOClient | null
+  props: IAgentOverviewProps,
+  client: ConstructorIOClient | null,
+  pageContext: IListingPageContext | null
 ): OverviewRequest | null {
-  if (props.abTest?.isControl || !client || !props.pageContext) return null;
-  if (!props.pageContext.search_term?.trim()) return null;
-  return { client, pageContext: props.pageContext };
+  if (props.abTest?.isControl || !client || !pageContext) return null;
+  if (!pageContext.search_term?.trim()) return null;
+  return { client, pageContext };
 }
 
 function initialState(request: OverviewRequest | null): UseAgentOverviewReturn {
@@ -95,7 +84,7 @@ function initialState(request: OverviewRequest | null): UseAgentOverviewReturn {
 /**
  * What a request asks for. A page re-rendering with new but equal props keeps its overview; a new
  * search, a filter on the same one, or another key, shopper or test cell changes it. Not the client
- * object itself: a site may build one per render. `parentResultId` is left out: it's analytics only.
+ * object itself: a site may build one per render.
  */
 function requestKey(request: OverviewRequest | null): string {
   if (!request) return '';
@@ -127,16 +116,17 @@ function toSection(
 }
 
 /**
- * Streams the AI Overview for the search on screen: for `pageContext`, sent through the client with
- * its key and shopper identity. Gives the overview
- * message and each product set as they arrive. A new search aborts the previous request.
+ * Streams the AI Overview for `pageContext`, the search the promise names, sent through the client
+ * with its key and shopper identity. Gives the overview message and each product set as they
+ * arrive. A new search aborts the previous request.
  */
 export default function useAgentOverviewData(
-  props: AgentOverviewSearchProps,
-  client: ConstructorIOClient | null
+  props: IAgentOverviewProps,
+  client: ConstructorIOClient | null,
+  pageContext: IListingPageContext | null
 ): UseAgentOverviewReturn {
   const { callbacks } = props;
-  const next = toRequest(props, client);
+  const next = toRequest(props, client, pageContext);
   const key = requestKey(next);
 
   const [state, setState] = useState<OverviewState>(() => ({

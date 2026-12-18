@@ -15,7 +15,7 @@ vi.mock(
 );
 
 describe(`${useAgentOverview.name}: server`, () => {
-  const props = factories.overviewSearchProps.build();
+  const props = factories.agentOverviewProps.build();
 
   it('should render the loading state without requesting on the server', () => {
     const { result } = renderHookServerSide(() => useAgentOverview(props), {

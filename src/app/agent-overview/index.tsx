@@ -21,8 +21,6 @@ import StatusMessage from '../shared/components/StatusMessage/StatusMessage';
 import OverviewAnswer from './OverviewAnswer';
 import OverviewProducts from './OverviewProducts';
 import useAgentOverview from './useAgentOverview';
-import type { AgentOverviewSearchProps } from './useAgentOverviewData';
-import usePromisedSearch from './usePromisedSearch';
 
 import '../../styles.css';
 import '../shared/agent.css';
@@ -112,7 +110,7 @@ function withSection(
 /** The cards' add-to-cart button, shown only when the site handles it. */
 function addToCartOf(
   sectionOf: Map<IProduct, IAgentOverviewSection>,
-  { callbacks, translations }: AgentOverviewSearchProps
+  { callbacks, translations }: IAgentOverviewProps
 ) {
   const onClick = withSection(sectionOf, callbacks?.onAddToCart);
   if (!onClick) return undefined;
@@ -139,8 +137,24 @@ function viewOf(
   };
 }
 
-/** The overview for one search: everything below search's classifier. */
-function AgentOverview(props: AgentOverviewSearchProps) {
+/**
+ * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
+ * shopper's search, for the top of a search results page. The agent may answer with text alone,
+ * and the overview then shows just the text. Pass your Constructor client (or `apiKey`) and the
+ * `agentic_promises` of the search response on screen as `agenticPromises`: the overview is
+ * requested only when search's classifier put the AI Overview's promise there, for the search and
+ * filters the promise names. No promise, an answer with neither text nor products, and a failed
+ * request render nothing.
+ *
+ * @example
+ * ```tsx
+ * <CioAgentOverview
+ *   apiKey="YOUR_API_KEY"
+ *   agenticPromises={searchResponse?.response?.agentic_promises}
+ * />
+ * ```
+ */
+export default function CioAgentOverview(props: IAgentOverviewProps) {
   const { status, message, sections } = useAgentOverview(props);
   const { callbacks, translations } = props;
 
@@ -226,30 +240,4 @@ function AgentOverview(props: AgentOverviewSearchProps) {
       )}
     </div>
   );
-}
-
-/**
- * Pre-built AI Overview: streams a short AI-written summary and the products picked for a
- * shopper's search, for the top of a search results page. The agent may answer with text alone,
- * and the overview then shows just the text. Pass your Constructor client (or `apiKey`) and the
- * `agentic_promises` of the search response on screen as `agenticPromises`: the overview is
- * requested only when search's classifier put the AI Overview's promise there, for the search and
- * filters the promise names. No promise, an answer with neither text nor products, and a failed
- * request render nothing.
- *
- * @example
- * ```tsx
- * <CioAgentOverview
- *   apiKey="YOUR_API_KEY"
- *   agenticPromises={searchResponse?.response?.agentic_promises ?? null}
- * />
- * ```
- */
-export default function CioAgentOverview(props: IAgentOverviewProps) {
-  const { agenticPromises, ...rest } = props;
-  const pageContext = usePromisedSearch(
-    agenticPromises,
-    'agenticPromises' in props
-  );
-  return <AgentOverview {...rest} pageContext={pageContext} />;
 }

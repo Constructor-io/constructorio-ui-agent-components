@@ -1,7 +1,6 @@
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 import { Factory } from 'fishery';
 
-import type { AgentOverviewSearchProps } from '../../src/app/agent-overview/useAgentOverviewData';
 import type {
   IAgenticPromise,
   IAgentOverviewProps,
@@ -51,11 +50,3 @@ export const agentOverviewProps = Factory.define<IAgentOverviewProps>(() => ({
   cioJsClient: hostClient(),
   agenticPromises: promisesFor(),
 }));
-
-/** The overview's props for one search, as CioAgentOverview passes them on once promised. */
-export const overviewSearchProps = Factory.define<AgentOverviewSearchProps>(
-  () => ({
-    cioJsClient: hostClient(),
-    pageContext: overviewSearch(),
-  })
-);

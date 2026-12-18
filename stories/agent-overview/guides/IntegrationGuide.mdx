@@ -59,14 +59,12 @@ The overview runs only for searches that Constructor search's classifier finds i
    <CioAgentOverview
      cioJsClient={cioJsClient}
      agenticPromises={searchResponse?.response?.agentic_promises}
-     parentResultId={searchResponse?.result_id}
    />;
    ```
 
    - `agenticPromises` is `response.agentic_promises` of the search response on screen, as `cioJsClient.search.getSearchResults` returns it. If your server reshapes search responses, pass that array on unchanged. The overview is requested only when it holds a promise with `pod.id` `search_ai_overview`, for the search term and filters in that promise's `body.page_context`.
    - Promises that name a new search term or filters start a new overview and stop the one still streaming. A sort or a second page of the same search carries the same promise, so the overview stays. Promises without it, such as a keyword search's or a category page's, clear it.
    - While the next response loads, pass `null` or `undefined`, or keep passing the last promises: the overview on screen stays until new promises replace it. Leave the prop out altogether and the component warns once in the console.
-   - Pass `parentResultId`, the `result_id` of your search response, once search returns: it will join the overview to its search in analytics. It isn't sent yet: the JS client has no parameter for it, and the join starts in a later release. Adding it doesn't restart the overview.
    - Render your results as soon as search returns: the overview never holds them up. When the request fails or the agent has neither text nor products for the search, the overview renders nothing, so the page looks as it did without it.
 
    This is the overview with the stylesheet and no customization, live against a demo key:

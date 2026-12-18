@@ -674,7 +674,7 @@ describe('CioAgentOverview', () => {
       agenticPromises,
     });
 
-    it('should request the overview for the search and filters its promise names', () => {
+    it('should send the search and filters its promise names through the client', () => {
       mockedStream.mockReturnValue(controlledStream().stream);
       const promised: IListingPageContext = {
         page_type: 'plp',
@@ -690,6 +690,7 @@ describe('CioAgentOverview', () => {
         />
       );
       expect(searched()).toEqual([promised]);
+      expect(mockedStream.mock.calls[0][0]).toEqual(factories.hostClient());
       expect(find(container, '.cio-agent-overview-card')).not.toBeNull();
     });
 
