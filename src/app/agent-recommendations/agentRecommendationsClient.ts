@@ -1,13 +1,8 @@
 import type ConstructorIOClient from '@constructor-io/constructorio-client-javascript';
 
 import {
-  identityParams,
-  modeUrl,
-  resolveIdentity,
-} from '../shared/services/agentIdentity';
-import {
   AgentInsightsRequestError,
-  toRequestError,
+  fetchRecommendationsZeroState,
 } from '../shared/services/agentInsightsClient';
 import { IDLE_TIMEOUT_MS } from '../shared/services/agentRequest';
 
@@ -19,99 +14,58 @@ export interface RecommendationsRequest {
   variationId?: string;
 }
 
-/** What the site's client sends with: its own `fetch` and network timeout, when it sets them. */
-function transportOf(client: ConstructorIOClient) {
-  const raw = client as unknown as {
-    agent?: { options?: Record<string, unknown> };
-    options?: Record<string, unknown>;
-  };
-  const options = raw.agent?.options ?? raw.options ?? {};
-  const network = options.networkParameters as
-    { timeout?: unknown } | undefined;
-  return {
-    fetch:
-      typeof options.fetch === 'function'
-        ? (options.fetch as typeof fetch)
-        : (...args: Parameters<typeof fetch>) => fetch(...args),
-    timeoutMs:
-      typeof network?.timeout === 'number' && network.timeout > 0
-        ? network.timeout
-        : IDLE_TIMEOUT_MS,
-  };
+/** An aborted fetch: a DOMException, which is not an Error in every environment. */
+function isAbort(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    (err as { name?: unknown }).name === 'AbortError'
+  );
 }
 
 /**
- * Fetches one pod from `POST /v1/agent_insights/recommendations/zero_state`, as one JSON body: the
- * pod renders its heading, item sets and products together. Asks for the `item_sets` module, the
- * one type this library renders. `null` when the body holds no pod.
+ * Fetches one pod from `POST /v1/agent_insights/recommendations/zero_state` through the JS client's
+ * agent module, as one JSON body: the pod renders its heading, item sets and products together.
+ * Asks for the `item_sets` module, the one type this library renders. `null` when the body holds
+ * no pod. Given up after the client's network timeout, or 30 seconds when it sets none.
  *
- * TODO: call the JS client's agent module once it has a method for this path. Until then the
- * request is built from the client's options, as every mode was before the SDK had them.
- *
- * Sent through the site client's `fetch`, and given up after its network timeout (30 seconds when
- * it sets none), as the SDK does.
- *
- * @throws AgentInsightsRequestError for any status but 200, and with code `timeout` when the
- *   request runs out of time. Aborting `signal` rejects with the `fetch` AbortError.
+ * @throws AgentInsightsRequestError for any status but 200, for a client without the method, and
+ *   with code `timeout` when the request runs out of time. Aborting `signal` rejects with the
+ *   `fetch` AbortError.
  */
 export async function fetchRecommendations(
   client: ConstructorIOClient,
   request: RecommendationsRequest,
   signal?: AbortSignal
 ): Promise<Pod | null> {
-  const identity = resolveIdentity(client);
-  if (!identity) throw new Error('The Constructor client has no API key');
-  const params = identityParams(identity, 'agent-recommendations');
-  // Called unbound: the browser's fetch rejects any `this` but the window.
-  const { fetch: send, timeoutMs } = transportOf(client);
-
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  if (signal?.aborted) abort();
-  signal?.addEventListener('abort', abort, { once: true });
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    abort();
-  }, timeoutMs);
-
   try {
-    const response = await send(
-      modeUrl(identity, 'recommendations/zero_state', params),
+    const body = await fetchRecommendationsZeroState(
+      client,
+      'agent-recommendations',
       {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
+        podId: request.podId,
+        moduleTypes: [MODULE_TYPE],
+        pageContext: {
+          pageType: 'pdp',
+          // A site may pass a numeric id from plain JavaScript; the API takes strings only.
+          itemId: String(request.itemId),
+          ...(request.variationId && {
+            variationId: String(request.variationId),
+          }),
         },
-        body: JSON.stringify({
-          parameters: { pod_id: request.podId, module_types: [MODULE_TYPE] },
-          page_context: {
-            page_type: 'pdp',
-            // A site may pass a numeric id from plain JavaScript; the API takes strings only.
-            item_id: String(request.itemId),
-            ...(request.variationId && {
-              variation_id: String(request.variationId),
-            }),
-          },
-        }),
-        signal: controller.signal,
-      }
+      },
+      { signal, defaultTimeoutMs: IDLE_TIMEOUT_MS }
     );
-
-    if (response.status !== 200) throw await toRequestError(response);
-    return readPod(await response.json());
+    return readPod(body);
   } catch (err) {
-    if (timedOut) {
+    // The SDK aborts the request when the network timeout runs out; only the caller aborts `signal`.
+    if (isAbort(err) && !signal?.aborted) {
       throw new AgentInsightsRequestError(
         0,
-        `No response from the agent in ${timeoutMs / 1000} seconds`,
+        'No response from the agent within the network timeout',
         { code: 'timeout' }
       );
     }
     throw err;
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', abort);
   }
 }

@@ -4,6 +4,8 @@
 // products, so the module can be seen and checked in Storybook.
 // cspell:disable
 
+import { installRecommendationsZeroState } from './sdkRecommendationsZeroState';
+
 /** A pod with the `item_sets` module: a heading, two item sets, a module-only tile and notes. */
 export const modulePodBody = {
   result_id: 'fixture-response',
@@ -383,9 +385,11 @@ function podIdOf(init?: RequestInit): string | undefined {
 /**
  * A story `beforeEach` that answers the pod's zero_state request, by its `pod_id`, and passes every
  * other request through, restoring `fetch` after the story. One answer for every story on a docs
- * page, which renders them all at once.
+ * page, which renders them all at once. Also stands in for the JS client's zero_state method
+ * until client-js ships it.
  */
 export function answerZeroState() {
+  const removeMethod = installRecommendationsZeroState();
   const realFetch = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     if (!urlOf(input).includes(ZERO_STATE_PATH)) return realFetch(input, init);
@@ -399,5 +403,6 @@ export function answerZeroState() {
   };
   return () => {
     globalThis.fetch = realFetch;
+    removeMethod();
   };
 }
