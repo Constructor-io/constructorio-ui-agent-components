@@ -261,9 +261,7 @@ describe('useAgentRecommendationsData', () => {
   });
 
   it('should report a failed load with no products', async () => {
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedFetch.mockRejectedValue(new Error('status 400'));
 
     const { result } = renderHook(() =>
@@ -274,13 +272,11 @@ describe('useAgentRecommendationsData', () => {
     expect(result.current.error).toBe('status 400');
     expect(result.current.products).toEqual([]);
     expect(result.current.title).toBe('');
-    consoleError.mockRestore();
+    consoleWarn.mockRestore();
   });
 
-  it("should log a failed request once, tagged with the component's name, with its status, code and trace id", async () => {
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+  it("should warn of a failed request once, tagged with the component's name, with its status, code and trace id", async () => {
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedFetch.mockRejectedValue(
       new AgentInsightsRequestError(404, 'Unknown pod', {
         code: 'pod_not_found',
@@ -293,8 +289,8 @@ describe('useAgentRecommendationsData', () => {
     );
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(consoleError).toHaveBeenCalledTimes(1);
-    expect(consoleError).toHaveBeenCalledWith(
+    expect(consoleWarn).toHaveBeenCalledTimes(1);
+    expect(consoleWarn).toHaveBeenCalledWith(
       expect.stringMatching(
         new RegExp(`^\\[${componentName('agent-recommendations')}\\]`)
       ),
@@ -306,7 +302,7 @@ describe('useAgentRecommendationsData', () => {
       }
     );
     expect(result.current.error).toBe('Unknown pod');
-    consoleError.mockRestore();
+    consoleWarn.mockRestore();
   });
 
   it('should show no products for a body with no pod', async () => {

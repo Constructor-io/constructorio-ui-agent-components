@@ -364,10 +364,11 @@ describe('CioAgentRecommendations', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
-  it('should render nothing when the request fails, and log why once', async () => {
+  it('should render nothing when the request fails, and warn why once without logging an error', async () => {
     const consoleError = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     mockedFetch.mockRejectedValue(
       new AgentInsightsRequestError(403, 'Key has no access', {
         code: 'forbidden',
@@ -376,9 +377,10 @@ describe('CioAgentRecommendations', () => {
     );
     const { container } = render(<CioAgentRecommendations {...props} />);
 
-    await waitFor(() => expect(consoleError).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(consoleWarn).toHaveBeenCalledTimes(1));
     expect(container).toBeEmptyDOMElement();
-    expect(consoleError).toHaveBeenCalledWith(
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(consoleWarn).toHaveBeenCalledWith(
       expect.stringMatching(
         new RegExp(`^\\[${componentName('agent-recommendations')}\\]`)
       ),
@@ -389,6 +391,7 @@ describe('CioAgentRecommendations', () => {
       })
     );
     consoleError.mockRestore();
+    consoleWarn.mockRestore();
   });
 });
 

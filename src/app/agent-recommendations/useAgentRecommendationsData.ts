@@ -97,8 +97,9 @@ export default function useAgentRecommendationsData(
         const error =
           err instanceof Error ? err.message : 'Failed to load recommendations';
         // The pod stays off the page, so this is the only sign of why: a wrong pod id, a key
-        // without the path, or a request the API rejected.
-        console.error(
+        // without the path, or a request the API rejected. A warning, not an error: a key without
+        // the path yet gets a 403 on every product page, which error monitors shouldn't report.
+        console.warn(
           `[${componentName('agent-recommendations')}] The pod could not be loaded`,
           err instanceof AgentInsightsRequestError
             ? {
