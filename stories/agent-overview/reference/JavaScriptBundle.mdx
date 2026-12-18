@@ -24,11 +24,11 @@ Then mount it:
 window.CioAgentOverview.init({
   selector: '#agent-overview',
   apiKey: 'YOUR_API_KEY',
-  searchResponse, // the response of the search on screen
+  agenticPromises: searchResponse.response.agentic_promises,
 });
 // After the next search, with its response:
 window.CioAgentOverview.update('#agent-overview', {
-  searchResponse: nextSearchResponse,
+  agenticPromises: nextSearchResponse.response.agentic_promises,
 });
 window.CioAgentOverview.destroy('#agent-overview');
 ```

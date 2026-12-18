@@ -7,7 +7,7 @@ import {
   DEMO_API_KEY,
   type DemoArgs,
   demoArgs,
-  demoSearchResponse,
+  demoPromises,
   singleCategorySearch,
 } from '../fixtures';
 import {
@@ -20,7 +20,7 @@ function Demo({ search, ...props }: DemoArgs) {
     <CioAgentOverview
       apiKey={DEMO_API_KEY}
       {...props}
-      searchResponse={demoSearchResponse(search)}
+      agenticPromises={demoPromises(search)}
     />
   );
 }
@@ -90,7 +90,7 @@ export const MultiCategoryChips: Story = {
     <CioAgentOverview
       {...args}
       cioJsClient={multiCategoryClient()}
-      searchResponse={demoSearchResponse(multiCategoryFixedSearch)}
+      agenticPromises={demoPromises(multiCategoryFixedSearch)}
     />
   ),
   play: async ({ canvasElement }) => {

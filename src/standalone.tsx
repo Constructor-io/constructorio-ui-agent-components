@@ -30,9 +30,11 @@ export type CioQueryRefinementInitOptions =
  * CioAgentOverview.init({
  *   selector: '#agent',
  *   apiKey: 'YOUR_API_KEY',
- *   searchResponse,
+ *   agenticPromises: searchResponse.response.agentic_promises,
  * });
- * CioAgentOverview.update('#agent', { searchResponse: nextSearchResponse });
+ * CioAgentOverview.update('#agent', {
+ *   agenticPromises: nextSearchResponse.response.agentic_promises,
+ * });
  * CioAgentOverview.destroy('#agent');
  * ```
  * @public

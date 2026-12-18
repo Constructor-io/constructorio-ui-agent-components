@@ -1,9 +1,6 @@
 import type { ArgTypes } from '@storybook/react-vite';
 
-import type {
-  IAgentOverviewProps,
-  IAgentOverviewSearchResponse,
-} from '@src/index';
+import type { IAgenticPromise, IAgentOverviewProps } from '@src/index';
 
 export const DEMO_API_KEY = 'key_x6UnCVRZaJgIHFQD';
 /** The demo index answers this with one product from each of several categories. */
@@ -19,23 +16,16 @@ export type DemoArgs = IAgentOverviewProps & {
 };
 
 /**
- * Stands in for the site's search response: the AI Overview's promise for the search, as
- * Constructor search returns it when its classifier finds the query intent-rich.
+ * Stands in for the site's search response's `agentic_promises`: the AI Overview's promise for the
+ * search, as Constructor search returns it when its classifier finds the query intent-rich.
  */
-export function demoSearchResponse(
-  search: string
-): IAgentOverviewSearchResponse {
-  return {
-    response: {
-      results: [],
-      agentic_promises: [
-        {
-          pod: { id: 'search_ai_overview' },
-          body: { page_context: { page_type: 'plp', search_term: search } },
-        },
-      ],
+export function demoPromises(search: string): IAgenticPromise[] {
+  return [
+    {
+      pod: { id: 'search_ai_overview' },
+      body: { page_context: { page_type: 'plp', search_term: search } },
     },
-  };
+  ];
 }
 
 export const demoArgs: Pick<DemoArgs, 'search'> = {
@@ -46,14 +36,14 @@ export const argTypes: Partial<ArgTypes<DemoArgs>> = {
   search: {
     control: 'text',
     description:
-      'Not a prop: the search on screen. The demo builds a search response whose AI Overview promise names it.',
+      'Not a prop: the search on screen. The demo builds agentic promises whose AI Overview promise names it.',
     table: { category: 'Demo' },
   },
-  searchResponse: {
+  agenticPromises: {
     control: false,
-    table: { type: { summary: 'IAgentOverviewSearchResponse | null' } },
+    table: { type: { summary: 'IAgenticPromise[] | null' } },
     description:
-      'The response of the search on screen. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview`, for the search and filters in its `body.page_context`. Set by this demo to a response with that promise.',
+      "Your search response's `response.agentic_promises`. The overview is requested only when it holds a promise with `pod.id` `search_ai_overview`, for the search and filters in its `body.page_context`. Set by this demo to that promise.",
   },
   cioJsClient: { control: false },
   theme: {

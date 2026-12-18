@@ -5,7 +5,6 @@ import type { AgentOverviewSearchProps } from '../../src/app/agent-overview/useA
 import type {
   IAgenticPromise,
   IAgentOverviewProps,
-  IAgentOverviewSearchResponse,
   IListingPageContext,
 } from '../../src/types';
 
@@ -40,24 +39,17 @@ export function overviewPromise(
   return { pod: { id: podId }, body: { page_context: pageContext } };
 }
 
-/** A search response holding these agentic promises. */
-export function searchResponseWith(
-  ...promises: IAgenticPromise[]
-): IAgentOverviewSearchResponse {
-  return { response: { results: [], agentic_promises: promises } };
-}
-
-/** A search response whose AI Overview promise names this search. */
-export function searchResponseFor(
+/** A search response's `agentic_promises` whose AI Overview promise names this search. */
+export function promisesFor(
   search: IListingPageContext | string = overviewSearch()
-): IAgentOverviewSearchResponse {
-  return searchResponseWith(overviewPromise(search));
+): IAgenticPromise[] {
+  return [overviewPromise(search)];
 }
 
-/** CioAgentOverview's props: a client, and a search response that promises an overview. */
+/** CioAgentOverview's props: a client, and agentic promises that promise an overview. */
 export const agentOverviewProps = Factory.define<IAgentOverviewProps>(() => ({
   cioJsClient: hostClient(),
-  searchResponse: searchResponseFor(),
+  agenticPromises: promisesFor(),
 }));
 
 /** The overview's props for one search, as CioAgentOverview passes them on once promised. */

@@ -38,16 +38,19 @@ The overview runs only for searches that Constructor search's classifier finds i
 
    <CioAgentOverview
      cioJsClient={cioJsClient}
-     searchResponse={searchResponse}
+     agenticPromises={searchResponse?.response?.agentic_promises}
    />;
 
    // Fallback, without one:
-   <CioAgentOverview apiKey="YOUR_API_KEY" searchResponse={searchResponse} />;
+   <CioAgentOverview
+     apiKey="YOUR_API_KEY"
+     agenticPromises={searchResponse?.response?.agentic_promises}
+   />;
    ```
 
    Pass one or the other. If you pass both, `cioJsClient` is used.
 
-3. **Render it** above your search results, with the response of the search on screen as `searchResponse`.
+3. **Render it** above your search results, with the `agentic_promises` of the search response on screen as `agenticPromises`.
 
    ```jsx
    import { CioAgentOverview } from '@constructor-io/constructorio-ui-agent-components';
@@ -55,14 +58,14 @@ The overview runs only for searches that Constructor search's classifier finds i
 
    <CioAgentOverview
      cioJsClient={cioJsClient}
-     searchResponse={searchResponse}
+     agenticPromises={searchResponse?.response?.agentic_promises}
      parentResultId={searchResponse?.result_id}
    />;
    ```
 
-   - `searchResponse` is the response of the search on screen, as `cioJsClient.search.getSearchResults` returns it. The overview is requested only when its `agentic_promises` holds a promise with `pod.id` `search_ai_overview`, for the search term and filters in the promise's `body.page_context`.
-   - A response whose promise names a new search term or filters starts a new overview and stops the one still streaming. A sort or a second page of the same search carries the same promise, so the overview stays. A response without the promise, such as a keyword search's or a category page's, clears it.
-   - While the next response loads, pass `null` or keep passing the last one: the overview on screen stays until a response replaces it.
+   - `agenticPromises` is `response.agentic_promises` of the search response on screen, as `cioJsClient.search.getSearchResults` returns it. If your server reshapes search responses, pass that array on unchanged. The overview is requested only when it holds a promise with `pod.id` `search_ai_overview`, for the search term and filters in that promise's `body.page_context`.
+   - Promises that name a new search term or filters start a new overview and stop the one still streaming. A sort or a second page of the same search carries the same promise, so the overview stays. Promises without it, such as a keyword search's or a category page's, clear it.
+   - While the next response loads, pass `null` or `undefined`, or keep passing the last promises: the overview on screen stays until new promises replace it. Leave the prop out altogether and the component warns once in the console.
    - Pass `parentResultId`, the `result_id` of your search response, once search returns: it will join the overview to its search in analytics. It isn't sent yet: the JS client has no parameter for it, and the join starts in a later release. Adding it doesn't restart the overview.
    - Render your results as soon as search returns: the overview never holds them up. When the request fails or the agent has neither text nor products for the search, the overview renders nothing, so the page looks as it did without it.
 
@@ -87,12 +90,12 @@ Search a descriptive query, such as "gift for my dad who loves grilling". Its se
 One of these happened:
 
 - **No overview.** The agent had neither text nor products for the search. The component calls `callbacks.onNoOverview`. An answer with text and no products is still shown, as text alone.
-- **No promise.** The search response has no AI Overview promise: the classifier found a keyword search, agentic promises are off for your search, or `searchResponse` isn't passed. No request is made and `onNoOverview` isn't called.
+- **No promise.** The search response has no AI Overview promise: the classifier found a keyword search, agentic promises are off for your search, or `agenticPromises` isn't passed (the console says so). No request is made and `onNoOverview` isn't called.
 - **No request.** Without a key, or in the control arm of an A/B test (`abTest.isControl`).
 - **It fails.** An error status, a network failure, no response for 30 seconds, or a `server_error` while streaming. The component calls `callbacks.onError`. A failure after text alone counts, since the text may lead into products that never came. A `server_error`, dropped connection or timeout after products arrive doesn't: the overview stays as it is, finished, and `onError` isn't called.
 - **The client is too old.** A `cioJsClient` older than 2.96.0 has no agent methods: the component logs a console error and calls `callbacks.onError` with `code: 'unsupported_client'`. Upgrade `@constructor-io/constructorio-client-javascript`.
 
-If no search ever shows one, check that you pass a key and `searchResponse`, that `searchResponse.response.agentic_promises` holds a `search_ai_overview` promise for a descriptive query, and see [Requests fail with a 400](#requests-fail-with-a-400).
+If no search ever shows one, check that you pass a key and `agenticPromises`, that your search response's `response.agentic_promises` holds a `search_ai_overview` promise for a descriptive query, and see [Requests fail with a 400](#requests-fail-with-a-400).
 
 ### Requests fail with a 400
 
@@ -100,4 +103,4 @@ A 400 from `agent_insights/search` saying "Mode 'search' is not configured for t
 
 ### It sends a request on every render
 
-A promise naming a new search term or filters starts a new request; a new response whose promise names the same search doesn't. Pass the search response as search returns it, not a copy you change on every render.
+A promise naming a new search term or filters starts a new request; new promises that name the same search don't. Pass `agentic_promises` as search returns them, not a copy you change on every render.

@@ -1,4 +1,3 @@
-import type { SearchResponse } from '@constructor-io/constructorio-client-javascript';
 import {
   act,
   fireEvent,
@@ -292,7 +291,7 @@ describe('CioAgentOverview', () => {
     );
     const next = {
       ...props,
-      searchResponse: factories.searchResponseFor('shampoo for dry hair'),
+      agenticPromises: factories.promisesFor('shampoo for dry hair'),
     };
     rerender(<CioAgentOverview {...next} />);
     await waitFor(() => expect(chips()).toEqual(['Mask*', 'Oil']));
@@ -397,9 +396,9 @@ describe('CioAgentOverview', () => {
     expect(screen.getByText('AI summary')).toBeInTheDocument();
   });
 
-  it('should render nothing, without throwing, when searchResponse is not an object', () => {
+  it('should render nothing, without throwing, when agenticPromises is not an array', () => {
     const { container } = renderOverview({
-      searchResponse: 'oops' as never,
+      agenticPromises: 'oops' as never,
     });
     expectNothingShown(container);
     expect(mockedStream).not.toHaveBeenCalled();
@@ -547,7 +546,7 @@ describe('CioAgentOverview', () => {
 
   it('should render nothing, and make no request, when the promise names no search term', () => {
     const { container } = renderOverview({
-      searchResponse: factories.searchResponseFor({ page_type: 'plp' }),
+      agenticPromises: factories.promisesFor({ page_type: 'plp' }),
     });
     expectNothingShown(container);
     expect(mockedStream).not.toHaveBeenCalled();
@@ -667,21 +666,12 @@ describe('CioAgentOverview', () => {
     );
   });
 
-  describe('with the search response', () => {
+  describe('with the agentic promises', () => {
     const searched = () =>
       mockedStream.mock.calls.map(([, pageContext]) => pageContext);
-    const show = (searchResponse: IAgentOverviewProps['searchResponse']) => ({
+    const show = (agenticPromises: IAgentOverviewProps['agenticPromises']) => ({
       ...factories.agentOverviewProps.build(),
-      searchResponse,
-    });
-
-    it("should take the JS client's search response as it comes", () => {
-      mockedStream.mockReturnValue(controlledStream().stream);
-      // Typed as getSearchResults returns it: the type check fails if a site would need a cast.
-      const searchResponse =
-        factories.searchResponseFor() as unknown as SearchResponse;
-      render(<CioAgentOverview {...show(searchResponse)} />);
-      expect(mockedStream).toHaveBeenCalledTimes(1);
+      agenticPromises,
     });
 
     it('should request the overview for the search and filters its promise names', () => {
@@ -693,12 +683,10 @@ describe('CioAgentOverview', () => {
       };
       const { container } = render(
         <CioAgentOverview
-          {...show(
-            factories.searchResponseWith(
-              factories.overviewPromise('other', 'search_other'),
-              factories.overviewPromise(promised)
-            )
-          )}
+          {...show([
+            factories.overviewPromise('other', 'search_other'),
+            factories.overviewPromise(promised),
+          ])}
         />
       );
       expect(searched()).toEqual([promised]);
@@ -706,25 +694,18 @@ describe('CioAgentOverview', () => {
     });
 
     it.each([
-      ['without a search response', undefined],
-      ['for a null search response', null],
-      ['for a response without agentic promises', { response: {} }],
+      ['for undefined promises', undefined],
+      ['for null promises', null],
+      ['for no promises', []],
       [
-        'for a response whose promises are null',
-        { response: { agentic_promises: null } },
-      ],
-      ['for a response with no promises', factories.searchResponseWith()],
-      [
-        "for a response with another pod's promise only",
-        factories.searchResponseWith(
-          factories.overviewPromise(undefined, 'search_other')
-        ),
+        "for another pod's promise only",
+        [factories.overviewPromise(undefined, 'search_other')],
       ],
     ])(
-      'should render nothing, and make no request, %s',
-      (_, searchResponse) => {
+      'should render nothing, make no request and not warn, %s',
+      (_, agenticPromises) => {
         const { container } = render(
-          <CioAgentOverview {...show(searchResponse)} />
+          <CioAgentOverview {...show(agenticPromises)} />
         );
         expect(find(container, '.cio-agent-overview-card')).toBeNull();
         expect(mockedStream).not.toHaveBeenCalled();
@@ -735,14 +716,14 @@ describe('CioAgentOverview', () => {
       mockedStream.mockReturnValue(
         streamOf(start, message('Comfy picks.'), end)
       );
-      const props = show(factories.searchResponseFor('buy shoes'));
+      const props = show(factories.promisesFor('buy shoes'));
       const { container, rerender } = render(<CioAgentOverview {...props} />);
       await screen.findByText('Comfy picks.');
       // A sort or a second page: a new response, whose promise names the same search.
       rerender(
         <CioAgentOverview
           {...props}
-          searchResponse={factories.searchResponseFor('buy shoes')}
+          agenticPromises={factories.promisesFor('buy shoes')}
         />
       );
       expect(mockedStream).toHaveBeenCalledTimes(1);
@@ -753,12 +734,12 @@ describe('CioAgentOverview', () => {
       mockedStream.mockReturnValue(
         streamOf(start, message('Comfy picks.'), end)
       );
-      const props = show(factories.searchResponseFor('buy shoes'));
+      const props = show(factories.promisesFor('buy shoes'));
       const { rerender } = render(<CioAgentOverview {...props} />);
       await screen.findByText('Comfy picks.');
-      rerender(<CioAgentOverview {...props} searchResponse={null} />);
+      rerender(<CioAgentOverview {...props} agenticPromises={null} />);
       expect(screen.getByText('Comfy picks.')).toBeInTheDocument();
-      rerender(<CioAgentOverview {...props} searchResponse={undefined} />);
+      rerender(<CioAgentOverview {...props} agenticPromises={undefined} />);
       expect(screen.getByText('Comfy picks.')).toBeInTheDocument();
       expect(mockedStream).toHaveBeenCalledTimes(1);
     });
@@ -766,9 +747,9 @@ describe('CioAgentOverview', () => {
     it('should keep streaming while the next response loads', async () => {
       const controlled = controlledStream();
       mockedStream.mockReturnValue(controlled.stream);
-      const props = show(factories.searchResponseFor('buy shoes'));
+      const props = show(factories.promisesFor('buy shoes'));
       const { rerender } = render(<CioAgentOverview {...props} />);
-      rerender(<CioAgentOverview {...props} searchResponse={null} />);
+      rerender(<CioAgentOverview {...props} agenticPromises={null} />);
       act(() => {
         controlled.push(start);
         controlled.push(message('Still here.'));
@@ -782,33 +763,43 @@ describe('CioAgentOverview', () => {
       mockedStream.mockReturnValue(
         streamOf(start, message('Comfy picks.'), end)
       );
-      const props = show(factories.searchResponseFor('buy shoes'));
+      const props = show(factories.promisesFor('buy shoes'));
       const { container, rerender } = render(<CioAgentOverview {...props} />);
       await screen.findByText('Comfy picks.');
-      rerender(
-        <CioAgentOverview
-          {...props}
-          searchResponse={factories.searchResponseWith()}
-        />
-      );
+      rerender(<CioAgentOverview {...props} agenticPromises={[]} />);
       expectNothingShown(container);
       expect(mockedStream).toHaveBeenCalledTimes(1);
     });
 
     it("should request a new overview for a new search's promise", () => {
       mockedStream.mockReturnValue(controlledStream().stream);
-      const props = show(factories.searchResponseFor('buy shoes'));
+      const props = show(factories.promisesFor('buy shoes'));
       const { rerender } = render(<CioAgentOverview {...props} />);
       rerender(
         <CioAgentOverview
           {...props}
-          searchResponse={factories.searchResponseFor('buy boots')}
+          agenticPromises={factories.promisesFor('buy boots')}
         />
       );
       expect(searched().map((search) => search.search_term)).toEqual([
         'buy shoes',
         'buy boots',
       ]);
+    });
+
+    it('should warn once, and render nothing, when agenticPromises is left out', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { agenticPromises: _left, ...props } =
+        factories.agentOverviewProps.build();
+      const { container, rerender } = render(<CioAgentOverview {...props} />);
+      rerender(<CioAgentOverview {...props} />);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[CioAgentOverview] agenticPromises')
+      );
+      expect(find(container, '.cio-agent-overview-card')).toBeNull();
+      expect(mockedStream).not.toHaveBeenCalled();
+      warn.mockRestore();
     });
   });
 });

@@ -297,28 +297,18 @@ export interface IAgenticPromise {
   body?: { page_context?: IListingPageContext | null } | null;
 }
 
-/**
- * A Constructor search response, as `cioJsClient.search.getSearchResults` returns it. The AI
- * Overview reads only its `agentic_promises`.
- */
-export interface IAgentOverviewSearchResponse {
-  response?: {
-    agentic_promises?: IAgenticPromise[] | null;
-    [key: string]: unknown;
-  } | null;
-}
-
 /** Props for the CioAgentOverview component. */
 export interface IAgentOverviewProps extends IAgentClientProps {
   /**
-   * Required for an overview: the response of the search on screen, as
-   * `cioJsClient.search.getSearchResults` returns it. Search's classifier adds the AI Overview's
-   * promise to its `agentic_promises` (`pod.id` `search_ai_overview`) for queries an overview
-   * helps, and the overview is requested for the search and filters that promise names. A response
-   * without it shows nothing. Pass `null` while the next response loads: the overview on screen
-   * stays until a response replaces it, as when a sort or a second page reloads the same search.
+   * Required for an overview: the `agentic_promises` of the search response on screen
+   * (`response.agentic_promises`, as `cioJsClient.search.getSearchResults` returns it). Search's
+   * classifier adds the AI Overview's promise (`pod.id` `search_ai_overview`) for queries an
+   * overview helps, and the overview is requested for the search and filters that promise names.
+   * Without it, nothing is requested or shown. Pass `null` (or `undefined`) while the next response
+   * loads: the overview on screen stays until promises replace it, as when a sort or a second page
+   * reloads the same search. Left out altogether, the component warns once in the console.
    */
-  searchResponse?: IAgentOverviewSearchResponse | null;
+  agenticPromises?: IAgenticPromise[] | null;
   /**
    * Recommended: the `result_id` of the search response, which joins the overview to its search in
    * analytics. Not sent yet: the JS client has no parameter for it, so pass it now and the join

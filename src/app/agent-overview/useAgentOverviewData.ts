@@ -54,11 +54,11 @@ const NO_OVERVIEW_STATUSES = new Set([204, 422]);
 
 /**
  * The overview for one search: CioAgentOverview's props, with the search its promise names in place
- * of the search response.
+ * of the promises.
  */
 export type AgentOverviewSearchProps = Omit<
   IAgentOverviewProps,
-  'searchResponse'
+  'agenticPromises'
 > & {
   /** The search to give an overview for, or null for none. */
   pageContext?: IListingPageContext | null;
